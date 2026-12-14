@@ -77,12 +77,12 @@ The cones point along the face normals, in the plane of the panel, so a base can
 
 ## Petal fit and wall mount
 
-**Petal to base:** a separate keyed pin joins each petal piece to its base (decided Dec 13, 2026, replacing the one-piece petal and peg). One end is glued into a keyed socket in the petal's underside; the other press-fits into the socket at the centre of the base, with a drop of glue if needed. Petals are not meant to come out in v1.
+**Petal to base:** every petal grows straight out of its own hex foot, as one printed part with no stem, like the carved petals of the original (decided Dec 14, 2026, from photos of the original; it replaces the pins of several lengths and the petal root block). The foot lies flat on the front of its base and covers it. A short keyed pin, hidden between the two, sets the direction: one end is glued into the foot, the other press-fits into the base. A drop of glue between foot and base holds it for good. Petals are not meant to come out in v1.
 
-- The pin has one keyed cross-section along its whole length: an 8 mm round with a flat (D-section), plus a thin collar that rests on the front of the base (proposed). Pins come in a few lengths, in 2 mm steps, because a steeper or longer petal sits higher off its base.
-- The pin stands straight up from the base. Each petal has a thick, flat-bottomed root block (7 mm, proposed) so the angled socket never breaks through the top, at any tilt from 15° to 60°.
-- The pin always enters the base the same way. The petal's own rotation and tilt are built into the angle of its socket, so identical bases and pins still give a different angle at every spot, and a petal cannot go in turned wrong.
-- Pins print lying down, so the layers run along the pin and it resists snapping.
+- The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub.
+- All pins are the same: an 8 mm round with a flat (D-section), 8.7 mm long. The base did not change, so bases printed before this decision still fit.
+- The petal's rotation and tilt are built into where it leaves the foot, so identical bases and pins still give a different angle at every spot, and a petal cannot go in turned wrong.
+- Petals print standing on their foot. Pins print lying down, so the layers run along the pin and it resists snapping.
 - Multi-petal centre pieces use the same single pin.
 - Fit clearance defaults to 0.15 mm and is one setting for the pin and the cones, tuned after the test print.
 
@@ -112,7 +112,7 @@ The page exports STLs only, ready to slice; slicer settings, plate layout and be
 | --- | --- | --- |
 | `base_##.stl` | one per base | same shape, each with its own number and face labels; one `base.stl` when numbers are off |
 | `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included |
-| `pin_L##.stl` | one per pin length | `##` is the lift in mm; `assembly_order.txt` lists how many of each to print |
+| `pin.stl` | 1 | print one per petal piece |
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | print at 100% |
@@ -153,7 +153,7 @@ The main unknowns are the press-fit tolerance, petal tips and pins, and getting 
 | Risk | Area | Mitigation |
 | --- | --- | --- |
 | Pin or cone fit too tight or loose on a given printer | Printing | One fit-clearance setting; a tolerance ladder in the test pack |
-| Agave and quill petals have no flat underside | Printing | Supports on the hidden underside; other shapes print flat |
+| Leaning petals droop at the back | Printing | Petals print standing on their foot; supports on the hidden back when they lean out below 45° |
 | Cones stop a base sliding into a pocket between three neighbours | Assembly | 45° cones; join rows first, then row to row |
 | Petals overlap in a cycle, so no insertion order exists | Assembly | Detected and flagged like a clash |
 | Face and cup too crowded at shallow depths | Design | Lay out at 12 mm and 8 mm before modelling; raise the minimum depth if needed |
@@ -167,9 +167,9 @@ The main unknowns are the press-fit tolerance, petal tips and pins, and getting 
 | Panel flexes; errors add up from hex to hex | Assembly | Cones align each joint; two bolts per face at 20 mm+ depth |
 | Petal collisions | Design | Highlighted in red, listed by pair |
 
-**Test pack** (generator option, printed first, \~2 hours): three bases meeting at a corner, one petal of each shape, pins, a pin tolerance ladder at stepped clearances, and a face-label text sample.
+**Test pack** (generator option, printed first): three bases meeting at a corner, one petal of each shape, pins, a pin tolerance ladder at stepped clearances, and a face-label text sample.
 
-**One-day build:** 7 bases (centre + 1 ring) with \~12 petals, roughly 7–9 hours of printing (estimate), assembled and hung before scaling to 37 or 61 bases.
+**One-day build:** 7 bases (centre + 1 ring) with \~12 petals, roughly 16 hours of printing at PrusaSlicer's default speeds (estimate), assembled and hung before scaling to 37 or 61 bases.
 
 ## Open questions and future work
 
@@ -179,7 +179,7 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 - [ ] Reaching the screws with a ball-end key from behind, at 12 mm and at 20 mm depth.
 - [ ] Cones and nut traps printing cleanly in a vertical wall, and rows mating along the seam.
 - [ ] 4 mm face labels being readable.
-- [ ] The 7 mm petal root block and the centre bud looking acceptable.
+- [ ] The hex foot sitting flush on its base, and the centre bud looking acceptable.
 - [ ] Self-tapping M3 screws holding in the cleat posts.
 
 **Future (after v1):** an addressable RGB LED in each base cup, shining onto the white petals; wire routing through the reserved holes; an LED map export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
@@ -255,11 +255,11 @@ export function mulberry32(a) {
 | `UP_SIZE`, `UP_X` | 4, 11 | up mark: triangle at (11, 0), point toward +Y |
 | `PIN_D`, `PIN_FLAT` | 8, 3 | pin section: circle radius 4 cut by the line y = 3 (keep y ≤ 3) |
 | `BOSS_D`, `BOSS_H` | 13, 3 | socket boss under the plate; the socket goes right through plate and boss |
-| `COLLAR_D`, `COLLAR_T` | 11, 1 | pin collar, cut by the same line y = 3 |
+| `FOOT_T`, `FOOT_GAP` | 6, 0.3 | petal foot thickness, and its set-back on each side |
 | `PIN_IN_BASE`, `PIN_IN_PETAL` | 4.7, 4 | pin engagement |
 | `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 16.5, 2.7, 8 | cleat posts at (0, ±16.5), from z = 0 to the plate |
 | `NOTCH_W`, `NOTCH_H` | 4, 2 | wire notch in the back rim of faces 0 and 3, at the label's u |
-| `ROOT_T` | 7 | petal root block thickness |
+| `ROOT_T` | 7 | greatest petal thickness where it leaves the foot |
 | `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 16.5, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
 
 **Base recipe**, in base-local coordinates (origin at the base centre):
@@ -289,15 +289,15 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `depth` | 12 | 12–40 |
 | `shape` | `'agave'` | `agave`, `echeveria`, `quill`, `teardrop`, `faceted`, `pinecone` |
 | `reach` | 1.6 | 0.8–2.5 |
-| `widthRatio` | 0.42 | 0.2–0.8 |
+| `widthRatio` | 0.6 | 0.2–0.8 |
 | `tipSharpness` | 0.6 | 0–1 |
 | `ridgeCup` | 0.35 | 0–1 |
 | `tipCurl` | 0 | −1–1 |
 | `thickness` | 2.5 | 1.2–6 |
-| `blendSize` | 0.55 | 0.3–1 |
-| `tiltCentre` | 55 | 15–60 |
-| `tiltRim` | 20 | 15–60 |
-| `twist` | 25 | −90–90 |
+| `blendSize` | 0.8 | 0.3–1 |
+| `tiltCentre` | 65 | 15–75 |
+| `tiltRim` | 45 | 15–75 |
+| `twist` | 0 | −90–90 |
 | `budCount` | 6 | 1–8, integer |
 | `ringCount` | 2 | 1–3, integer |
 | `extraReach` | 1 | 0–3, integer |
@@ -306,44 +306,52 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `numbers` | `true` | boolean |
 | `seed` | 1 | 0–999999, integer |
 
-**Petal body**, in petal-local coordinates: x from root (0) to tip (L), y across, z up, flat bottom on z = 0. With t = x/L:
+**Petal body**, in petal-local coordinates: x from the root (0) to the tip (L), y across, z toward the viewer. The body carries on to x = −`sink`, to be buried in the foot. With t = max(0, x/L):
 
-- Stations: `t_j = 0.02 + 0.96·j/(N−1)`. Across each station, M points with `u` evenly from −1 to 1 and `y = u·hw(t)`. N = 24 and M = 9, except `faceted`: N = 6, M = 3.
-- Half-width: `hw(t) = (W/2)·sin(π·t^0.7)^(0.5 + tipSharpness)`. For `pinecone`: `hw(t) = (W/2)·(1 − |2t − 1|^1.5)`. Then clamp: at least 0.6 everywhere, and at least 5.4 where `x ≤ rootLen`.
-- `k(t) = smoothstep(rootLen/L, rootLen/L + 0.2, t)`. It is 0 over the root block and 1 beyond it.
-- Thickness: `T(t) = max(minWall, lerp(ROOT_T, thickness, k)·(1 − 0.6·t³))`.
-- Curl: `zc(t) = tipCurl·0.25·L·max(0, (t − 0.5)/0.5)²`, added to both surfaces.
-- Bottom `zb` and top `zt` at (t, u), with `d = ridgeCup`. The top is finally `max(zb + minWall, zt)`:
+- Stations run evenly from −sink to L. Across each station, points with `u` evenly from −1 to 1 and `y = u·hw`. Grid: 32 × 9; `agave` 40 × 21; `faceted` 8 × 3.
+- Half-width `hw = (W/2)·outline(t)`, at least `rootHalf·(1 − smoothstep(0.2, 0.8, t))` and at least 0.6.
+  - `agave` is a spade. Up to its shoulders at t = 0.58: `lerp(root, 1, sin(π/2·t/0.58)^1.3)`, where `root` is rootHalf as a share of W/2. Beyond them, an S-curve into the point: `((1 + cos(π·(t − 0.58)/0.42))/2)^(0.5 + 0.6·tipSharpness)`.
+  - `pinecone`: `1 − |2t − 1|^1.5`. The others: `sin(π·t^0.7)^(0.5 + tipSharpness)`.
+- `k = smoothstep(0, 0.35, t)`, except that the section of `agave` uses `smoothstep(−0.1, 0.2, t)`, so its channel runs down to the foot.
+- Thickness `T = max(minWall, lerp(rootT, thickness, smoothstep(0, 0.35, t))·(1 − 0.6·t³))`.
+- Fillet at the foot: `2.5·max(0, 1 − x/9)²` is added to the half-width and to both faces (not `faceted`).
+- Curl: `tipCurl·0.25·L·max(0, (t − 0.5)/0.5)²`, added to both faces.
+- Back and front faces, with `d = ridgeCup`. The front is at least minWall in front of the back:
 
-| Shape | `zb` | `zt` |
+| Shape | Back | Front |
 | --- | --- | --- |
 | `teardrop` | 0 | `T·lerp(1, 0.35 + 0.65·(1 − u²), k)` |
 | `echeveria` | 0 | `T·lerp(1, 1 − 0.5·d·(1 − u²), k)` |
 | `pinecone` | 0 | `T·lerp(1, 2·(1 − 0.6·abs(u)), k)` |
 | `faceted` | 0 | `T·lerp(1, 0.4 + 0.6·(1 − abs(u)), k)` |
-| `agave` | `k·h`, with `h = d·hw·(1 − abs(u))` | `k·h + T` |
-| `quill` | `k·h`, with `h = 1.2·d·hw·u²` | `k·h + T` |
+| `quill` | `h = k·1.2·d·hw·u²` | `h + T` |
+| `agave` | `f = −k·d·hw·(1 − abs(u))`, a channel folded down the middle | `f + T + rim` |
 
-- Mesh: a top grid and a bottom grid of N × M vertices each, joined by two side strips (u = ±1) and two end strips (j = 0 and j = N − 1). Triangles wind outward. Build it with `new Manifold(new Mesh(...))`.
+- The raised rim of `agave` is `k·0.5·T·smoothstep(0.7, 0.85, abs(u) + 0.85·smoothstep(0.68, 0.84, t))`, so it closes across the petal before the tip.
 
 **Petal pose.** `b = |p| / maxDist` (1 if there is only one base), where p is the base centre and maxDist the largest |p|. Draw three numbers `r1, r2, r3` per base from `mulberry32(seed)`, in base-number order, whether or not they are used. `θ = atan2(y, x)` in degrees (0 for the centre base).
 
 - `length = reach·A·lerp(blendSize, 1, b)·(1 + 0.16·(r1 − 0.5))`, times 0.6 for `pinecone`. `width = widthRatio·length`.
-- `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 15, 60)`.
+- `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 15, 75)`.
 - `yaw = θ + twist + 16·(r3 − 0.5)`.
-- Socket position `xs = max(0.22·length, 4.15/cos(tilt) + 7.5)`, which leaves room for the number between the root end and the pin. `rootLen = xs + 4.15/cos(tilt) + 1.5`. `lift = 2·ceil((xs·sin(tilt) + 1.5)/2)`.
-- World transform of a single petal: `Translate(p.x, p.y, D + lift) · RotZ(yaw) · RotY(−tilt) · Translate(−xs, 0, 0)`. `RotY(−tilt)` raises the tip.
-- The piece is the transformed body minus the pin cutter: the pin section grown by `clearance`, upright at (p.x, p.y) with its flat toward +Y, from z = D to z = D + lift + PIN_IN_PETAL + 0.3. The print version is the piece moved back through the inverse of the world transform, so its flat bottom is on z = 0.
-- Petal number, cut in the print version: the base number, 4 tall and underlined (gap 0.6, bar 0.8, so 6 and 9 or 12 and 21 cannot be confused), recessed RECESS into the bottom (z 0 to 0.6), centred at local `x = (0.02·length + xs − 4.15/cos(tilt))/2`, `y = 0`, with the text running along y and mirrored so it reads from underneath. Petals are numbered whether or not base numbers are on.
+- At the foot: `rootT = min(ROOT_T, 0.16·A, 0.2·length)`, `rootHalf = min(0.3·width, 0.3·A)`, `sink = (rootT·cos(tilt) + 4)/sin(tilt)`.
+- The body is centred on its root thickness, tilted up by `tilt`, moved out by the member's `offset` and up by FOOT_T, turned by `yaw`, then cut off 0.5 below the top of the foot.
 
-**Petals per base.** Centre base: `budCount`. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. A base with more than one petal is a **cluster**:
+**Petal piece.** In its print position, standing at the origin with its foot on z = 0:
 
-- `lift = 2`. Hub: cylinder diameter 20 at (p.x, p.y), z D + 1.5 to D + 12. Its number is 3 tall, underlined in proportion, recessed RECESS into the hub's bottom face, centred 7 mm from the axis on the −Y side, mirrored so it reads from underneath.
-- Member i of n, with `f = i/(n − 1)`. Centre base: `yaw_i = 137.508°·i`, `tilt_i = lerp(60, 45, f)`, `length_i = A·lerp(0.45, 0.85, f)`. Other bases: `yaw_i = yaw + 40°·(i − (n − 1)/2)`, `tilt_i = min(60, tilt + 12·i)`, `length_i = length·(1 − 0.2·i)`. For both: `width_i = 0.5·length_i`, `rootLen_i = 0.25·length_i`, `xs_i = 3`.
-- Member transform: `Translate(p.x, p.y, D + 7) · RotZ(yaw_i) · RotY(−tilt_i) · Translate(−3, 0, −3.5)`.
-- The piece is the union of hub and members minus the pin cutter (z D to D + 6.3). The print version is the piece translated so the base centre is at the origin and its lowest point is on z = 0. It needs supports.
+- Union of the petals, with everything lower than FOOT_T + 1 trimmed to this foot's hexagon, so a shallow petal cannot hit the neighbouring feet.
+- Plus the foot: a hex prism, `A − 2·FOOT_GAP` across flats and FOOT_T tall.
+- Minus the pin socket: the pin section grown by `clearance`, flat toward +Y, from below up to z = PIN_IN_PETAL + 0.3.
+- Minus the base's number and up mark, sunk RECESS into the underside, so a foot matches its base. Petals are numbered whether or not base numbers are on.
+- In the panel it moves to (p.x, p.y, D).
 
-**Pin.** The pin section extruded over z = D − PIN_IN_BASE to D + lift + PIN_IN_PETAL, plus the collar (a COLLAR_D disc cut by y ≤ 3) over z = D to D + COLLAR_T. In a base the flat faces +Y. Print version: lying on its flat. File name `pin_L08.stl` for lift 8.
+**Petals per base.** Centre base: `budCount`. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. Members are steeper and smaller than the main petal, and all grow from the same foot:
+
+- A lone petal has `offset = 0`.
+- Centre base, member i of n with `f = i/(n − 1)`: `yaw = 137.508°·i`, `tilt = lerp(75, 55, f)`, `length = A·lerp(0.45, 0.85, f)`, `width = 0.6·length`, `offset = A·lerp(0.06, 0.2, f)`.
+- Other bases: the main petal comes first; the rest stand behind it, turned ±35°. `length` and `width` shrink by 25% per member, `tilt = min(75, tilt + 12·i)`, `offset = A·(0.12 − 0.17·i)`.
+
+**Pin.** The pin section extruded over z = D − PIN_IN_BASE to D + PIN_IN_PETAL. In a base the flat faces +Y. Print version: lying on its flat. File name `pin.stl`.
 
 **Checks.**
 
@@ -351,7 +359,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - *Petal against base:* each piece against the hex prism (across flats A, z 0 to D) of every base closer than the piece's longest member length; an `intersect` volume above 0.01 is a hit.
 - *Insertion order:* piece X is **over** piece Y if a ray straight down (−Z) from any of up to 150 evenly spaced vertices of X hits a triangle of Y. If X is over Y, Y goes in first. If each is over the other, both are stuck. Sort the rest with Kahn's algorithm; when several pieces are free, take the highest ring first, then the lowest number. Pieces left when none is free are stuck too.
 - *Join order:* group bases by r, highest r first, each row sorted by q. First one line per row listing its joints left to right; then one line per pair of adjacent rows listing the joints across the seam, ordered by the upper base's q, then the lower base's q; then `Fit the cleat`.
-- *Thin walls:* report a line when `thickness < minWall`; when `WALL − NUT_DEPTH`, `WALL − CONE_H − clearance` or `PLATE − RECESS` is below `minWall`; and for each single petal where `rootLen > 0.6·length` ("petal n is too short or too steep for its pin").
+- *Thin walls:* report a line when `thickness < minWall`; when `WALL − NUT_DEPTH`, `WALL − CONE_H − clearance` or `PLATE − RECESS` is below `minWall`.
 
 **Cleat.** Uses row r = 0, which has n bases. Length `Lc = n·A − 10`, centred on the row.
 
@@ -394,6 +402,8 @@ These are the inputs most likely to break the page that the feature tests would 
 5. Petals that interlock so that no insertion order exists. Expected: they are listed as stuck and nothing throws. Task 8.
 
 ---
+
+> **Built, then changed on Dec 14, 2026.** The tasks below are the record of the first build. Petals then moved from pins of several lengths (`lift`, `pin_L##.stl`, the collar, the hub and the root block) to a hex foot with one pin. Where a task differs from "Conventions and design values" above on petals, pins or defaults, the values above are right.
 
 ### Task 1: Scaffold, vendored libraries and kernel
 

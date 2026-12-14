@@ -32,7 +32,7 @@ export function buildTextSample(wasm) {
 
 export function buildTestPack(wasm, params) {
   const p = { ...params, outline: 'hex', rings: 1, numbers: true };
-  const lay = layout(p), files = new Map(), notes = [], lifts = new Set();
+  const lay = layout(p), files = new Map(), notes = [];
   const add = (name, solid, note) => { files.set(name, solidToStl(solid)); notes.push(`${name}: ${note}`); };
 
   for (const b of lay.bases.slice(0, 3))
@@ -40,11 +40,9 @@ export function buildTestPack(wasm, params) {
       'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and labels');
   for (const shape of SHAPES) {
     const q = { ...p, shape }, plan = petalPlan(q, lay)[2];
-    lifts.add(plan.lift);
-    add(`tp_petal_${shape}.stl`, buildPiece(wasm, q, plan).print, `${shape} petal for base 3, uses pin_L${two(plan.lift)}; checks tip, root block and look`);
+    add(`tp_petal_${shape}.stl`, buildPiece(wasm, q, plan).print, `${shape} petal; its hex foot fits any base. Checks tip, strength and look`);
   }
-  for (const lift of [...lifts].sort((a, b) => a - b))
-    add(`tp_pin_L${two(lift)}.stl`, buildPin(wasm, lift), 'print several; checks strength and fit');
+  add('tp_pin.stl', buildPin(wasm), 'print several; hidden between foot and base. Checks fit');
   add('tp_ladder.stl', buildLadder(wasm),
     `pin sockets 1 to 5 with clearance ${LADDER.map(c => c.toFixed(2)).join(', ')} mm; use the best fit as Fit clearance`);
   add('tp_text.stl', buildTextSample(wasm), 'digits 3, 4 and 5 mm tall; checks that face labels are readable');

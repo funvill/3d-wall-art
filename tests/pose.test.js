@@ -8,16 +8,13 @@ const plansFor = over => { const p = { ...defaults(), ...over }; return petalPla
 test('default plan: a bud and six single petals', () => {
   const plans = plansFor({});
   assert.deepEqual(plans.map(p => p.n), [1, 2, 3, 4, 5, 6, 7]);
-  assert.equal(plans[0].cluster, true); assert.equal(plans[0].members.length, 6); assert.equal(plans[0].lift, 2);
-  for (const p of plans.slice(1)) { assert.equal(p.cluster, false); assert.equal(p.members.length, 1); }
+  assert.deepEqual(plans.map(p => p.members.length), [6, 1, 1, 1, 1, 1, 1]);
 });
-test('rim petal 3 pose', () => {
-  const p = plansFor({})[2], m = p.members[0];
+test('rim petal 3 pose stays near the sliders', () => {
+  const [m] = plansFor({ reach: 1.6, tiltRim: 45, twist: 25 })[2].members;
   assert.ok(m.length >= 58.88 && m.length <= 69.12);
-  assert.ok(m.tilt >= 16 && m.tilt <= 24);
+  assert.ok(m.tilt >= 41 && m.tilt <= 49);
   assert.ok(m.yaw >= 17 && m.yaw <= 33);
-  assert.ok(p.lift % 2 === 0 && p.lift >= 4);
-  assert.ok(m.rootLen <= 0.6 * m.length);
 });
 test('seed decides the variation', () => {
   assert.deepEqual(plansFor({}), plansFor({}));
@@ -27,7 +24,7 @@ test('petals per base taper', () => {
   const lay = layout({ ...defaults(), rings: 3 });
   const plans = plansFor({ rings: 3 });
   lay.bases.forEach((b, i) => assert.equal(plans[i].members.length, [6, 2, 1, 1][b.ring]));
-  assert.equal(plansFor({ budCount: 1 })[0].cluster, false);
+  assert.equal(plansFor({ budCount: 1 })[0].members.length, 1);
 });
 test('a single base still gets a plan', () => {
   const plans = plansFor({ outline: 'round', diameter: 80, hexSize: 100 });

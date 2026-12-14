@@ -6,7 +6,6 @@ import { createKernel } from './kernel.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
 import { CLEAT_T } from './constants.js';
 import { buildBase } from './base.js';
-import { pinInPlace } from './pin.js';
 import { generate, buildFiles, zipFiles, problemLines } from './exporters.js';
 import { buildTestPack } from './testpack.js';
 
@@ -119,12 +118,8 @@ function showModel() {
       ...checks.clashes.baseHits.map(h => h.petal),
       ...checks.insertion.stuck,
     ]);
-    const pinShapes = new Map([...model.pins.keys()].map(lift => [lift, toGeometry(pinInPlace(kernel, lift))]));
     plans.forEach((p, i) => {
       petals.add(lit(new THREE.Mesh(toGeometry(pieces[i].world), flagged.has(p.n) ? red : white)));
-      const pin = lit(new THREE.Mesh(pinShapes.get(p.lift), white));
-      pin.position.set(p.x, p.y, params.depth);
-      petals.add(pin);
     });
     parts.add(bases, petals);
     frame(Math.max(...lay.bases.map(b => Math.hypot(b.x, b.y))) + params.hexSize);

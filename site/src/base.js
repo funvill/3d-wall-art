@@ -15,7 +15,7 @@ function hexSection(wasm, acrossFlats, phase = 30) {
   return new wasm.CrossSection([pts]);
 }
 
-const hexPrism = (wasm, acrossFlats, z0, z1) =>
+export const hexPrism = (wasm, acrossFlats, z0, z1) =>
   hexSection(wasm, acrossFlats).extrude(z1 - z0).translate([0, 0, z0]);
 
 const post = (wasm, d, x, y, z0, z1) =>
@@ -59,8 +59,9 @@ function faceCuts(wasm, params, k, label) {
   return cuts.map(c => toFace(c, k));
 }
 
-function plateMarks(wasm, params, number) {
-  const under = params.depth - C.PLATE, h = C.RECESS + OVER;
+/** Cutters for the up triangle and the number, sunk upward into a face at z = under. */
+export function plateMarks(wasm, under, number) {
+  const h = C.RECESS + OVER;
   const s = C.UP_SIZE / 2;
   const up = new wasm.CrossSection([[[-s, -s], [s, -s], [0, s]]]).extrude(h).translate([C.UP_X, 0, under - OVER]);
   if (number === null) return [up];
@@ -84,7 +85,7 @@ export function buildBase(wasm, params, base) {
     pinCutter(wasm, under - C.BOSS_H - OVER, D + OVER, params.clearance),
     post(wasm, C.PILOT_D, 0, C.POST_Y, -OVER, C.PILOT_DEPTH),
     post(wasm, C.PILOT_D, 0, -C.POST_Y, -OVER, C.PILOT_DEPTH),
-    ...plateMarks(wasm, params, numbered ? base.n : null),
+    ...plateMarks(wasm, under, numbered ? base.n : null),
     ...[0, 1, 2, 3, 4, 5].flatMap(k => faceCuts(wasm, params, k, numbered ? base.neighbours[k] : null)),
   ];
   return Manifold.union(solids).subtract(Manifold.union(cuts));

@@ -54,11 +54,9 @@ test('join order: rows first, then row to row', () => {
   assert.deepEqual(joinOrder(layout({ ...defaults(), outline: 'round', diameter: 80, hexSize: 100 })), ['Fit the cleat']);
 });
 test('thin walls', async () => {
-  const { p, plans } = await setup({});
-  assert.deepEqual(thinWallReport(p, plans), []);
-  assert.ok(thinWallReport({ ...p, minWall: 3 }, plans).length >= 2);
-  const short = { ...p, budCount: 1, tiltCentre: 60, shape: 'pinecone' };
-  assert.ok(thinWallReport(short, petalPlan(short, layout(short))).includes('Petal 1 is too short or too steep for its pin'));
+  const { p } = await setup({});
+  assert.deepEqual(thinWallReport(p), []);
+  assert.ok(thinWallReport({ ...p, minWall: 3 }).length >= 2);
 });
 test('clashes name real bases', async () => {
   const { wasm, p, lay, plans, pieces } = await setup({});

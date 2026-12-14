@@ -1,24 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadKernel, checkSolid, toTriangles } from '../site/src/kernel.js';
+import { loadKernel, checkSolid } from '../site/src/kernel.js';
 import { SHAPES, buildPetalBody } from '../site/src/petalShape.js';
 
-const std = { length: 64, width: 27, rootLen: 20, tipSharpness: 0.6, ridgeCup: 0.35, tipCurl: 0, thickness: 2.5, minWall: 1.2 };
-const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
+const std = { length: 64, width: 38, rootHalf: 9, rootT: 7, sink: 5, tipSharpness: 0.6, ridgeCup: 0.35, tipCurl: 0, thickness: 2.5, minWall: 1.2 };
+const widthAt = (wasm, solid, x) => {
+  const { min, max } = solid.intersect(wasm.Manifold.cube([0.5, 200, 200], true).translate([x, 0, 0])).boundingBox();
+  return max[1] - min[1];
+};
 
 for (const shape of SHAPES) {
   test(`${shape}: standard body`, async () => {
     const wasm = await loadKernel();
-    const solid = buildPetalBody(wasm, shape, std), c = checkSolid(solid);
+    const c = checkSolid(buildPetalBody(wasm, shape, std));
     assert.equal(c.ok, true); assert.equal(c.genus, 0);
-    near(c.min[0], 1.28, 0.01); near(c.max[0], 62.72, 0.01);
-    assert.ok(c.max[1] <= 13.51 && c.min[1] >= -13.51);
-    near(c.min[2], 0, 0.001); assert.ok(c.max[2] >= 6.999);
-    if (['agave', 'quill'].includes(shape)) return;
-    const { positions } = toTriangles(solid);
-    const z = positions.filter((_, i) => i % 3 === 2);
-    assert.ok(z.every(v => v >= 0));
-    assert.ok(z.filter(v => v < 0.001).length >= (shape === 'faceted' ? 6 * 3 : 24 * 9));
+    assert.ok(Math.abs(c.min[0] + 5) < 0.01 && Math.abs(c.max[0] - 64) < 0.01);
+    assert.ok(c.max[1] <= 19.01 && c.max[1] > 15, `half width ${c.max[1]}`);
   });
   test(`${shape}: slider extremes`, async () => {
     const wasm = await loadKernel();
@@ -28,3 +25,14 @@ for (const shape of SHAPES) {
     }
   });
 }
+test('agave has a narrow root, wide shoulders and an S-curved tip', async () => {
+  const wasm = await loadKernel(), s = buildPetalBody(wasm, 'agave', std);
+  const [root, shoulder, neck, tip] = [8, 37, 55, 62].map(x => widthAt(wasm, s, x));
+  assert.ok(root < 0.75 * shoulder && shoulder > 36);
+  assert.ok(neck < 0.5 * shoulder && tip < 0.15 * shoulder, `${neck} ${tip}`);
+});
+test('agave is hollowed along the middle of its front', async () => {
+  const wasm = await loadKernel(), s = buildPetalBody(wasm, 'agave', std);
+  const topAt = y => s.intersect(wasm.Manifold.cube([1, 1, 200], true).translate([35, y, 0])).boundingBox().max[2];
+  assert.ok(topAt(17.5) - topAt(0) > 4);
+});

@@ -85,8 +85,8 @@ spec.md under "Implementation plan" → "Conventions and design values". None ha
 - Minimum base depth is 12 mm, not 8 mm. Below that the screw head and nut trap do not fit under the pin socket.
 - Screws are turned with a 2.5 mm **ball-end** hex key from behind, at an angle. A straight L-key does not fit past
   the pin socket in the middle of the cup.
-- Pins come in a few lengths (2 mm steps) and have a thin collar. Each petal has a 7 mm thick, flat-bottomed root
-  block so the angled socket never breaks through.
+- Every petal grows out of its own hex foot, which lies on the front of its base, with no stem (decided Dec 14, 2026,
+  from photos of the original). One short pin, the same for all petals, is hidden between foot and base.
 - Cleat screws are self-tapping M3 × 10 into two posts inside every cup.
 
 ## How to build it

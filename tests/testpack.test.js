@@ -18,7 +18,7 @@ test('test pack contents do not depend on the current outline', async () => {
     for (const name of ['tp_base_01.stl', 'tp_base_02.stl', 'tp_base_03.stl', ...SHAPES.map(s => `tp_petal_${s}.stl`),
       'tp_ladder.stl', 'tp_text.stl', 'tp_readme.txt']) assert.ok(files.has(name), name);
     const stls = [...files].filter(([n]) => n.endsWith('.stl'));
-    assert.ok(stls.some(([n]) => /^tp_pin_L\d\d\.stl$/.test(n)));
+    assert.ok(files.has('tp_pin.stl'));
     assert.ok(stls.every(([, b]) => b.length >= 684));
     for (const [n] of stls) assert.ok(files.get('tp_readme.txt').includes(n), n);
   }

@@ -109,7 +109,7 @@ export function joinOrder(lay) {
   return [...lines, 'Fit the cleat'];
 }
 
-export function thinWallReport(params, plans) {
+export function thinWallReport(params) {
   const { minWall } = params;
   const named = [
     ['Petal thickness', params.thickness],
@@ -117,10 +117,6 @@ export function thinWallReport(params, plans) {
     ['Base wall behind the cone socket', WALL - CONE_H - params.clearance],
     ['Top plate behind the number', PLATE - RECESS],
   ];
-  const lines = named.filter(([, t]) => t < minWall - 1e-9)
+  return named.filter(([, t]) => t < minWall - 1e-9)
     .map(([what, t]) => `${what} is ${t.toFixed(2)} mm, under the ${minWall} mm minimum`);
-  for (const p of plans)
-    if (!p.cluster && p.members[0].rootLen > 0.6 * p.members[0].length)
-      lines.push(`Petal ${p.n} is too short or too steep for its pin`);
-  return lines;
 }

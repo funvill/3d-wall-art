@@ -35,14 +35,13 @@ export function generate(wasm, settings) {
   if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
   const pieces = plans.map(p => buildPiece(wasm, params, p));
-  const lifts = [...new Set(plans.map(p => p.lift))].sort((a, b) => a - b);
   return {
     error: null, params, lay, plans, pieces,
-    pins: new Map(lifts.map(lift => [lift, buildPin(wasm, lift)])),
+    pin: buildPin(wasm),
     checks: {
       clashes: findClashes(wasm, params, lay, plans, pieces),
       insertion: insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: pieces[i].world }))),
-      thin: thinWallReport(params, plans),
+      thin: thinWallReport(params),
     },
   };
 }
@@ -82,10 +81,6 @@ export function assemblyMapSvg(params, lay, plans, order) {
 }
 
 export function orderText({ params, lay, plans, checks }, cleat) {
-  const counts = new Map();
-  for (const p of plans) counts.set(p.lift, (counts.get(p.lift) ?? 0) + 1);
-  const pins = [...counts].sort((a, b) => a[0] - b[0]).map(([lift, n]) => `${n} x pin_L${two(lift)}`).join(', ');
-  const petal = n => `petal ${n} (pin_L${two(plans[n - 1].lift)})`;
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
   const bolts = joints * boltHeights(params.depth).length;
   const grid = rows(lay.bases), middle = grid.findIndex(row => row[0].r === 0);
@@ -94,8 +89,8 @@ export function orderText({ params, lay, plans, checks }, cleat) {
   return [
     'ASSEMBLY ORDER', '',
     'PRINT',
-    `   ${lay.bases.length} bases, ${plans.length} petal pieces, and the cleat.`,
-    `Pins: ${pins}`, '',
+    `   ${lay.bases.length} bases, ${plans.length} petal pieces, ${plans.length} pins (pin.stl) and the cleat.`,
+    '   Petals print standing on their hex foot. Turn on supports if they lean out below 45 degrees.', '',
     'BUY',
     ...(bolts ? [`   ${bolts} x M3 x 10 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
       '   (turn them with a 2.5 mm ball-end hex key)'] : []),
@@ -110,9 +105,10 @@ export function orderText({ params, lay, plans, checks }, cleat) {
     '   Its sloped edge faces down and its wider face faces the wall.',
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
     '3. Glue each pin into its petal, then press the petals in, in this order.',
-    '   The line under a petal number marks the bottom of the number.',
-    ...order.map((n, i) => `   ${i + 1}. ${petal(n)}`),
-    ...(stuck.length ? ['   These block each other, so no order works:', ...stuck.map(n => `   - ${petal(n)}`)] : []), '',
+    '   The petal number and triangle under each foot match those inside its base.',
+    '   A drop of glue between foot and base holds it for good.',
+    ...order.map((n, i) => `   ${i + 1}. petal ${n}`),
+    ...(stuck.length ? ['   These block each other, so no order works:', ...stuck.map(n => `   - petal ${n}`)] : []), '',
     ...(problems.length ? ['PROBLEMS IN THIS DESIGN', ...problems.map(l => `   ${l}`), ''] : []),
   ].join('\n');
 }
@@ -120,12 +116,12 @@ export function orderText({ params, lay, plans, checks }, cleat) {
 export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
-  const { params, lay, plans, pieces, pins, checks } = model;
+  const { params, lay, plans, pieces, pin, checks } = model;
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
   plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, solidToStl(pieces[i].print)));
-  for (const [lift, pin] of pins) files.set(`pin_L${two(lift)}.stl`, solidToStl(pin));
+  files.set('pin.stl', solidToStl(pin));
   const cleat = buildCleat(wasm, params, lay);
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));

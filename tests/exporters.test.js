@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import { unzipSync } from 'fflate';
 import { loadKernel, toTriangles } from '../site/src/kernel.js';
 import { defaults, fromPreset } from '../site/src/params.js';
-import { stlBinary, generate, buildFiles, zipFiles } from '../site/src/exporters.js';
+import { stlBinary, generate, buildFiles, zipFiles, problemLines } from '../site/src/exporters.js';
 
 const run = async over => {
   const wasm = await loadKernel(), p = { ...defaults(), ...over }, model = generate(wasm, p);
   return { p, model, files: buildFiles(wasm, model) };
 };
 const numbered = (stem, n) => Array.from({ length: n }, (_, i) => `${stem}_${String(i + 1).padStart(2, '0')}.stl`);
-const expected = model => [
+const expected = () => [
   ...numbered('petal', 7),
-  ...[...new Set(model.plans.map(x => x.lift))].map(l => `pin_L${String(l).padStart(2, '0')}.stl`),
+  'pin.stl',
   'cleat_panel.stl', 'cleat_wall.stl', 'cleat_wall.dxf', 'assembly_map.svg', 'assembly_order.txt', 'preset.json',
 ];
 
@@ -28,20 +28,20 @@ test('binary STL of a cube', async () => {
   }
 });
 test('default file set', async () => {
-  const { p, model, files } = await run({});
-  assert.deepEqual([...files.keys()].sort(), [...numbered('base', 7), ...expected(model)].sort());
+  const { p, files } = await run({});
+  assert.deepEqual([...files.keys()].sort(), [...numbered('base', 7), ...expected()].sort());
   const svg = files.get('assembly_map.svg');
   assert.equal(svg.match(/<polygon/g).length, 7); assert.ok(svg.includes('>7<'));
   const order = files.get('assembly_order.txt');
-  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /^Pins:/m);
+  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /7 pins/);
   assert.deepEqual(fromPreset(files.get('preset.json')), p);
   const zip = zipFiles(files);
   assert.deepEqual([...zip.slice(0, 2)], [0x50, 0x4B]);
   assert.deepEqual(Object.keys(unzipSync(zip)).sort(), [...files.keys()].sort());
 });
 test('numbers off gives one plain base', async () => {
-  const { model, files } = await run({ numbers: false });
-  assert.deepEqual([...files.keys()].sort(), ['base.stl', ...expected(model)].sort());
+  const { files } = await run({ numbers: false });
+  assert.deepEqual([...files.keys()].sort(), ['base.stl', ...expected()].sort());
 });
 test('long cleats are numbered', async () => {
   const { files } = await run({ rings: 3, numbers: false });
@@ -49,7 +49,7 @@ test('long cleats are numbered', async () => {
   assert.equal(files.has('cleat_panel.stl'), false);
 });
 test('problems are written on the order sheet', async () => {
-  const { model, files } = await run({ reach: 2.5, widthRatio: 0.8, tiltRim: 15 });
+  const { model, files } = await run({ rings: 2, reach: 2.5, widthRatio: 0.8, twist: 90 });
   const { pairs } = model.checks.clashes;
   assert.ok(pairs.length > 0);
   assert.ok(files.get('assembly_order.txt').includes(`petal ${pairs[0].a} hits petal ${pairs[0].b}`));
@@ -74,8 +74,7 @@ test('order sheet lists fasteners and how to hang it', async () => {
   assert.match(one, /upper post of each base in row 2/);
   assert.match(await sheet({ depth: 20 }), /24 x M3 x 10 mm socket-head screw/);
 });
-test('petals that cannot be ordered still get a pin length', async () => {
-  const { model, files } = await run({ reach: 2.5, widthRatio: 0.8, tiltRim: 15 });
-  const [n] = model.checks.insertion.stuck;
-  assert.match(files.get('assembly_order.txt'), new RegExp(`petal ${n} \\(pin_L\\d\\d\\)`));
+test('default design has no clashes and no problems', async () => {
+  const { model } = await run({});
+  assert.deepEqual(problemLines(model.checks), []);
 });

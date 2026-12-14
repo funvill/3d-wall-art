@@ -1,50 +1,40 @@
-// Petal pieces: one posed petal, or a cluster of petals on a shared hub.
-import { PIN_IN_PETAL, RECESS } from './constants.js';
+// A petal piece: one or more petals growing straight out of a hex foot. The foot
+// lies flat on the front of its base; a short hidden pin keys the two together.
+import { FOOT_T, FOOT_GAP, PIN_IN_PETAL, ROOT_T } from './constants.js';
 import { buildPetalBody } from './petalShape.js';
-import { underlinedDigits } from './digits.js';
+import { hexPrism, plateMarks } from './base.js';
 import { pinCutter } from './pin.js';
 
-const OVER = 1;
 const SOCKET_END_GAP = 0.3;
-const HUB_D = 20, HUB_Z0 = 1.5, HUB_Z1 = 12;   // cluster hub, heights above the plate
-const MEMBER_Z = 7, MEMBER_ROOT_MID = 3.5;
+const BURY = 0.5;  // how deep petals reach into the foot
+const CLEAR = 1;   // petals stay this far above the neighbours' feet
 
-const body = (wasm, params, m) => buildPetalBody(wasm, params.shape, {
-  length: m.length, width: m.width, rootLen: m.rootLen,
-  tipSharpness: params.tipSharpness, ridgeCup: params.ridgeCup, tipCurl: params.tipCurl,
-  thickness: params.thickness, minWall: params.minWall,
-});
-
-const socket = (wasm, params, lift) =>
-  pinCutter(wasm, -OVER - lift, PIN_IN_PETAL + SOCKET_END_GAP, params.clearance);
-
-const onBed = solid => solid.translate([0, 0, -solid.boundingBox().min[2]]);
-
-function single(wasm, params, plan) {
-  const [m] = plan.members;
-  // The upright pin, seen from the flat-lying petal.
-  const cutter = socket(wasm, params, plan.lift).rotate([0, 0, -m.yaw]).rotate([0, m.tilt, 0]).translate([m.xs, 0, 0]);
-  const rootEnd = 0.02 * m.length;
-  const socketStart = m.xs - 4.15 / Math.cos(m.tilt * Math.PI / 180);
-  const number = underlinedDigits(wasm, String(plan.n), 4, true).rotate(-90)
-    .extrude(RECESS + OVER).translate([(rootEnd + socketStart) / 2, 0, -OVER]);
-  const flat = body(wasm, params, m).subtract(cutter).subtract(number);
-  const world = flat.translate([-m.xs, 0, 0]).rotate([0, -m.tilt, m.yaw])
-    .translate([plan.x, plan.y, params.depth + plan.lift]);
-  return { world, print: onBed(flat) };
+function petalOnFoot(wasm, params, m) {
+  const A = params.hexSize, tilt = m.tilt * Math.PI / 180;
+  const rootT = Math.min(ROOT_T, 0.16 * A, 0.2 * m.length);
+  const sink = (rootT * Math.cos(tilt) + 4) / Math.sin(tilt); // far enough to end inside the foot
+  const body = buildPetalBody(wasm, params.shape, {
+    length: m.length, width: m.width, rootHalf: Math.min(0.3 * m.width, 0.3 * A), rootT, sink,
+    tipSharpness: params.tipSharpness, ridgeCup: params.ridgeCup, tipCurl: params.tipCurl,
+    thickness: params.thickness, minWall: params.minWall,
+  });
+  return body.translate([0, 0, -rootT / 2]).rotate([0, -m.tilt, 0]).translate([m.offset, 0, FOOT_T])
+    .rotate([0, 0, m.yaw]).trimByPlane([0, 0, 1], FOOT_T - BURY);
 }
 
-function cluster(wasm, params, plan) {
-  const { Manifold } = wasm;
-  const petals = plan.members.map(m => body(wasm, params, m)
-    .translate([-m.xs, 0, -MEMBER_ROOT_MID]).rotate([0, -m.tilt, m.yaw]).translate([0, 0, MEMBER_Z]));
-  const hub = Manifold.cylinder(HUB_Z1 - HUB_Z0, HUB_D / 2, HUB_D / 2, 64).translate([0, 0, HUB_Z0]);
-  const number = underlinedDigits(wasm, String(plan.n), 3, true)
-    .extrude(RECESS + OVER).translate([0, -7, HUB_Z0 - OVER]);
-  const piece = Manifold.union([hub, ...petals])
-    .subtract(socket(wasm, params, plan.lift).translate([0, 0, plan.lift])).subtract(number);
-  return { world: piece.translate([plan.x, plan.y, params.depth]), print: onBed(piece) };
+/** Everything level with the feet but outside this one, where shallow petals would hit the neighbours. */
+function neighbourSpace(wasm, across) {
+  const reach = 20 * across;
+  return wasm.Manifold.cube([reach, reach, FOOT_T + CLEAR], true).translate([0, 0, (FOOT_T + CLEAR) / 2])
+    .subtract(hexPrism(wasm, across, -1, FOOT_T + CLEAR + 1));
 }
 
-export const buildPiece = (wasm, params, plan) =>
-  (plan.cluster ? cluster : single)(wasm, params, plan);
+/** print: standing on its foot, ready for the bed. world: in place on its base. */
+export function buildPiece(wasm, params, plan) {
+  const across = params.hexSize - 2 * FOOT_GAP;
+  const petals = wasm.Manifold.union(plan.members.map(m => petalOnFoot(wasm, params, m)));
+  const print = petals.subtract(neighbourSpace(wasm, across)).add(hexPrism(wasm, across, 0, FOOT_T))
+    .subtract(pinCutter(wasm, -1, PIN_IN_PETAL + SOCKET_END_GAP, params.clearance))
+    .subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n)));
+  return { print, world: print.translate([plan.x, plan.y, params.depth]) };
+}

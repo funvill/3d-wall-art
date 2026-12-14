@@ -17,13 +17,3 @@ export function digitsSection(wasm, text, height, mirror = false) {
   const section = CrossSection.union(parts).translate([-total / 2, -h / 2]);
   return mirror ? section.mirror([1, 0]) : section;
 }
-
-/** Digits with a bar beneath, so 6 and 9 or 12 and 21 cannot be mistaken when turned over. */
-export function underlinedDigits(wasm, text, height, mirror = false) {
-  const { CrossSection } = wasm;
-  const gap = 0.15 * height, bar = 0.2 * height;
-  const width = text.length * 0.8 * height - 0.2 * height;
-  return digitsSection(wasm, text, height, mirror)
-    .add(CrossSection.square([width, bar]).translate([-width / 2, -height / 2 - gap - bar]))
-    .translate([0, (gap + bar) / 2]);
-}

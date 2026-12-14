@@ -13,7 +13,7 @@ const designs = [
   { depth: 20 }, { depth: 40 },
   { outline: 'round', diameter: 200 }, { hexSize: 100 },
   { clearance: 0 }, { clearance: 0.4 },
-  { tiltCentre: 60, tiltRim: 60 }, { tiltCentre: 15, tiltRim: 15 },
+  { tiltCentre: 75, tiltRim: 75 }, { tiltCentre: 15, tiltRim: 15 },
   { numbers: false },
   { rings: 5 }, // the largest hexagon: 91 bases
 ];
@@ -24,7 +24,7 @@ for (const over of designs)
     const solids = [
       ...model.lay.bases.map(b => [`base ${b.n}`, buildBase(wasm, p, b)]),
       ...model.pieces.map((x, i) => [`petal ${i + 1}`, x.print]),
-      ...[...model.pins].map(([lift, s]) => [`pin ${lift}`, s]),
+      ['pin', model.pin],
       ...Object.entries(buildCleat(wasm, p, model.lay)).filter(([, v]) => Array.isArray(v))
         .flatMap(([k, v]) => v.map((s, i) => [`cleat ${k} ${i + 1}`, s])),
     ];

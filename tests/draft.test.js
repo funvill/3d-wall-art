@@ -12,10 +12,10 @@ test('a draft petal is where the real one will be', async () => {
   for (const shape of SHAPES) {
     const p = { ...defaults(), shape, twist: 30 }, plans = petalPlan(p, layout(p));
     for (const plan of [plans[0], plans[2], plans[5]]) {
-      const real = buildPiece(wasm, p, plan).print.trimByPlane([0, 0, 1], 12).boundingBox();
+      const real = buildPiece(wasm, p, plan).print.trimByPlane([0, 0, 1], 15).boundingBox();
       const draft = wasm.Manifold.union(draftPetals(p, plan).map(d =>
         new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: d.positions, triVerts: d.indices }))))
-        .trimByPlane([0, 0, 1], 12).boundingBox();
+        .trimByPlane([0, 0, 1], 15).boundingBox();
       for (let k = 0; k < 3; k++)
         assert.ok(Math.abs(draft.max[k] - real.max[k]) < 0.01 && Math.abs(draft.min[k] - real.min[k]) < 0.01, `${shape} ${plan.n} axis ${k}`);
     }

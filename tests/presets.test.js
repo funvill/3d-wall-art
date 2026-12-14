@@ -10,10 +10,10 @@ import { generate, buildFiles } from '../site/src/exporters.js';
 
 const designs = [
   {}, ...SHAPES.map(shape => ({ shape, rings: 2 })),
-  { depth: 20 }, { depth: 40 },
+  { rings: 2, ringCount: 3, extraReach: 2 }, { ledHole: 13 }, { depth: 20 }, { depth: 40 },
   { outline: 'round', diameter: 200 }, { hexSize: 100 },
   { clearance: 0 }, { clearance: 0.4 },
-  { tiltCentre: 75, tiltRim: 75 }, { tiltCentre: 15, tiltRim: 15 },
+  { tiltCentre: 75, tiltRim: 75 }, { tiltCentre: 35, tiltRim: 35 },
   { numbers: false },
   { rings: 5 }, // the largest hexagon: 91 bases
 ];

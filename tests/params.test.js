@@ -5,7 +5,7 @@ import { mulberry32 } from '../site/src/rng.js';
 
 test('defaults', () => {
   const p = defaults();
-  assert.equal(p.hexSize, 40); assert.equal(p.depth, 12); assert.equal(p.shape, 'agave');
+  assert.equal(p.hexSize, 50); assert.equal(p.depth, 16); assert.equal(p.shape, 'agave');
   assert.equal(p.reach, 1.6); assert.equal(p.minWall, 1.2); assert.equal(p.clearance, 0.15);
 });
 test('hash round trip keeps only changes', () => {
@@ -15,8 +15,11 @@ test('hash round trip keeps only changes', () => {
 });
 test('bad link values fall back or clamp', () => {
   const p = decodeHash('#rings=abc&depth=-5&zzz=1&shape=rose&seed=7.6&reach=99');
-  assert.equal(p.rings, 1); assert.equal(p.depth, 12); assert.equal(p.shape, 'agave');
+  assert.equal(p.rings, 1); assert.equal(p.depth, 16); assert.equal(p.shape, 'agave');
   assert.equal(p.seed, 8); assert.equal(p.reach, 2.5); assert.equal('zzz' in p, false);
+});
+test('links from before the LED still load', () => {
+  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35 });
 });
 test('empty and malformed link values keep the defaults', () => {
   assert.deepEqual(decodeHash(''), defaults());

@@ -4,11 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { createKernel } from './kernel.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
-import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL } from './constants.js';
+import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
 import { draftPetals } from './petal.js';
-import { pinInPlace } from './pin.js';
+import { buildLed, LED_Z } from './led.js';
+import { pinsInPlace } from './pin.js';
 import { printingLines } from './printcheck.js';
 import { generate, buildFiles, zipFiles, problemLines } from './exporters.js';
 import { buildTestPack } from './testpack.js';
@@ -26,13 +27,13 @@ const FOLDERS = {
   },
   Layout: {
     twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
-    budCount: 'Petals on centre base', ringCount: 'Petals on inner bases', extraReach: 'Inner rings', seed: 'Seed',
+    ringCount: 'Petals on inner bases', extraReach: 'Inner rings', seed: 'Seed',
   },
-  Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)' },
+  Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
 };
 const STEPS = {
   diameter: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
-  thickness: 0.1, blendSize: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01,
+  thickness: 0.1, blendSize: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
 
 const params = decodeHash(location.hash);
@@ -67,6 +68,8 @@ scene.add(wall);
 const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 });
 const red = new THREE.MeshStandardMaterial({ color: '#d8392b', roughness: 0.75 });
 const sketch = new THREE.MeshStandardMaterial({ color: '#dfe8f2', roughness: 0.9 }); // drafts look bluish
+const resin = new THREE.MeshStandardMaterial({ color: '#8fb8a0', roughness: 0.3 });
+const glow = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffc766', emissiveIntensity: 0.9 });
 const orange = new THREE.MeshBasicMaterial({ color: '#e8730c', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const parts = new THREE.Group(), petals = new THREE.Group(), steep = new THREE.Group();
 steep.visible = false;
@@ -128,8 +131,8 @@ function place(group, geometry, material, home, away) {
 const SPREAD = 0.8; // bases move apart by this share of their distance from the centre
 let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
 
-/** Lift of each kind of part, in hex widths: petals forward, cleat and wall back. */
-const LIFT = { petal: 1.6, pin: 0.8, base: 0, panel: -0.8, wall: -1.6 };
+/** Lift of each kind of part, in hex widths: petals forward, LEDs, cleat and wall back. */
+const LIFT = { petal: 1.6, pin: 0.8, base: 0, led: -0.8, panel: -1.5, wall: -2.1 };
 const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
 
 function setAmount(value) {
@@ -194,6 +197,14 @@ function frame(next) {
 }
 const outlineRadius = (lay, A) => Math.max(...lay.bases.map(b => Math.hypot(b.x, b.y))) + A;
 
+/** One LED per base. Its shape never changes, so it is made once; drafts before that leave it out. */
+let ledShape = null;
+function placeLed(x, y, depth) {
+  if (!ledShape) return;
+  for (const [geometry, material] of [[ledShape.body, resin], [ledShape.lens, glow]])
+    place(parts, geometry.clone(), material, [x, y, depth + LED_Z], awayFrom('led', x, y, params.hexSize));
+}
+
 /** The finished solids, exactly as they will print. */
 function showModel() {
   clearParts();
@@ -204,12 +215,17 @@ function showModel() {
       ...checks.clashes.baseHits.map(h => h.petal),
       ...checks.insertion.stuck,
     ]);
-    const baseShape = toGeometry(base), pinShape = toGeometry(pinInPlace(kernel));
+    const baseShape = toGeometry(base), pinShape = toGeometry(pinsInPlace(kernel));
+    if (!ledShape) {
+      const { body, lens } = buildLed(kernel);
+      ledShape = { body: toGeometry(body), lens: toGeometry(lens) };
+    }
     const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
     plans.forEach(({ n, x, y }, i) => {
       const home = [x, y, depth];
       place(parts, baseShape, white, [x, y, 0], awayFrom('base', x, y, A));
       place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
+      placeLed(x, y, depth);
       place(petals, toGeometry(pieces[i].print), flagged.has(n) ? red : white, home, awayFrom('petal', x, y, A));
       if (steepFaces.get(n).length) {
         const geometry = new THREE.BufferGeometry();
@@ -240,7 +256,9 @@ function showDraft() {
     for (const plan of petalPlan(params, lay)) {
       const { x, y } = plan, home = [x, y, depth];
       place(parts, baseShape, sketch, [x, y, 0], awayFrom('base', x, y, A));
-      place(parts, pinShape, sketch, home, awayFrom('pin', x, y, A));
+      for (const [px, py] of PIN_SPOTS)
+        place(parts, pinShape, sketch, [x + px, y + py, depth], awayFrom('pin', x, y, A));
+      placeLed(x, y, depth);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
         place(petals, geometry, sketch, home, awayFrom('petal', x, y, A));
     }
@@ -269,7 +287,7 @@ function showStatus() {
   const { supports } = printingLines(model.checks.printing);
   const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
   $('status').replaceChildren(
-    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${model.plans.length} pins` }),
+    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${2 * model.plans.length} pins, ${model.plans.length} LEDs` }),
     ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
     ...(lines.length ? [note('bad', title, lines)] : []),
     supports.length ? note('warn', 'Needs supports to print', supports)

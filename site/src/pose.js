@@ -2,15 +2,24 @@
 // sized, tilted and turned. Pure numbers: no solids are built here.
 import { mulberry32 } from './rng.js';
 
-const GOLDEN = 137.508;
-const MIN_TILT = 15, MAX_TILT = 75;
+const MIN_TILT = 35, MAX_TILT = 75; // any flatter and a petal cannot clear the LED under it
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-const petalsOn = (params, ring, maxRing) => {
-  if (ring === 0) return params.budCount;
-  return ring <= params.extraReach && ring < maxRing ? params.ringCount : 1;
-};
+const petalsOn = (params, ring, maxRing) => (ring <= params.extraReach && ring < maxRing ? params.ringCount : 1);
+
+/** The centre tile: a ring of six petals round the LED, one leaning out over each edge of the hexagon. */
+function cluster(params) {
+  const rand = mulberry32(params.seed + 1000003); // its own numbers, so the other petals keep theirs
+  const size = 0.7 * params.reach * params.hexSize * params.blendSize * (params.shape === 'pinecone' ? 0.6 : 1);
+  return Array.from({ length: 6 }, (_, edge) => {
+    const length = size * (1 + 0.1 * (rand() - 0.5));
+    const tilt = clamp(params.tiltCentre + 4 * (rand() - 0.5), MIN_TILT, MAX_TILT);
+    // Side by side without touching above the root: a sixth of the circle at the widest point.
+    const room = 0.2 * params.hexSize + 0.55 * length * Math.cos(tilt * Math.PI / 180);
+    return { length, width: Math.min(params.widthRatio * length, 1.1 * room), tilt, yaw: 60 * edge, front: true };
+  });
+}
 
 export function petalPlan(params, lay) {
   const rand = mulberry32(params.seed);
@@ -28,19 +37,13 @@ export function petalPlan(params, lay) {
     const count = petalsOn(params, ring, lay.maxRing);
     const width = params.widthRatio * length;
 
-    // `offset` is how far from the middle of the foot, along its yaw, a petal grows.
-    const members = Array.from({ length: count }, (_, i) => {
-      if (count === 1) return { length, width, tilt, yaw, offset: 0 };
-      if (ring === 0) { // the bud: a small golden-angle spiral, steepest in the middle
-        const f = i / (count - 1), len = A * lerp(0.45, 0.85, f);
-        return { length: len, width: 0.6 * len, tilt: lerp(MAX_TILT, 55, f), yaw: GOLDEN * i, offset: A * lerp(0.06, 0.2, f) };
-      }
-      const turn = i === 0 ? 0 : 35 * (i % 2 ? 1 : -1); // smaller petals stand behind the main one
-      const shrink = 1 - 0.25 * i;
-      return {
-        length: length * shrink, width: width * shrink, tilt: Math.min(MAX_TILT, tilt + 12 * i),
-        yaw: yaw + turn, offset: A * (0.12 - 0.17 * i),
-      };
+    // Every petal leans outward, away from the middle of the panel. Its root stands behind
+    // the LED, so it leans over it like a hood, or with `front` on the far side of it.
+    const members = ring === 0 ? cluster(params) : Array.from({ length: count }, (_, i) => {
+      if (i === 0) return { length, width, tilt, yaw, front: false };
+      const shrink = 0.85 - 0.15 * i; // smaller petals stand in front of the main one
+      const turn = count === 2 ? 25 : 40 * (i === 1 ? 1 : -1);
+      return { length: length * shrink, width: width * shrink, tilt, yaw: yaw + turn, front: true };
     });
     return { n, x, y, ring, members };
   });

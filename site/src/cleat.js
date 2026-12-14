@@ -4,7 +4,7 @@
 import { BOLT_D, CLEAT_T, CLEAT_Y, CLEAT_MAX_LEN } from './constants.js';
 
 const T = CLEAT_T, OVER = 1, GAP = 0.5;
-const PANEL = [[25, 0], [11, 0], [0, -T], [25, -T]];
+const PANEL = [[28, 0], [11, 0], [0, -T], [28, -T]];
 const WALL_STRIP = [[-20, -T], [-0.5, -T], [10.5, 0], [-20, 0]];
 const HEAD_D = 6.2, HEAD_Z = -4;
 // Screw heads sink below the front face, which lies flat against the bases.

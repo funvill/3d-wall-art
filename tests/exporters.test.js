@@ -33,7 +33,7 @@ test('default file set', async () => {
   const svg = files.get('assembly_map.svg');
   assert.equal(svg.match(/<polygon/g).length, 7); assert.ok(svg.includes('>7<'));
   const order = files.get('assembly_order.txt');
-  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /7 pins/);
+  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /14 pins/);
   assert.deepEqual(fromPreset(files.get('preset.json')), p);
   const zip = zipFiles(files);
   assert.deepEqual([...zip.slice(0, 2)], [0x50, 0x4B]);
@@ -55,7 +55,7 @@ test('problems are written on the order sheet', async () => {
   assert.ok(files.get('assembly_order.txt').includes(`petal ${pairs[0].a} hits petal ${pairs[0].b}`));
 });
 test('too many bases builds nothing', async () => {
-  const { model, files } = await run({ outline: 'round', diameter: 480 });
+  const { model, files } = await run({ outline: 'round', diameter: 480, hexSize: 40 });
   assert.equal(model.error, 'Too many bases (max 99)'); assert.equal(files.size, 0);
 });
 test('files come from the settings the model was made with', async () => {
@@ -70,8 +70,9 @@ test('order sheet lists fasteners and how to hang it', async () => {
   const sheet = async over => (await run(over)).files.get('assembly_order.txt');
   const one = await sheet({});
   assert.match(one, /12 x M3 x 10 mm socket-head screw/); assert.match(one, /12 x M3 nut/);
-  assert.match(one, /3 x M3 x 10 mm self-tapping screw/); assert.match(one, /2 x wood screw/);
-  assert.match(one, /upper post of each base in row 2/);
+  assert.match(one, /3 x M3 x 10 mm self-tapping screw/); assert.match(one, /3 x wood screw/);
+  assert.match(one, /7 x LED/); assert.match(one, /Push an LED into every base/);
+  assert.match(one, /screw the panel strip to the post of each base in row 2/);
   assert.match(await sheet({ depth: 20 }), /24 x M3 x 10 mm socket-head screw/);
 });
 test('default design has no clashes and no problems', async () => {

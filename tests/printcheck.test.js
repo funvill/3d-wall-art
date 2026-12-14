@@ -64,6 +64,6 @@ test('flat petals are reported, on the page and on the order sheet', async () =>
   assert.match(buildFiles(wasm, model).get('assembly_order.txt'), /Turn on supports for:\n   petals 2, 3/);
 });
 test('petals too long for the printer are a problem', async () => {
-  const model = generate(await loadKernel(), { ...defaults(), hexSize: 100, reach: 2.5, tiltRim: 15, budCount: 1 });
+  const model = generate(await loadKernel(), { ...defaults(), hexSize: 100, reach: 2.5, tiltRim: 75 });
   assert.ok(problemLines(model.checks).some(l => /too big for a 250 x 210 x 210 mm printer/.test(l)));
 });

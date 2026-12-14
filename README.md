@@ -1,7 +1,8 @@
 # Petal wall generator
 
 A web page that designs a 3D-printed petal wall sculpture and exports every part as an STL. Unique petals, each
-growing out of its own hex foot, sit on identical hex bases that bolt together and hang on a French cleat. Everything runs in the browser; there is no server.
+growing out of its own hex foot, sit on identical hex bases that bolt together and hang on a French cleat. Each base
+holds one 12 mm LED pixel, hidden under its petal. Everything runs in the browser; there is no server.
 
 ## Use it
 
@@ -12,7 +13,8 @@ npm run serve
 
 Open http://localhost:8080. Pick an outline and a petal shape, press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
-**Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin fit, the joints and the face labels on your
+**Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin
+fit, the LED hole, the joints and the face labels on your
 printer. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
 
 The address bar always holds the full design, so copying it shares the design.

@@ -2,6 +2,7 @@
 import { WALL, PLATE, NUT_DEPTH, CONE_H, RECESS } from './constants.js';
 import { baseEnvelope } from './base.js';
 import { rows } from './hexgrid.js';
+import { ledInPlace } from './led.js';
 import { toTriangles } from './kernel.js';
 
 const TOUCH_VOLUME = 0.01; // mm³, ignores numerical dust
@@ -23,7 +24,7 @@ export function pairKind(a, b) {
 
 export function findClashes(wasm, params, lay, plans, pieces) {
   const pairs = [], baseHits = [];
-  const envelope = baseEnvelope(wasm, params);
+  const envelope = baseEnvelope(wasm, params).add(ledInPlace(wasm).translate([0, 0, params.depth]));
   const bases = lay.bases.map(b => envelope.translate([b.x, b.y, 0]));
   plans.forEach((p, i) => {
     const { world } = pieces[i];

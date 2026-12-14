@@ -10,6 +10,10 @@ Start here. This folder hands over a project that was defined in a claude.ai con
 4. `transcript.md`: the full conversation, for the reasoning behind each decision
 5. `prototype/`: an earlier Python prototype (a different architecture, kept for reference and lessons only)
 
+> **Changed on Dec 14, 2026, after the first test print.** Bases are now 50 mm wide and 16 mm deep, and each holds one
+> LED. Every face has a 6 × 6 mm wire gap, face labels are 6 mm tall, petals use two 5 mm pins, and the centre carries a
+> cluster of six petals, one per edge. Where this file differs, `spec.md` is right.
+
 ## What to build (v1)
 
 Build a **static, browser-only generator** (HTML + JavaScript, no server) for a 3D-printed petal wall sculpture

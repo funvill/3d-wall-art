@@ -10,22 +10,22 @@ Version 1 is a browser-based generator that designs a 3D-printed petal wall scul
 
 Each petal is unique and sits on an identical-shaped hex base. The bases bolt to each other to form the backplate, and the assembled panel hangs on a French cleat. Every part prints in white.
 
-The first physical build is a one-day test: 7 bases (a centre hex plus one ring, about 12 cm across) carrying about 12 petals: a bud of 5–6 on the centre base and one petal on each of the six ring bases.
+The first physical build is a one-day test: 7 bases (a centre hex plus one ring, about 15 cm across) carrying 12 petals: a cluster of six on the centre base and one petal on each of the six ring bases.
 
-Out of scope for v1: LEDs and wiring (room is reserved in each base), CNC-cut wood backplates, and any automatic fixing of petal clashes.
+Out of scope for v1: LED control and wiring plans (each base holds one LED and passes its cable), CNC-cut wood backplates, and any automatic fixing of petal clashes.
 
 ## Layout and outline
 
 Petals sit on a regular hex grid of bases. The spiral look comes from how each petal is turned, sized and tilted on its base, not from where the bases sit.
 
-- **Orientation (proposed):** pointy-top hexes. Two faces of every base are vertical, so bases form horizontal rows 40 mm apart (at 4 cm bases), with rows about 34.6 mm apart vertically.
+- **Orientation (proposed):** pointy-top hexes. Two faces of every base are vertical, so bases form horizontal rows 50 mm apart (at 5 cm bases), with rows about 43.3 mm apart vertically.
 - **Numbering (proposed):** base 1 is the centre. Numbers then run ring by ring, clockwise as seen from the front, each ring starting at the base to the upper right.
 - **Outline:** a choice of hexagon or round.
-  - Hexagon is set by rings around the centre hex: 1 ring = 7 bases (\~12 cm across at 4 cm bases), 2 rings = 19, 3 rings = 37 (\~28 cm), 4 rings = 61 (\~36 cm).
+  - Hexagon is set by rings around the centre hex: 1 ring = 7 bases (\~15 cm across at 5 cm bases), 2 rings = 19, 3 rings = 37 (\~35 cm), 4 rings = 61 (\~45 cm).
   - Round is set by diameter. It keeps every hex whose centre falls inside the circle, giving a slightly stepped edge.
 - **Spiral look:** each petal points outward from the centre, plus a spiral twist (golden-angle based) and per-petal variation from the seed.
 - **Centre-to-edge blend:** petals are small and steep at the centre, then larger and flatter toward the rim, so the piece swells into a dome.
-- **Petals per base:** usually 1. The bases near the centre can carry several on one snap-in piece: a bud of about 5–8 small petals on the centre hex, 2–3 per base on the first ring. Set by a "petals per base" control that tapers to 1, plus a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base, so on the 1-ring test build only the centre base carries a bud.
+- **Petals per base:** usually 1. The centre hex always carries a cluster of six, one leaning out over each edge, round its LED (decided Dec 14, 2026; it replaces the spiral bud). The first rings can carry 2–3 per base, with a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base.
 
 ## Petals
 
@@ -44,25 +44,26 @@ Six petal shapes, all driven by the same sliders, so any shape can be tuned with
 
 **Shared sliders:** length, width, tip sharpness, ridge or cup depth, tip curl (up or down), thickness.
 
-**Reach:** petal length defaults to 1.6× the base width at the rim (\~6.5 cm at 4 cm bases), shorter toward the centre. Adjustable.
+**Reach:** petal length defaults to 1.6× the base width at the rim (\~8 cm at 5 cm bases), shorter toward the centre. Adjustable.
 
 **Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique.
 
-**Numbering:** each petal piece carries its number recessed on its underside beside the pin socket, matching its base.
+**Numbering:** each petal piece carries its number recessed on its underside beside the LED hole, matching its base.
 
 ## Hex bases
 
 Every base has the same shape: a hollow hex cup, open at the back, that bolts to its neighbours to form the backplate.
 
-- **Size:** 4 cm across the flats by default (each face \~23 mm wide); adjustable to scale the whole piece.
-- **Depth:** 12 mm by default, adjustable 12–40 mm; expected use is 20–30 mm. 12 mm is also the minimum (proposed, was \~8 mm): below it the screw head and nut trap do not fit between the back rim and the pin socket. At 20 mm and up, each face gets two bolt holes, one above the other.
+- **Size:** 5 cm across the flats by default (each face \~29 mm wide), adjustable 5–10 cm to scale the whole piece. 5 cm is the minimum: the LED box, its ears, the pins, the cleat post and the screw ends fill a cup of that size (was 4 cm before the LED).
+- **Depth:** 16 mm by default and at least, adjustable to 40 mm. That holds the plate, the 10 mm LED box and 4 mm behind it, and stacks a 6 mm label above the 6 mm wire gap. At 20 mm and up, each face gets two bolt holes, one above the other.
 - **Alignment cones:** faces alternate a cone peg and a cone socket around the hex, so opposite faces are always peg and socket and any two neighbours mate. Because a peg face always meets a socket face, the cone and bolt positions on socket faces are the mirror image of those on peg faces. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
-- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. The nut trap is on socket faces and the screw head seats flat on peg faces (proposed). The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the pin socket sits in the middle of the cup, so a straight key does not fit. One or two bolts per joint is expected to be enough.
+- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. The nut trap is on socket faces and the screw head seats flat on peg faces (proposed). The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
 - **Base number:** recessed on the underside of the top plate, inside the cup, readable from behind. A toggle turns numbers off to produce a single plain base STL.
-- **Face labels:** each face carries the number of the neighbour it meets (base 7's face toward base 12 reads "12"). Recessed digits \~4 mm tall beside the cone and bolt hole; outer edge faces are blank.
+- **Face labels:** each face carries the number of the neighbour it meets (base 7's face toward base 12 reads "12"). Recessed digits 6 mm tall and 0.8 mm deep (were 4 mm and 0.6 mm, which printed but were slightly hard to read), beside the cone and bolt hole; outer edge faces are blank.
 - **Up mark:** on the back, so every base goes into the grid the same way round.
-- **Cleat bosses:** two posts inside every cup, at the top and bottom corners, each with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
-- **LED room:** the open cup is the LED pocket. A 4 × 2 mm wire notch in the back rim of the left and right faces links the cups along each row (proposed). Unused in v1.
+- **Cleat post:** one post inside every cup, in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
+- **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs snap through an 11.4 mm hole in the 2 mm plate. The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
+- **Wire gaps:** 6 × 6 mm, in the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
 - **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
 - **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 10 screw must span two walls, less the nut-trap recess, plus a 2.4 mm nut.
 
@@ -77,20 +78,21 @@ The cones point along the face normals, in the plane of the panel, so a base can
 
 ## Petal fit and wall mount
 
-**Petal to base:** every petal grows straight out of its own hex foot, as one printed part with no stem, like the carved petals of the original (decided Dec 14, 2026, from photos of the original; it replaces the pins of several lengths and the petal root block). The foot lies flat on the front of its base and covers it. A short keyed pin, hidden between the two, sets the direction: one end is glued into the foot, the other press-fits into the base. A drop of glue between foot and base holds it for good. Petals are not meant to come out in v1.
+**Petal to base:** every petal grows straight out of its own hex foot, as one printed part with no stem, like the carved petals of the original (decided Dec 14, 2026, from photos of the original; it replaces the pins of several lengths and the petal root block). The foot lies flat on the front of its base and covers it. Two short pins, hidden between the two, set the direction: one end of each is glued into the foot, the other press-fits into the base. A drop of glue between foot and base holds it for good. Petals are not meant to come out in v1.
 
-- The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub.
-- All pins are the same: an 8 mm round with a flat (D-section), 8.7 mm long. The base did not change, so bases printed before this decision still fit.
+- The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub. A 13.5 mm hole in the middle lets the LED through; its lens stands 5 mm above the foot.
+- A single petal grows from the side of the foot nearest the middle of the panel and leans out over the LED like a hood, so the light washes over the petals and the LED is mostly hidden. In the centre cluster, and for the extra petals of an inner base, the root stands on the outer side of the LED.
+- All pins are the same: a 5 mm round with a flat (D-section), 8.7 mm long. Both sit above the LED, so a petal fits one way only. Bases printed before the LED change do not fit.
 - The petal's rotation and tilt are built into where it leaves the foot, so identical bases and pins still give a different angle at every spot, and a petal cannot go in turned wrong.
 - Petals print standing on their foot. Pins print lying down, so the layers run along the pin and it resists snapping.
-- Multi-petal centre pieces use the same single pin.
+- Multi-petal pieces use the same two pins.
 - Fit clearance defaults to 0.15 mm and is one setting for the pin and the cones, tuned after the test print.
 
 **Wall mount:** a French cleat.
 
 - Panel side: a printed strip with a 45° bevel, screwed into the cleat bosses across the widest row, just above centre.
 - Wall side: a matching bevelled strip, exported as an STL and as a DXF for cutting from wood.
-- The cleat holds the panel about 10–12 mm off the wall, leaving room for wiring later.
+- The cleat holds the panel about 10–12 mm off the wall, leaving room for wiring.
 
 ## Generator web page
 
@@ -133,8 +135,8 @@ Every value below is a control on the page; these are the starting values.
 | Setting | Default | Range / options |
 | --- | --- | --- |
 | Outline | Hexagon, 1 ring (test build) | Hexagon by rings; round by diameter |
-| Hex size (across flats) | 40 mm | adjustable |
-| Base depth | 12 mm | 12–40 mm |
+| Hex size (across flats) | 50 mm | 50–100 mm |
+| Base depth | 16 mm | 16–40 mm |
 | Petal shape | Agave | 6 shapes |
 | Petal reach at rim | 1.6× base width (\~65 mm) | adjustable |
 | Petals per base | \~5–8 at centre, 2–3 first ring, 1 beyond; always 1 on the outermost ring | adjustable |
@@ -179,13 +181,15 @@ The main unknowns are the press-fit tolerance, petal tips and pins, and getting 
 The earlier open questions now have proposed values, pinned in "Conventions and design values" in the implementation plan below, so the build does not wait on them. None has been printed. The test pack and the 7-hex build check these:
 
 - [ ] Pin fit and the D-flat key (tolerance ladder).
-- [ ] Reaching the screws with a ball-end key from behind, at 12 mm and at 20 mm depth.
-- [ ] Cones and nut traps printing cleanly in a vertical wall, and rows mating along the seam.
-- [ ] 4 mm face labels being readable.
-- [ ] The hex foot sitting flush on its base, and the centre bud looking acceptable.
-- [ ] Self-tapping M3 screws holding in the cleat posts.
+- [ ] Reaching the screws with a ball-end key from behind, at 16 mm and at 20 mm depth.
+- [x] Cones printing cleanly and registering (first print, 40 mm bases).
+- [ ] Nut traps printing cleanly in a vertical wall, and rows mating along the seam.
+- [ ] 6 mm face labels being easy to read (4 mm ones were slightly hard).
+- [ ] The LED snapping into its hole and holding, and its cable passing the gaps.
+- [ ] The hex foot sitting flush on its base, and the centre cluster looking acceptable.
+- [ ] Self-tapping M3 screws holding in the cleat post.
 
-**Future (after v1):** an addressable RGB LED in each base cup, shining onto the white petals; wire routing through the reserved holes; an LED map export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
+**Future (after v1):** an LED map and cable route export for WLED or the Lotus firmware; a preview of the light on the petals; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
 
 ## Implementation plan
 
@@ -251,31 +255,35 @@ export function mulberry32(a) {
 | `BOLT_Z1` | 4 | bolt height; a second bolt at `min(D − 8, 14)` when D ≥ 20 |
 | `NUT_AF`, `NUT_DEPTH` | 5.7, 1.5 | hex pocket in the inside of socket faces, one corner toward +Z |
 | `CONE_BASE_D`, `CONE_TIP_D`, `CONE_H` | 5, 2, 1.5 | 45° frustum |
-| `CONE_U`, `CONE_Z` | 7, 4 | cone at u = +7 on peg faces, u = −7 on socket faces |
-| `LABEL_H`, `LABEL_U`, `LABEL_Z` | 4, 7, 5 | face label centre: u = −7 on peg faces, +7 on socket faces |
-| `RECESS` | 0.6 | depth of all recessed marks |
-| `NUM_H`, `NUM_X` | 6, −11 | base number on the plate underside, centred at (−11, 0) |
-| `UP_SIZE`, `UP_X` | 4, 11 | up mark: triangle at (11, 0), point toward +Y |
-| `PIN_D`, `PIN_FLAT` | 8, 3 | pin section: circle radius 4 cut by the line y = 3 (keep y ≤ 3) |
-| `BOSS_D`, `BOSS_H` | 13, 3 | socket boss under the plate; the socket goes right through plate and boss |
+| `CONE_U`, `CONE_Z` | −7, 4 | cone at u = −7 on peg faces, u = +7 on socket faces |
+| `LABEL_H`, `LABEL_U`, `LABEL_Z` | 6, −7.5, 10.5 | face label centre: u = +7.5 on peg faces, −7.5 on socket faces |
+| `LABEL_RECESS` | 0.8 | depth of face labels |
+| `RECESS` | 0.6 | depth of the other recessed marks |
+| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | base number on the plate underside, centred at (−16.5, −9.5) |
+| `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle at (16.5, −9.5), point toward +Y |
+| `PIN_D`, `PIN_FLAT` | 5, 1.9 | pin section: circle radius 2.5 cut by the line y = 1.9 |
+| `PIN_SPOTS` | (±16.5, 9.5) | the two pins of every base |
+| `BOSS_D`, `BOSS_H` | 9, 3 | socket bosses under the plate; each socket goes right through plate and boss |
 | `FOOT_T`, `FOOT_GAP` | 6, 0.3 | petal foot thickness, and its set-back on each side |
 | `PIN_IN_BASE`, `PIN_IN_PETAL` | 4.7, 4 | pin engagement |
-| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 16.5, 2.7, 8 | cleat posts at (0, ±16.5), from z = 0 to the plate |
-| `NOTCH_W`, `NOTCH_H` | 4, 2 | wire notch in the back rim of faces 0 and 3, at the label's u |
+| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 21.5, 2.7, 8 | cleat post at (0, 21.5), from z = 0 to the plate |
+| `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at the label's u |
+| `LED_*` | see `constants.js` | the LED: box 22 × 20 × 10, neck 11, tabs 12 (2.5–6.5 above the box), lens 8, top 13 above the box. Ears and tab heights were read off photos |
+| `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot; air kept between lens and petals |
 | `ROOT_T` | 7 | greatest petal thickness where it leaves the foot |
-| `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 16.5, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
+| `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 21.5, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
 
 **Base recipe**, in base-local coordinates (origin at the base centre):
 
 1. Hex prism, across flats A, z 0 to D.
 2. Subtract the cavity: hex prism across flats A − 2·WALL, z 0 to D − PLATE.
-3. Add the boss: cylinder BOSS_D, z D − PLATE − BOSS_H to D − PLATE. Add two posts: cylinders POST_D at (0, ±POST_Y), z 0 to D − PLATE. Subtract a pilot hole PILOT_D in each post, z 0 to PILOT_DEPTH.
-4. Subtract the pin socket: the pin section grown by `clearance` (radius 4 + c, flat at y = 3 + c), z D − PLATE − BOSS_H to D.
+3. Add the bosses: cylinders BOSS_D at PIN_SPOTS, z D − PLATE − BOSS_H to D − PLATE. Add the post: a cylinder POST_D at (0, POST_Y), z 0 to D − PLATE. Subtract a pilot hole PILOT_D in it, z 0 to PILOT_DEPTH.
+4. Subtract both pin sockets: the pin section grown by `clearance`, z D − PLATE − BOSS_H to D. Subtract the LED hole: `ledHole` wide at the centre, through the plate.
 5. On every face: subtract a BOLT_D hole along the normal, through the wall, at each bolt height. On socket faces also subtract the nut pocket, NUT_DEPTH deep from the inside wall surface, around each bolt hole, and subtract the cone socket (the frustum grown by `clearance` in radius and in height) from the outside. On peg faces add the cone frustum on the outside.
-6. Face labels (numbers on, neighbour exists): the neighbour's number, LABEL_H tall, recessed RECESS into the outside of the face. Text runs along +u with its top toward +Z.
+6. Face labels (numbers on, neighbour exists): the neighbour's number, LABEL_H tall, recessed LABEL_RECESS into the outside of the face. Text runs along +u with its top toward +Z.
 7. Base number (numbers on): NUM_H tall, recessed RECESS into the plate underside, mirrored in X so it reads from behind, top toward +Y.
 8. Up mark: triangle recessed RECESS into the plate underside.
-9. Wire notches on faces 0 and 3: a box NOTCH_W along u, right through the wall, z 0 to NOTCH_H.
+9. Wire gaps on all six faces: a box NOTCH_W along u, right through the wall, z 0 to NOTCH_H.
 
 Print orientation: rotate 180° about X, then lift by D, so the plate is on the bed.
 
@@ -288,8 +296,8 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `outline` | `'hex'` | `hex`, `round` |
 | `rings` | 1 | 1–5, integer |
 | `diameter` | 150 | 80–480 |
-| `hexSize` | 40 | 40–100 |
-| `depth` | 12 | 12–40 |
+| `hexSize` | 50 | 50–100 |
+| `depth` | 16 | 16–40 |
 | `shape` | `'agave'` | `agave`, `echeveria`, `quill`, `teardrop`, `faceted`, `pinecone` |
 | `reach` | 1.6 | 0.8–2.5 |
 | `widthRatio` | 0.6 | 0.2–0.8 |
@@ -298,14 +306,14 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `tipCurl` | 0 | −1–1 |
 | `thickness` | 2.5 | 1.2–6 |
 | `blendSize` | 0.8 | 0.3–1 |
-| `tiltCentre` | 65 | 15–75 |
-| `tiltRim` | 50 | 15–75 |
+| `tiltCentre` | 65 | 35–75 |
+| `tiltRim` | 50 | 35–75 |
 | `twist` | 0 | −90–90 |
-| `budCount` | 6 | 1–8, integer |
 | `ringCount` | 2 | 1–3, integer |
 | `extraReach` | 1 | 0–3, integer |
 | `minWall` | 1.2 | 0.8–3 |
 | `clearance` | 0.15 | 0–0.4 |
+| `ledHole` | 11.4 | 10.5–13 |
 | `numbers` | `true` | boolean |
 | `seed` | 1 | 0–999999, integer |
 
@@ -336,26 +344,29 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 **Petal pose.** `b = |p| / maxDist` (1 if there is only one base), where p is the base centre and maxDist the largest |p|. Draw three numbers `r1, r2, r3` per base from `mulberry32(seed)`, in base-number order, whether or not they are used. `θ = atan2(y, x)` in degrees (0 for the centre base).
 
 - `length = reach·A·lerp(blendSize, 1, b)·(1 + 0.16·(r1 − 0.5))`, times 0.6 for `pinecone`. `width = widthRatio·length`.
-- `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 15, 75)`.
+- `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 35, 75)`.
 - `yaw = θ + twist + 16·(r3 − 0.5)`.
-- At the foot: `rootT = min(ROOT_T, 0.16·A, 0.2·length)`, `rootHalf = min(0.3·width, 0.3·A)`, `sink = (rootT·cos(tilt) + 4)/sin(tilt)`.
-- The body is centred on its root thickness, tilted up by `tilt`, moved out by the member's `offset` and up by FOOT_T, turned by `yaw`, then cut off 0.5 below the top of the foot.
+- At the foot: `rootT = min(ROOT_T, 0.16·A, 0.2·length)`, `rootHalf = min(0.3·width, 0.22·A)` (`0.3·A` for a `front` petal), `sink = (rootT·cos(tilt) + 4)/sin(tilt)`.
+- The body is centred on its root thickness, tilted up by `tilt`, moved out by `offset` (below) and up by FOOT_T, turned by `yaw`, then cut off 0.5 below the top of the foot.
 
 **Petal piece.** In its print position, standing at the origin with its foot on z = 0:
 
-- Union of the petals, with everything lower than FOOT_T + 1 trimmed to this foot's hexagon, so a shallow petal cannot hit the neighbouring feet.
+- Union of the petals, with everything lower than FOOT_T + 1 trimmed to this foot's hexagon, so a shallow petal cannot hit the neighbouring feet. Behind the LED, a petal is also cut flush with the hexagon all the way up, so petals can go in one after another.
 - Plus the foot: a hex prism, `A − 2·FOOT_GAP` across flats and FOOT_T tall.
-- Minus the pin socket: the pin section grown by `clearance`, flat toward +Y, from below up to z = PIN_IN_PETAL + 0.3.
+- Minus the LED's room: a LED_WELL_D hole through the foot that closes to a cone above it, and LED_CLEAR of air round the lens.
+- Minus the two pin sockets: the pin section grown by `clearance`, flat toward +Y, from below up to z = PIN_IN_PETAL + 0.3.
 - Minus the base's number and up mark, sunk RECESS into the underside, so a foot matches its base. Petals are numbered whether or not base numbers are on.
 - In the panel it moves to (p.x, p.y, D).
 
-**Petals per base.** Centre base: `budCount`. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. Members are steeper and smaller than the main petal, and all grow from the same foot:
+**Petals per base.** Centre base: always 6. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. With `half = rootT/(2·sin(tilt))`:
 
-- A lone petal has `offset = 0`.
-- Centre base, member i of n with `f = i/(n − 1)`: `yaw = 137.508°·i`, `tilt = lerp(75, 55, f)`, `length = A·lerp(0.45, 0.85, f)`, `width = 0.6·length`, `offset = A·lerp(0.06, 0.2, f)`.
-- Other bases: the main petal comes first; the rest stand behind it, turned ±35°. `length` and `width` shrink by 25% per member, `tilt = min(75, tilt + 12·i)`, `offset = A·(0.12 − 0.17·i)`.
+- A main petal stands behind the LED and leans over it: `offset = −max(7.5, (5.5 + cos(tilt))/sin(tilt)) − half`. A `front` petal stands past it: `offset = 7.5 + half`.
+- Centre base: six `front` petals with `yaw = 60°·i`, so one leans out over each edge. `length = 0.7·reach·A·blendSize` ±5% (times 0.6 for `pinecone`), `tilt = tiltCentre` ±2°, and `width` is capped at `1.1·(0.2·A + 0.55·length·cos(tilt))` so neighbours do not fuse above the root.
+- Other bases: the main petal comes first; the rest are `front` petals turned 25° (one extra) or ±40° (two), scaled by `0.85 − 0.15·i`.
 
-**Pin.** The pin section extruded over z = D − PIN_IN_BASE to D + PIN_IN_PETAL. In a base the flat faces +Y. Print version: lying on its flat. File name `pin.stl`.
+**Pins.** The pin section at each of PIN_SPOTS, extruded over z = D − PIN_IN_BASE to D + PIN_IN_PETAL. In a base the flat faces +Y. Print version: one pin lying on its flat. File name `pin.stl`; print two per petal.
+
+**LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
 
 **Checks.**
 
@@ -418,7 +429,7 @@ These are the inputs most likely to break the page that the feature tests would 
 
 ---
 
-> **Built, then changed on Dec 14, 2026.** The tasks below are the record of the first build. Petals then moved from pins of several lengths (`lift`, `pin_L##.stl`, the collar, the hub and the root block) to a hex foot with one pin. Where a task differs from "Conventions and design values" above on petals, pins or defaults, the values above are right.
+> **Built, then changed on Dec 14, 2026.** The tasks below are the record of the first build. Petals then moved from pins of several lengths (`lift`, `pin_L##.stl`, the collar, the hub and the root block) to a hex foot, and after the first test print the bases grew to 50 × 16 mm to hold an LED each, with two smaller pins per petal, wire gaps on every face and a six-petal centre. Where a task differs from "Conventions and design values" above on petals, pins or defaults, the values above are right.
 
 ### Task 1: Scaffold, vendored libraries and kernel
 

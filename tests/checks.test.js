@@ -66,11 +66,11 @@ test('clashes name real bases', async () => {
 });
 test('a petal reaching into a base is a base hit', async () => {
   const { wasm, p, lay, plans, pieces } = await setup({});
-  const low = wasm.Manifold.cube([4, 4, 4], true).translate([40, 0, 12]); // in the plate of base 3
+  const low = wasm.Manifold.cube([4, 4, 4], true).translate([50, 0, 16]); // in the plate of base 3
   const faked = pieces.map((x, i) => (i === 1 ? { world: low } : x));
   assert.deepEqual(findClashes(wasm, p, lay, plans, faked).baseHits, [{ petal: 2, base: 3 }]);
 });
 test('real petals that are too wide and flat clash', async () => {
-  const { wasm, p, lay, plans, pieces } = await setup({ rings: 2, reach: 2.5, widthRatio: 0.8, tiltRim: 15, tiltCentre: 15, thickness: 6 });
+  const { wasm, p, lay, plans, pieces } = await setup({ rings: 2, reach: 2.5, widthRatio: 0.8, tiltRim: 35, tiltCentre: 35, thickness: 6 });
   assert.ok(findClashes(wasm, p, lay, plans, pieces).pairs.some(x => x.kind === 'clash'));
 });

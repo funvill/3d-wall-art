@@ -4,9 +4,10 @@ import { loadKernel, checkSolid, toTriangles } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
 import { petalPlan } from '../site/src/pose.js';
-import { buildPin, pinInPlace } from '../site/src/pin.js';
+import { buildPin, pinsInPlace } from '../site/src/pin.js';
 import { buildPiece } from '../site/src/petal.js';
 import { buildBase, baseEnvelope } from '../site/src/base.js';
+import { ledInPlace } from '../site/src/led.js';
 import { SHAPES } from '../site/src/petalShape.js';
 import { FOOT_T } from '../site/src/constants.js';
 
@@ -23,15 +24,15 @@ test('one pin fits every petal', async () => {
 });
 for (const shape of SHAPES)
   test(`${shape}: grows out of its hex foot, with no stem or gap`, async () => {
-    for (const x of [{ tiltCentre: 15, tiltRim: 15 }, { tiltCentre: 45, tiltRim: 45 }, { tiltCentre: 75, tiltRim: 75 },
+    for (const x of [{ tiltCentre: 35, tiltRim: 35 }, { tiltCentre: 45, tiltRim: 45 }, { tiltCentre: 75, tiltRim: 75 },
       { thickness: 1.2, reach: 0.8, blendSize: 0.3 }, { thickness: 6, reach: 2.5, widthRatio: 0.8, depth: 40 }, { hexSize: 100 }]) {
       const { wasm, p, plans } = await setup({ shape, ...x });
-      for (const budCount of [1, 6]) {
-        const plan = petalPlan({ ...p, budCount }, layout(p))[0];
-        for (const q of [plan, plans[2]]) {
+      {
+        for (const q of [plans[0], plans[2]]) {
           const { print, world } = buildPiece(wasm, p, q), c = checkSolid(print), what = `${JSON.stringify(x)} petal ${q.n}`;
           assert.equal(c.ok, true, what); assert.equal(print.decompose().length, 1, what);
           near(c.min[2], 0, 0.001, what);
+          near(print.intersect(ledInPlace(wasm)).volume(), 0, 0.001, `LED, ${what}`);
           near(world.boundingBox().min[2], p.depth, 0.001, what); // sits flush on the base
           // Up to the top of the foot, nothing pokes out past this base's hexagon.
           const slab = wasm.Manifold.cube([400, 400, FOOT_T + 0.1], true).translate([0, 0, (FOOT_T + 0.1) / 2]);
@@ -49,11 +50,11 @@ test('the foot carries a number and an up mark underneath', async () => {
   assert.ok(marks.some(x => x < -6) && marks.some(x => x > 6));
 });
 test('pin, petal and base fit together without overlap', async () => {
-  for (const depth of [12, 20]) {
+  for (const depth of [16, 20]) {
     const { wasm, p, plans } = await setup({ depth });
     const { bases } = layout(p);
     for (const plan of plans) {
-      const pin = pinInPlace(wasm).translate([plan.x, plan.y, p.depth]);
+      const pin = pinsInPlace(wasm).translate([plan.x, plan.y, p.depth]);
       const { world } = buildPiece(wasm, p, plan);
       const base = buildBase(wasm, p, bases[plan.n - 1]).translate([plan.x, plan.y, 0]);
       near(pin.intersect(world).volume(), 0, 0.01, `pin/petal ${plan.n}`);

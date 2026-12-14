@@ -375,7 +375,8 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `site/src/base.js` | base solid, base envelope |
 | `site/src/petalShape.js` | petal body mesh for six shapes |
 | `site/src/pose.js` | per-base petal plan (no solids) |
-| `site/src/petal.js` | pin, pin cutter, petal pieces and clusters |
+| `site/src/pin.js` | pin section, pin cutter, pin |
+| `site/src/petal.js` | petal pieces and clusters |
 | `site/src/checks.js` | clashes, insertion order, join order, thin walls |
 | `site/src/cleat.js` | cleat strips and DXF |
 | `site/src/exporters.js` | STL, SVG map, order sheet, file bundle, zip, test pack |
@@ -616,9 +617,9 @@ test('default base 1', async () => {
   - `budCount: 1`: plan 1 is a single petal.
 - [ ] **Step 2:** Write the failing tests for `petal.js`:
   - `buildPin(wasm, 8)`: ok, genus 0, volume between 790 and 815, min z 0, longest bounding-box side 16.7 ± 0.01.
-  - For every shape, with `budCount: 1` and `tiltCentre` and `tiltRim` both set to each of 15, 40 and 60: every piece's `print` is ok, has **genus 0** (a socket that broke through the top would make it 1), and min z within 0.01 of 0.
+  - For every shape, with `budCount: 1` and `tiltCentre` and `tiltRim` both set to each of 15, 40 and 60: every piece's `print` is ok, has **genus 0** when `rootLen ≤ 0.6·length` (a socket that broke through the top would make it 1; shorter petals are reported by the thin-wall check), and min z within 0.01 of 0.
   - The default cluster (plan 1): `world` is ok, and `print` has min z within 0.01 of 0.
-  - Numbers: for a default `teardrop` single piece, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6 and x below `xs`. For the default cluster, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6.
+  - Numbers: for a default `teardrop` single piece, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6 and x below `xs`. For the default cluster, the `print` mesh has exactly 4 such vertices (its number is 1, a single bar).
   - For every shape, with `{ thickness: 1.2, reach: 0.8, blendSize: 0.3 }` and with `{ thickness: 6, reach: 2.5, depth: 40 }`: every piece's `print` is ok.
 - [ ] **Step 3:** Run them. Expected: fail.
 - [ ] **Step 4:** Implement from "Petal pose", "Petals per base" and "Pin". Put the transform-matrix building in one small helper and check it with one known point before using it.

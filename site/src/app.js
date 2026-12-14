@@ -129,7 +129,7 @@ function setRoom(level) {
   scene.background.copy(ROOM.backdrop).multiplyScalar(level);
 }
 const lightView = createLightView({ draw: drawMoving, room: setRoom, pool });
-const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: true };
+const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: !noGraphicsCard };
 orbit.addEventListener('change', drawMoving);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $('view');

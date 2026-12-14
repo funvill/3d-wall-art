@@ -41,7 +41,8 @@ Lightning infill makes bases lighter but weaker inside; try one before printing 
 ## If the page is slow
 
 A panel of 91 bases takes a few seconds to build. If the page says that the browser is not using the graphics card, turn
-on graphics (or hardware) acceleration in the browser settings. Turning off **Shadows** under **Lights** also helps.
+on graphics (or hardware) acceleration in the browser settings. **Shadows** under **Lights** start switched
+off then, because they can take most of a minute on a big panel.
 
 ## Publish it
 

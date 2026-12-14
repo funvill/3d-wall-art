@@ -205,7 +205,7 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 - Exports are binary STL, plus the SVG, DXF, text and JSON files named in "Outputs".
 - The page makes no server calls and loads nothing from a CDN at run time.
 - Page styling: no coloured bar down one side of any box, banner, button or list item. Show state with an even border, a tinted background, an icon and words.
-- Run tests with `node --test tests/`. Serve the page with `node tools/serve.mjs` (ES modules and WASM do not load from `file://`).
+- Run tests with `npm test`. Serve the page with `node tools/serve.mjs` (ES modules and WASM do not load from `file://`).
 - Commit after every task, from the repository root, staging only the files the task names. The repository has no commits yet. Use this identity, and end the message with the `Co-Authored-By` trailer your session's instructions give for your model:
   `git -c user.name="SWS-Chipkin" -c user.email="sws-dev@chipkin.com" commit -m "<message>"`
 - Manifold objects hold WASM memory. Call `.delete()` on intermediates created inside loops.
@@ -403,7 +403,7 @@ These are the inputs most likely to break the page that the feature tests would 
 - `toTriangles(solid) → { positions: Float32Array, indices: Uint32Array }`: from `getMesh()`, the first three properties of each vertex.
 - `checkSolid(solid) → { ok, status, genus, volume, min, max }`; `min` and `max` are plain arrays of three numbers; `ok` is `status === 'NoError' && volume > 0`.
 
-- [ ] **Step 1:** Write `package.json` with `"type": "module"`, `"private": true`, scripts `"test": "node --test tests/"`, `"vendor": "node tools/vendor.mjs"`, `"serve": "node tools/serve.mjs"`, and dependencies pinned exactly: `manifold-3d` 4.0.0, `three` 0.187.0, `fflate` 0.8.4. Write `.gitignore` containing `node_modules/`. Run `npm install`.
+- [ ] **Step 1:** Write `package.json` with `"type": "module"`, `"private": true`, scripts `"test": "node --test \"tests/*.test.js\""`, `"vendor": "node tools/vendor.mjs"`, `"serve": "node tools/serve.mjs"`, and dependencies pinned exactly: `manifold-3d` 4.0.0, `three` 0.187.0, `fflate` 0.8.4. Write `.gitignore` containing `node_modules/`. Run `npm install`.
 - [ ] **Step 2:** Write the failing test `tests/kernel.test.js`:
 
 ```js
@@ -480,7 +480,7 @@ test('mulberry32 is repeatable', () => {
 ```
 
 - [ ] **Step 2:** Run it. Expected: fails, modules not found.
-- [ ] **Step 3:** Implement the three files. Run `node --test tests/`. Expected: all pass.
+- [ ] **Step 3:** Implement the three files. Run `npm test`. Expected: all pass.
 - [ ] **Step 4:** Commit `feat: parameters, link and preset coding, seeded random numbers`.
 
 ### Task 3: Hex layout
@@ -742,7 +742,7 @@ test('default base 1', async () => {
   - `clearance: 0`, and `clearance: 0.4`
   - `tiltCentre: 60, tiltRim: 60`, and `tiltCentre: 15, tiltRim: 15`
   - `numbers: false`
-- [ ] **Step 2:** Run `node --test tests/`. Expected: every test passes. Fix solids, not assertions.
+- [ ] **Step 2:** Run `npm test`. Expected: every test passes. Fix solids, not assertions.
 - [ ] **Step 3:** Write `README.md`: what the project is, then `npm install`, `npm run vendor`, `npm test`, `npm run serve`, and how to publish (upload the contents of `site/`).
 - [ ] **Step 4:** Slicer check. This needs PrusaSlicer and a person: download the test pack and the default zip, open every STL in PrusaSlicer, and confirm none reports errors or needs repair. If you cannot do it, say so in your report. Do not claim it was done.
 - [ ] **Step 5:** Commit `test: whole-design solid checks` and `docs: README`.

@@ -95,7 +95,7 @@ Follow the **Implementation plan** at the end of spec.md: 13 tasks, each with it
 and commit. It is written so a smaller model can do one task at a time without making design decisions.
 
 - Code goes in `site/`, `tests/` and `tools/` at the repository root. `docs/` holds these documents only.
-- Geometry modules have no DOM or three.js code and run under Node, where the tests are (`node --test tests/`).
+- Geometry modules have no DOM or three.js code and run under Node, where the tests are (`npm test`).
 - Libraries are pinned and vendored: manifold-3d 4.0.0, three 0.187.0, fflate 0.8.4. The Manifold calls the plan
   uses were run under Node on 2026-12-13. Loading the WASM in a browser was not run; Task 1 checks it.
 
@@ -109,7 +109,7 @@ Build the petal wall generator by following the implementation plan in docs/spec
 1. Read docs/CLAUDE_CODE_HANDOFF.md, then all of docs/spec.md. The section "Implementation plan" at the end of
    spec.md is your instructions. "Conventions and design values" inside it holds every dimension and formula.
 2. Do Task 1 to Task 13 in order, one task at a time. For each task: write the tests the task lists, run them and
-   see them fail, write the code, run `node --test tests/` until everything passes, then commit as the plan's
+   see them fail, write the code, run `npm test` until everything passes, then commit as the plan's
    "Global constraints" say.
 3. Do not change any dimension, formula, file name or function signature in the plan. Do not edit a test to make
    it pass. If a test cannot pass as written, or the plan contradicts itself, stop and tell me what you found.

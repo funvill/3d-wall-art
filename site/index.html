@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal wall generator</title>
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three.module.js",
+  "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+  "lil-gui": "./vendor/lil-gui.module.min.js",
+  "manifold-3d": "./vendor/manifold.js",
+  "fflate": "./vendor/fflate.js"
+} }
+</script>
+</head>
+<body>
+<p id="out">Loading…</p>
+<script type="module">
+import { loadKernel, checkSolid } from './src/kernel.js';
+import 'three'; import 'three/addons/controls/OrbitControls.js'; import 'lil-gui'; import 'fflate';
+const { Manifold } = await loadKernel(new URL('./vendor/manifold.wasm', location.href).href);
+const s = Manifold.cube([10, 10, 10], true).subtract(Manifold.cylinder(20, 2, 2, 32, true));
+document.getElementById('out').textContent = `kernel ok, volume ${checkSolid(s).volume.toFixed(1)}`;
+</script>
+</body>
+</html>

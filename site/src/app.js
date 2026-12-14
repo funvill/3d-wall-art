@@ -34,6 +34,7 @@ const STEPS = {
 
 const params = decodeHash(location.hash);
 let model = null, kernel = null, files = null;
+let revision = 0, shown = -1; // settings changes made, and the one on screen
 
 // ---------- 3D view ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -153,7 +154,14 @@ function showStatus() {
 }
 
 // ---------- generating ----------
-let running = false, again = false;
+let running = false;
+
+/** Nothing can be downloaded unless the screen shows the current settings. */
+const ready = () => !running && shown === revision && !model.error;
+function updateButtons() {
+  $('zip').disabled = $('testpack').disabled = !ready();
+  $('parts').hidden = !ready();
+}
 
 async function busy(text, work) {
   $('busy').textContent = text;
@@ -167,35 +175,36 @@ async function busy(text, work) {
 }
 
 async function regenerate() {
-  if (running) { again = true; return; }
+  if (running) return; // the loop below picks up the newer settings
   running = true;
-  try {
-    do {
-      again = false;
+  updateButtons();
+  while (shown !== revision) {
+    const building = revision;
+    try {
       await busy('Generating…', async () => {
         kernel = await createKernel(WASM_URL);
         model = generate(kernel, params);
         files = null;
         showModel();
-        showStatus();
-        $('parts').open = false;
       });
-    } while (again);
-  } catch (error) {
-    console.error(error);
-    model = { error: `Could not build this design: ${error.message}` };
-    clearParts();
-    draw();
+    } catch (error) {
+      console.error(error);
+      model = { error: `Could not build this design: ${error.message}` };
+      clearParts();
+      draw();
+    }
+    shown = building;
     showStatus();
-  } finally {
-    running = false;
-    $('zip').disabled = Boolean(model.error);
-    $('parts').hidden = Boolean(model.error);
+    $('parts').open = false;
   }
+  running = false;
+  updateButtons();
 }
 
 let timer = 0;
 function changed() {
+  revision++;
+  updateButtons();
   clearTimeout(timer);
   timer = setTimeout(() => {
     history.replaceState(null, '', encodeHash(params));
@@ -234,13 +243,11 @@ function save(name, data, type = 'application/octet-stream') {
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-const getFiles = () => (files ??= buildFiles(kernel, params, model));
+const getFiles = () => (files ??= buildFiles(kernel, model));
 function okToDownload() {
   const n = problemLines(model.checks).length;
   return n === 0 || confirm(`This design has ${n} ${n === 1 ? 'problem' : 'problems'}. Download anyway?`);
 }
-const ready = () => !running && model && !model.error;
-
 $('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000000) });
 $('hide').onclick = () => {
   petals.visible = !petals.visible;
@@ -250,8 +257,8 @@ $('hide').onclick = () => {
 };
 $('zip').onclick = () => ready() && okToDownload()
   && busy('Building files…', () => save('all_parts.zip', zipFiles(getFiles()), 'application/zip'));
-$('testpack').onclick = () => !running && kernel
-  && busy('Building the test pack…', () => save('test_pack.zip', zipFiles(buildTestPack(kernel, params)), 'application/zip'));
+$('testpack').onclick = () => ready()
+  && busy('Building the test pack…', () => save('test_pack.zip', zipFiles(buildTestPack(kernel, model.params)), 'application/zip'));
 $('parts').ontoggle = () => {
   if (!$('parts').open || !ready()) return;
   busy('Building files…', () => {

@@ -51,7 +51,7 @@ test('the bud cluster', async () => {
   const { world, print } = buildPiece(wasm, p, plans[0]);
   assert.equal(checkSolid(world).ok, true);
   near(checkSolid(print).min[2], 0, 0.01);
-  assert.equal(atHeight(print, 0.6), 4); // the digit 1 is a single bar
+  assert.equal(atHeight(print, 0.6), 8); // the digit 1 and its underline: two bars
 });
 test('petals carry a number under the root', async () => {
   const { wasm, p, plans } = await setup({ shape: 'teardrop' });

@@ -1,8 +1,8 @@
 // Turns a design into downloadable files.
 import { zipSync, strToU8 } from 'fflate';
 import { toTriangles } from './kernel.js';
-import { layout } from './hexgrid.js';
-import { buildBase, baseToPrint } from './base.js';
+import { layout, rows } from './hexgrid.js';
+import { buildBase, baseToPrint, boltHeights } from './base.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
 import { buildPin } from './pin.js';
@@ -29,14 +29,15 @@ export function stlBinary({ positions: v, indices: t }) {
 export const solidToStl = solid => stlBinary(toTriangles(solid));
 
 /** Everything the page shows. Bases are built separately: the view needs only one. */
-export function generate(wasm, params) {
+export function generate(wasm, settings) {
+  const params = { ...settings }; // the model keeps the settings it was made with
   const lay = layout(params);
-  if (lay.error) return { error: lay.error, lay };
+  if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
   const pieces = plans.map(p => buildPiece(wasm, params, p));
   const lifts = [...new Set(plans.map(p => p.lift))].sort((a, b) => a - b);
   return {
-    error: null, lay, plans, pieces,
+    error: null, params, lay, plans, pieces,
     pins: new Map(lifts.map(lift => [lift, buildPin(wasm, lift)])),
     checks: {
       clashes: findClashes(wasm, params, lay, plans, pieces),
@@ -80,31 +81,46 @@ export function assemblyMapSvg(params, lay, plans, order) {
     + `${cells.join('\n')}\n</svg>\n`;
 }
 
-export function orderText(lay, plans, checks) {
+export function orderText({ params, lay, plans, checks }, cleat) {
   const counts = new Map();
   for (const p of plans) counts.set(p.lift, (counts.get(p.lift) ?? 0) + 1);
   const pins = [...counts].sort((a, b) => a[0] - b[0]).map(([lift, n]) => `${n} x pin_L${two(lift)}`).join(', ');
-  const pinFor = new Map(plans.map(p => [p.n, `pin_L${two(p.lift)}`]));
+  const petal = n => `petal ${n} (pin_L${two(plans[n - 1].lift)})`;
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
+  const bolts = joints * boltHeights(params.depth).length;
+  const grid = rows(lay.bases), middle = grid.findIndex(row => row[0].r === 0);
+  const { order, stuck } = checks.insertion;
   const problems = problemLines(checks);
   return [
     'ASSEMBLY ORDER', '',
-    `Print: ${lay.bases.length} bases, ${plans.length} petal pieces, and the cleat.`,
-    `Pins: ${pins}`,
-    `Joints between bases: ${joints}`, '',
-    '1. Bolt the bases together, working from behind.',
+    'PRINT',
+    `   ${lay.bases.length} bases, ${plans.length} petal pieces, and the cleat.`,
+    `Pins: ${pins}`, '',
+    'BUY',
+    ...(bolts ? [`   ${bolts} x M3 x 10 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
+      '   (turn them with a 2.5 mm ball-end hex key)'] : []),
+    `   ${grid[middle].length} x M3 x 10 mm self-tapping screw, for the cleat on the panel`,
+    `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
+    'BUILD',
+    '1. Bolt the bases together, working from behind, with every triangle mark pointing up.',
     '   Numbers are base numbers. Finish each row first, then join row to row.',
-    ...joinOrder(lay).map(l => `   ${l}`), '',
-    '2. Glue each pin into its petal, then press the petals in, in this order:',
-    ...checks.insertion.order.map((n, i) => `   ${i + 1}. petal ${n} (${pinFor.get(n)})`), '',
+    '   Row 1 is the top row. Each list runs left to right, seen from the front.',
+    ...joinOrder(lay).slice(0, -1).map(l => `   ${l}`), '',
+    `2. Fit the cleat: screw the panel strip to the upper post of each base in row ${middle + 1}.`,
+    '   Its sloped edge faces down and its wider face faces the wall.',
+    '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
+    '3. Glue each pin into its petal, then press the petals in, in this order.',
+    '   The line under a petal number marks the bottom of the number.',
+    ...order.map((n, i) => `   ${i + 1}. ${petal(n)}`),
+    ...(stuck.length ? ['   These block each other, so no order works:', ...stuck.map(n => `   - ${petal(n)}`)] : []), '',
     ...(problems.length ? ['PROBLEMS IN THIS DESIGN', ...problems.map(l => `   ${l}`), ''] : []),
   ].join('\n');
 }
 
-export function buildFiles(wasm, params, model) {
+export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
-  const { lay, plans, pieces, pins, checks } = model;
+  const { params, lay, plans, pieces, pins, checks } = model;
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
@@ -115,7 +131,7 @@ export function buildFiles(wasm, params, model) {
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
-  files.set('assembly_order.txt', orderText(lay, plans, checks));
+  files.set('assembly_order.txt', orderText(model, cleat));
   files.set('preset.json', toPreset(params));
   return files;
 }

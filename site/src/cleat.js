@@ -7,6 +7,8 @@ const T = CLEAT_T, OVER = 1, GAP = 0.5;
 const PANEL = [[25, 0], [11, 0], [0, -T], [25, -T]];
 const WALL_STRIP = [[-20, -T], [-0.5, -T], [10.5, 0], [-20, 0]];
 const HEAD_D = 6.2, HEAD_Z = -4;
+// Screw heads sink below the front face, which lies flat against the bases.
+const WALL_HEAD_D = 10, WALL_HEAD_DEPTH = 5;
 const WALL_HOLE_D = 4.5, WALL_HOLE_Y = -10, END_INSET = 15, MAX_PITCH = 100;
 
 /** Runs of bases, each short enough to print in one piece. */
@@ -52,7 +54,9 @@ function dxfText(list) {
     });
     for (const x of wallHoles(s)) groups.push(...entity('CIRCLE', [[10, x], [20, WALL_HOLE_Y], [40, WALL_HOLE_D / 2]]));
   }
-  groups.push(...entity('TEXT', [[10, list[0].x0 + 5], [20, 3], [40, 4], [1, '45 DEG BEVEL ON TOP EDGE']]));
+  const notes = ['45 DEG BEVEL ON TOP EDGE', `STOCK ${T} MM THICK, FRONT FACE SHOWN, BEVEL SLOPES DOWN TO THE WALL`,
+    `COUNTERBORE HOLES ${WALL_HEAD_D} MM X ${WALL_HEAD_DEPTH} MM DEEP FROM THE FRONT`];
+  notes.forEach((text, i) => groups.push(...entity('TEXT', [[10, list[0].x0 + 5], [20, 5 - 4 * i], [40, 2.5], [1, text]])));
   groups.push([0, 'ENDSEC'], [0, 'EOF']);
   return groups.map(([code, value]) => `${code}\n${value}\n`).join('');
 }
@@ -67,6 +71,10 @@ export function buildCleat(wasm, params, lay) {
     hole(wasm, HEAD_D, b.x, CLEAT_Y, -T - OVER, HEAD_Z),
   ])));
   const wall = list.map(s => flat(strip(wasm, WALL_STRIP, s.x0, s.x1),
-    wallHoles(s).map(x => hole(wasm, WALL_HOLE_D, x, WALL_HOLE_Y, -T - OVER, OVER))));
-  return { length, panel, wall, dxf: dxfText(list) };
+    wallHoles(s).flatMap(x => [
+      hole(wasm, WALL_HOLE_D, x, WALL_HOLE_Y, -T - OVER, OVER),
+      hole(wasm, WALL_HEAD_D, x, WALL_HOLE_Y, -WALL_HEAD_DEPTH, OVER),
+    ])));
+  const wallScrews = list.flatMap(wallHoles).length;
+  return { length, panel, wall, wallScrews, dxf: dxfText(list) };
 }

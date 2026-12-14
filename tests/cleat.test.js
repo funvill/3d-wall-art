@@ -40,3 +40,17 @@ test('one base', async () => {
   const { length, panel } = await cleat({ outline: 'round', diameter: 80, hexSize: 100 });
   assert.equal(length, 90); assert.equal(panel.length, 1); assert.equal(checkSolid(panel[0]).genus, 1);
 });
+test('wall screw heads sit below the face, so the panel can hang', async () => {
+  const { Manifold } = await loadKernel();
+  for (const over of [{}, { rings: 3 }, { hexSize: 75, rings: 2 }, { hexSize: 100 }]) {
+    const { wall, dxf } = await cleat(over);
+    const holes = [...dxf.matchAll(/CIRCLE\n8\nCLEAT\n10\n(.+)\n20\n(.+)\n/g)].map(m => [Number(m[1]), Number(m[2])]);
+    assert.ok(holes.length >= 2);
+    const strip = Manifold.union(wall); // front face at z = 11 when lying on the bed
+    for (const [x, y] of holes) {
+      const at = (d, z0, z1) => Manifold.cylinder(z1 - z0, d / 2, d / 2, 32).translate([x, y, z0]);
+      assert.ok(strip.intersect(at(9, 7, 12)).volume() < 0.001, `head at ${x} is not clear`);
+      assert.ok(strip.intersect(at(9, 2, 5)).volume() > 50, `nothing under the head at ${x}`);
+    }
+  }
+});

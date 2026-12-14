@@ -33,7 +33,7 @@ for (const over of designs)
       assert.ok(c.ok, `${name}: ${c.status}, volume ${c.volume}`);
       assert.equal(s.decompose().length, 1, `${name} is in more than one piece`);
     }
-    const files = buildFiles(wasm, p, model);
+    const files = buildFiles(wasm, model);
     for (const [name, data] of files) if (name.endsWith('.stl')) assert.ok(checkStl(data), `${name} is not watertight`);
   });
 

@@ -334,11 +334,11 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - Socket position `xs = max(0.22·length, 4.15/cos(tilt) + 7.5)`, which leaves room for the number between the root end and the pin. `rootLen = xs + 4.15/cos(tilt) + 1.5`. `lift = 2·ceil((xs·sin(tilt) + 1.5)/2)`.
 - World transform of a single petal: `Translate(p.x, p.y, D + lift) · RotZ(yaw) · RotY(−tilt) · Translate(−xs, 0, 0)`. `RotY(−tilt)` raises the tip.
 - The piece is the transformed body minus the pin cutter: the pin section grown by `clearance`, upright at (p.x, p.y) with its flat toward +Y, from z = D to z = D + lift + PIN_IN_PETAL + 0.3. The print version is the piece moved back through the inverse of the world transform, so its flat bottom is on z = 0.
-- Petal number, cut in the print version: the base number, 4 tall, recessed RECESS into the bottom (z 0 to 0.6), centred at local `x = (0.02·length + xs − 4.15/cos(tilt))/2`, `y = 0`, with the text running along y and mirrored so it reads from underneath. Petals are numbered whether or not base numbers are on.
+- Petal number, cut in the print version: the base number, 4 tall and underlined (gap 0.6, bar 0.8, so 6 and 9 or 12 and 21 cannot be confused), recessed RECESS into the bottom (z 0 to 0.6), centred at local `x = (0.02·length + xs − 4.15/cos(tilt))/2`, `y = 0`, with the text running along y and mirrored so it reads from underneath. Petals are numbered whether or not base numbers are on.
 
 **Petals per base.** Centre base: `budCount`. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. A base with more than one petal is a **cluster**:
 
-- `lift = 2`. Hub: cylinder diameter 20 at (p.x, p.y), z D + 1.5 to D + 12. Its number is 3 tall, recessed RECESS into the hub's bottom face, centred 7 mm from the axis on the −Y side, mirrored so it reads from underneath.
+- `lift = 2`. Hub: cylinder diameter 20 at (p.x, p.y), z D + 1.5 to D + 12. Its number is 3 tall, underlined in proportion, recessed RECESS into the hub's bottom face, centred 7 mm from the axis on the −Y side, mirrored so it reads from underneath.
 - Member i of n, with `f = i/(n − 1)`. Centre base: `yaw_i = 137.508°·i`, `tilt_i = lerp(60, 45, f)`, `length_i = A·lerp(0.45, 0.85, f)`. Other bases: `yaw_i = yaw + 40°·(i − (n − 1)/2)`, `tilt_i = min(60, tilt + 12·i)`, `length_i = length·(1 − 0.2·i)`. For both: `width_i = 0.5·length_i`, `rootLen_i = 0.25·length_i`, `xs_i = 3`.
 - Member transform: `Translate(p.x, p.y, D + 7) · RotZ(yaw_i) · RotY(−tilt_i) · Translate(−3, 0, −3.5)`.
 - The piece is the union of hub and members minus the pin cutter (z D to D + 6.3). The print version is the piece translated so the base centre is at the origin and its lowest point is on z = 0. It needs supports.
@@ -356,9 +356,9 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 **Cleat.** Uses row r = 0, which has n bases. Length `Lc = n·A − 10`, centred on the row.
 
 - Panel strip section in (y, z), with y measured from the row centre and z = 0 the back of the bases: `(25, 0), (25, −11), (0, −11), (11, 0)`. Screw holes at each base's x and y = 16.5: BOLT_D through, with a 6.2 counterbore from z = −11 to z = −4.
-- Wall strip section: `(−20, −11), (−0.5, −11), (10.5, 0), (−20, 0)`. Holes 4.5 through at y = −10: one 15 mm from each end of each segment, plus evenly spaced extras so no gap exceeds 100 mm.
+- Wall strip section: `(−20, −11), (−0.5, −11), (10.5, 0), (−20, 0)`. Holes 4.5 through at y = −10: one 15 mm from each end of each segment, plus evenly spaced extras so no gap exceeds 100 mm. Each hole is counterbored from the front, 10 mm wide and 5 mm deep, because the front face lies flat against the bases and a proud screw head would stop the panel hanging.
 - If `Lc > CLEAT_MAX_LEN`, cut both strips into `ceil(n / floor(200 / A))` segments holding as equal a number of bases as possible (larger group first), cutting on base boundaries with a 0.5 mm gap. One segment is named `cleat_panel.stl`; several are `cleat_panel_1.stl`, `cleat_panel_2.stl`; likewise for the wall strip.
-- `cleat_wall.dxf`: DXF R12 text. Per wall segment, four `LINE` entities for its outline (segment length × 30.5, y from −20 to 10.5) and one `CIRCLE` per hole; then one `TEXT` entity `45 DEG BEVEL ON TOP EDGE`.
+- `cleat_wall.dxf`: DXF R12 text. Per wall segment, four `LINE` entities for its outline (segment length × 30.5, y from −20 to 10.5) and one `CIRCLE` per hole; then `TEXT` entities giving the bevel, the stock thickness and the counterbore.
 
 **Preset and link.** `preset.json` is `{ "version": 1, "params": { ... } }`. The link is the page URL plus `#key=value&…` holding only values that differ from the defaults. Reading either one drops unknown keys, replaces unparseable values with the default, clamps numbers to their range and rounds integers.
 
@@ -619,7 +619,7 @@ test('default base 1', async () => {
   - `buildPin(wasm, 8)`: ok, genus 0, volume between 790 and 815, min z 0, longest bounding-box side 16.7 ± 0.01.
   - For every shape, with `budCount: 1` and `tiltCentre` and `tiltRim` both set to each of 15, 40 and 60: every piece's `print` is ok, has **genus 0** when `rootLen ≤ 0.6·length` (a socket that broke through the top would make it 1; shorter petals are reported by the thin-wall check), and min z within 0.01 of 0.
   - The default cluster (plan 1): `world` is ok, and `print` has min z within 0.01 of 0.
-  - Numbers: for a default `teardrop` single piece, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6 and x below `xs`. For the default cluster, the `print` mesh has exactly 4 such vertices (its number is 1, a single bar).
+  - Numbers: for a default `teardrop` single piece, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6 and x below `xs`. For the default cluster, the `print` mesh has exactly 8 such vertices (its number is 1 and an underline: two bars).
   - For every shape, with `{ thickness: 1.2, reach: 0.8, blendSize: 0.3 }` and with `{ thickness: 6, reach: 2.5, depth: 40 }`: every piece's `print` is ok.
 - [ ] **Step 3:** Run them. Expected: fail.
 - [ ] **Step 4:** Implement from "Petal pose", "Petals per base" and "Pin". Put the transform-matrix building in one small helper and check it with one known point before using it.
@@ -671,9 +671,9 @@ test('default base 1', async () => {
 **Interfaces — consumes:** everything above. **Produces:**
 - `stlBinary(tri) → Uint8Array`: 80-byte header, triangle count, then 50 bytes per triangle with a computed normal.
 - `assemblyMapSvg(params, lay, plans, order) → string`: front view, `width` and `height` in mm with a matching `viewBox`, one `<polygon>` per base, its number in a `<text>`, an up arrow, and its place in the insertion order.
-- `orderText(lay, plans, checks) → string`: a `Pins:` line with the count of each length, then the join order, the insertion order, and any stuck petals, clashes and thin-wall lines.
-- `generate(wasm, params) → Model`, `Model = { error, lay, plans, pieces, pins: Map<lift, Manifold>, checks: { clashes, insertion, thin } }`. Bases are not built here. On a layout error only `error` and `lay` are set.
-- `buildFiles(wasm, params, model) → Map<string, Uint8Array | string>` with the names in "Outputs" (two-digit numbers; `base.stl` alone when numbers are off), without the zips. Empty when `model.error` is set.
+- `orderText(model, cleat) → string`: print and shopping lists, a `Pins:` line with the count of each length, then the join order, the insertion order, and any stuck petals, clashes and thin-wall lines.
+- `generate(wasm, params) → Model`, `Model = { error, params, lay, plans, pieces, pins: Map<lift, Manifold>, checks: { clashes, insertion, thin } }`. Bases are not built here. On a layout error only `error` and `lay` are set.
+- `buildFiles(wasm, model) → Map<string, Uint8Array | string>` with the names in "Outputs" (two-digit numbers; `base.stl` alone when numbers are off), without the zips. Empty when `model.error` is set.
 - `zipFiles(files) → Uint8Array`, using fflate `zipSync` and `strToU8`.
 
 - [ ] **Step 1:** Write the failing tests:

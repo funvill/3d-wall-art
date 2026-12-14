@@ -7,7 +7,7 @@ import { stlBinary, generate, buildFiles, zipFiles } from '../site/src/exporters
 
 const run = async over => {
   const wasm = await loadKernel(), p = { ...defaults(), ...over }, model = generate(wasm, p);
-  return { p, model, files: buildFiles(wasm, p, model) };
+  return { p, model, files: buildFiles(wasm, model) };
 };
 const numbered = (stem, n) => Array.from({ length: n }, (_, i) => `${stem}_${String(i + 1).padStart(2, '0')}.stl`);
 const expected = model => [
@@ -57,4 +57,25 @@ test('problems are written on the order sheet', async () => {
 test('too many bases builds nothing', async () => {
   const { model, files } = await run({ outline: 'round', diameter: 480 });
   assert.equal(model.error, 'Too many bases (max 99)'); assert.equal(files.size, 0);
+});
+test('files come from the settings the model was made with', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), numbers: false }, model = generate(wasm, p);
+  const before = buildFiles(wasm, model);
+  Object.assign(p, { hexSize: 60, seed: 9, numbers: true }); // the page edits its settings in place
+  const after = buildFiles(wasm, model);
+  assert.deepEqual([...after.keys()], [...before.keys()]);
+  for (const [name, data] of before) assert.deepEqual(after.get(name), data, name);
+});
+test('order sheet lists fasteners and how to hang it', async () => {
+  const sheet = async over => (await run(over)).files.get('assembly_order.txt');
+  const one = await sheet({});
+  assert.match(one, /12 x M3 x 10 mm socket-head screw/); assert.match(one, /12 x M3 nut/);
+  assert.match(one, /3 x M3 x 10 mm self-tapping screw/); assert.match(one, /2 x wood screw/);
+  assert.match(one, /upper post of each base in row 2/);
+  assert.match(await sheet({ depth: 20 }), /24 x M3 x 10 mm socket-head screw/);
+});
+test('petals that cannot be ordered still get a pin length', async () => {
+  const { model, files } = await run({ reach: 2.5, widthRatio: 0.8, tiltRim: 15 });
+  const [n] = model.checks.insertion.stuck;
+  assert.match(files.get('assembly_order.txt'), new RegExp(`petal ${n} \\(pin_L\\d\\d\\)`));
 });

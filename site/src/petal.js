@@ -1,7 +1,7 @@
 // Petal pieces: one posed petal, or a cluster of petals on a shared hub.
 import { PIN_IN_PETAL, RECESS } from './constants.js';
 import { buildPetalBody } from './petalShape.js';
-import { digitsSection } from './digits.js';
+import { underlinedDigits } from './digits.js';
 import { pinCutter } from './pin.js';
 
 const OVER = 1;
@@ -26,7 +26,7 @@ function single(wasm, params, plan) {
   const cutter = socket(wasm, params, plan.lift).rotate([0, 0, -m.yaw]).rotate([0, m.tilt, 0]).translate([m.xs, 0, 0]);
   const rootEnd = 0.02 * m.length;
   const socketStart = m.xs - 4.15 / Math.cos(m.tilt * Math.PI / 180);
-  const number = digitsSection(wasm, String(plan.n), 4, true).rotate(-90)
+  const number = underlinedDigits(wasm, String(plan.n), 4, true).rotate(-90)
     .extrude(RECESS + OVER).translate([(rootEnd + socketStart) / 2, 0, -OVER]);
   const flat = body(wasm, params, m).subtract(cutter).subtract(number);
   const world = flat.translate([-m.xs, 0, 0]).rotate([0, -m.tilt, m.yaw])
@@ -39,7 +39,7 @@ function cluster(wasm, params, plan) {
   const petals = plan.members.map(m => body(wasm, params, m)
     .translate([-m.xs, 0, -MEMBER_ROOT_MID]).rotate([0, -m.tilt, m.yaw]).translate([0, 0, MEMBER_Z]));
   const hub = Manifold.cylinder(HUB_Z1 - HUB_Z0, HUB_D / 2, HUB_D / 2, 64).translate([0, 0, HUB_Z0]);
-  const number = digitsSection(wasm, String(plan.n), 3, true)
+  const number = underlinedDigits(wasm, String(plan.n), 3, true)
     .extrude(RECESS + OVER).translate([0, -7, HUB_Z0 - OVER]);
   const piece = Manifold.union([hub, ...petals])
     .subtract(socket(wasm, params, plan.lift).translate([0, 0, plan.lift])).subtract(number);

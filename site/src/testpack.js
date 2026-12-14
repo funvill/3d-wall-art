@@ -49,7 +49,7 @@ export function buildTestPack(wasm, params) {
 
   for (const b of lay.bases.slice(0, 3))
     add(`tp_base_${two(b.n)}.stl`, baseToPrint(buildBase(wasm, p, b), p.depth),
-      'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and labels');
+      'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and labels. Then snap an LED into each and run its cable through the wall gaps');
   for (const shape of SHAPES) {
     const q = { ...p, shape }, plan = petalPlan(q, lay)[2];
     add(`tp_petal_${shape}.stl`, buildPiece(wasm, q, plan).print, `${shape} petal; its hex foot fits any base. Checks tip, strength and look`);

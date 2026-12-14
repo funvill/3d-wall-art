@@ -1,0 +1,7 @@
+manifold3d>=3.0
+trimesh
+shapely
+ezdxf
+matplotlib
+numpy
+scipy

@@ -1,0 +1,748 @@
+# Petal wall generator v1 spec
+
+Dec 13, 2026 · @Steven
+
+Edited after a review on Dec 13, 2026. Items marked "(proposed)" came from that review and have not been confirmed by Steven.
+
+## Summary
+
+Version 1 is a browser-based generator that designs a 3D-printed petal wall sculpture in the style of Herschel Shapiro's *Succulent III* and exports every part as an STL. It runs as static HTML and JavaScript files for upload to a personal website, with no server.
+
+Each petal is unique and sits on an identical-shaped hex base. The bases bolt to each other to form the backplate, and the assembled panel hangs on a French cleat. Every part prints in white.
+
+The first physical build is a one-day test: 7 bases (a centre hex plus one ring, about 12 cm across) carrying about 12 petals: a bud of 5–6 on the centre base and one petal on each of the six ring bases.
+
+Out of scope for v1: LEDs and wiring (room is reserved in each base), CNC-cut wood backplates, and any automatic fixing of petal clashes.
+
+## Layout and outline
+
+Petals sit on a regular hex grid of bases. The spiral look comes from how each petal is turned, sized and tilted on its base, not from where the bases sit.
+
+- **Orientation (proposed):** pointy-top hexes. Two faces of every base are vertical, so bases form horizontal rows 40 mm apart (at 4 cm bases), with rows about 34.6 mm apart vertically.
+- **Numbering (proposed):** base 1 is the centre. Numbers then run ring by ring, clockwise as seen from the front, each ring starting at the base to the upper right.
+- **Outline:** a choice of hexagon or round.
+  - Hexagon is set by rings around the centre hex: 1 ring = 7 bases (\~12 cm across at 4 cm bases), 2 rings = 19, 3 rings = 37 (\~28 cm), 4 rings = 61 (\~36 cm).
+  - Round is set by diameter. It keeps every hex whose centre falls inside the circle, giving a slightly stepped edge.
+- **Spiral look:** each petal points outward from the centre, plus a spiral twist (golden-angle based) and per-petal variation from the seed.
+- **Centre-to-edge blend:** petals are small and steep at the centre, then larger and flatter toward the rim, so the piece swells into a dome.
+- **Petals per base:** usually 1. The bases near the centre can carry several on one snap-in piece: a bud of about 5–8 small petals on the centre hex, 2–3 per base on the first ring. Set by a "petals per base" control that tapers to 1, plus a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base, so on the 1-ring test build only the centre base carries a bud.
+
+## Petals
+
+Six petal shapes, all driven by the same sliders, so any shape can be tuned without new controls.
+
+| Shape | Look | Print note |
+| --- | --- | --- |
+| Agave | Long, pointed, ridge down the middle (V-section); the *Succulent III* look | Needs supports under the V, or prints on edge |
+| Echeveria | Wide spoon, rounded tip, shallow cup | Prints flat |
+| Dahlia quill | Edges curl up into a half-tube; reads as a rolled cone | Needs supports |
+| Teardrop | Soft dome, flat underside (current preview's petal) | Prints flat |
+| Faceted blade | Low-poly, flat facets, crystal-like | Prints flat |
+| Pinecone scale | Short, thick, diamond-shaped, tight overlap | Prints flat |
+
+"Prints flat" holds because the pin that joins a petal to its base is a separate part (see "Petal fit and wall mount"). The petal only has a socket in its underside, so flat-bottomed shapes sit straight on the bed.
+
+**Shared sliders:** length, width, tip sharpness, ridge or cup depth, tip curl (up or down), thickness.
+
+**Reach:** petal length defaults to 1.6× the base width at the rim (\~6.5 cm at 4 cm bases), shorter toward the centre. Adjustable.
+
+**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique.
+
+**Numbering:** each petal piece carries its number recessed on its underside beside the pin socket, matching its base.
+
+## Hex bases
+
+Every base has the same shape: a hollow hex cup, open at the back, that bolts to its neighbours to form the backplate.
+
+- **Size:** 4 cm across the flats by default (each face \~23 mm wide); adjustable to scale the whole piece.
+- **Depth:** 12 mm by default, adjustable 12–40 mm; expected use is 20–30 mm. 12 mm is also the minimum (proposed, was \~8 mm): below it the screw head and nut trap do not fit between the back rim and the pin socket. At 20 mm and up, each face gets two bolt holes, one above the other.
+- **Alignment cones:** faces alternate a cone peg and a cone socket around the hex, so opposite faces are always peg and socket and any two neighbours mate. Because a peg face always meets a socket face, the cone and bolt positions on socket faces are the mirror image of those on peg faces. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
+- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. The nut trap is on socket faces and the screw head seats flat on peg faces (proposed). The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the pin socket sits in the middle of the cup, so a straight key does not fit. One or two bolts per joint is expected to be enough.
+- **Base number:** recessed on the underside of the top plate, inside the cup, readable from behind. A toggle turns numbers off to produce a single plain base STL.
+- **Face labels:** each face carries the number of the neighbour it meets (base 7's face toward base 12 reads "12"). Recessed digits \~4 mm tall beside the cone and bolt hole; outer edge faces are blank.
+- **Up mark:** on the back, so every base goes into the grid the same way round.
+- **Cleat bosses:** two posts inside every cup, at the top and bottom corners, each with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
+- **LED room:** the open cup is the LED pocket. A 4 × 2 mm wire notch in the back rim of the left and right faces links the cups along each row (proposed). Unused in v1.
+- **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
+- **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 10 screw must span two walls, less the nut-trap recess, plus a 2.4 mm nut.
+
+### Joining the bases
+
+The cones point along the face normals, in the plane of the panel, so a base cannot drop in from the front or the back. It has to slide in sideways.
+
+- A cone with half-angle α only lets its base approach from within α of the face normal.
+- Sliding a single base into a pocket with three placed neighbours would need α of 60° or more, which is too shallow to align anything. Any base-by-base order meets this case.
+- Joining each horizontal row as a straight chain, then mating whole rows along the zigzag seam, needs only 30°.
+- The panel is therefore joined rows first, then row to row, and the generated join order follows that.
+
+## Petal fit and wall mount
+
+**Petal to base:** a separate keyed pin joins each petal piece to its base (decided Dec 13, 2026, replacing the one-piece petal and peg). One end is glued into a keyed socket in the petal's underside; the other press-fits into the socket at the centre of the base, with a drop of glue if needed. Petals are not meant to come out in v1.
+
+- The pin has one keyed cross-section along its whole length: an 8 mm round with a flat (D-section), plus a thin collar that rests on the front of the base (proposed). Pins come in a few lengths, in 2 mm steps, because a steeper or longer petal sits higher off its base.
+- The pin stands straight up from the base. Each petal has a thick, flat-bottomed root block (7 mm, proposed) so the angled socket never breaks through the top, at any tilt from 15° to 60°.
+- The pin always enters the base the same way. The petal's own rotation and tilt are built into the angle of its socket, so identical bases and pins still give a different angle at every spot, and a petal cannot go in turned wrong.
+- Pins print lying down, so the layers run along the pin and it resists snapping.
+- Multi-petal centre pieces use the same single pin.
+- Fit clearance defaults to 0.15 mm and is one setting for the pin and the cones, tuned after the test print.
+
+**Wall mount:** a French cleat.
+
+- Panel side: a printed strip with a 45° bevel, screwed into the cleat bosses across the widest row, just above centre.
+- Wall side: a matching bevelled strip, exported as an STL and as a DXF for cutting from wood.
+- The cleat holds the panel about 10–12 mm off the wall, leaving room for wiring later.
+
+## Generator web page
+
+A static page (HTML + JavaScript files, no server) using a JavaScript 3D library (three.js), uploadable to any static website. All geometry is built in the browser.
+
+- **3D view:** orbit, zoom and pan; all parts rendered in white; a toggle to hide petals and see the bases.
+- **Controls:** outline (hexagon/round) and its size, hex size, base depth, petal shape, the shared petal sliders, reach, centre-to-edge blend, spiral twist, petals per base, minimum wall thickness, fit clearance, base numbers on/off.
+- **Variations:** a seed number with a "new variation" button that reshuffles twist, size and tilt within the slider limits; save and load presets as small files; a shareable link that encodes every setting.
+- **Clashes:** colliding petals turn red and a list names each pair (e.g. "petal 14 hits petal 21"). Nothing changes automatically. Download still works but warns first. The check intersects the solids and also flags near-misses (gaps under 0.4 mm), so it errs cautious. It covers petal against petal and petal against neighbouring bases.
+- **Thin-wall check:** flags any part thinner than the minimum wall thickness (default 1.2 mm). It checks the known dimensions (petal thickness, tip width, walls, plate, and whether the pin socket fits the petal root) rather than measuring the mesh, so it is approximate.
+- **Assembly map:** a printable 2D map showing each base number, its position and up direction, and which petal goes on it.
+- **Assembly order:** a bolt join order (rows first, then row to row) and a petal insertion order. If the petals overlap in a cycle, so that no insertion order exists, the petals in the cycle are flagged like a clash and nothing changes automatically.
+
+## Outputs
+
+The page exports STLs only, ready to slice; slicer settings, plate layout and bed size are left to the slicer.
+
+| File | Count | Notes |
+| --- | --- | --- |
+| `base_##.stl` | one per base | same shape, each with its own number and face labels; one `base.stl` when numbers are off |
+| `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included |
+| `pin_L##.stl` | one per pin length | `##` is the lift in mm; `assembly_order.txt` lists how many of each to print |
+| `cleat_panel.stl` | 1 or more | screws to the back of the bases; split into segments when too long for the bed (proposed: 200 mm or less) |
+| `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
+| `assembly_map.svg` | 1 | print at 100% |
+| `assembly_order.txt` | 1 | bolt join order and petal insertion order |
+| `preset.json` | 1 | all settings, reloadable |
+| `all_parts.zip` | 1 | every file above |
+| `test_pack.zip` | 1 | separate download; the test pack described under "Risks and de-risking" |
+
+Each STL can also be downloaded on its own from the page.
+
+## Defaults
+
+Every value below is a control on the page; these are the starting values.
+
+| Setting | Default | Range / options |
+| --- | --- | --- |
+| Outline | Hexagon, 1 ring (test build) | Hexagon by rings; round by diameter |
+| Hex size (across flats) | 40 mm | adjustable |
+| Base depth | 12 mm | 12–40 mm |
+| Petal shape | Agave | 6 shapes |
+| Petal reach at rim | 1.6× base width (\~65 mm) | adjustable |
+| Petals per base | \~5–8 at centre, 2–3 first ring, 1 beyond; always 1 on the outermost ring | adjustable |
+| Hex orientation | Pointy-top (proposed) | fixed in v1 |
+| Cone half-angle | 45° (proposed) | fixed in v1 |
+| Wall / top plate | 3 mm / 2 mm (proposed) | tuned after the test print |
+| Minimum wall | 1.2 mm | adjustable |
+| Fit clearance (pin, cones) | 0.15 mm | adjustable |
+| Base-to-base bolts | M3 × 10 socket head + nut | fixed in v1 |
+| Face label height | \~4 mm | fixed in v1 |
+| Cleat bevel / stand-off | 45° / 10–12 mm | fixed in v1 |
+| Material | White filament | — |
+| Reference printer | Prusa i3 MK3.5, 0.4 mm nozzle, 1.75 mm filament | not used by the generator |
+
+## Risks and de-risking
+
+The main unknowns are the press-fit tolerance, petal tips and pins, and getting bolts in once bases are crowded. A short test print and the 7-hex build settle most of them before a full piece.
+
+| Risk | Area | Mitigation |
+| --- | --- | --- |
+| Pin or cone fit too tight or loose on a given printer | Printing | One fit-clearance setting; a tolerance ladder in the test pack |
+| Agave and quill petals have no flat underside | Printing | Supports on the hidden underside; other shapes print flat |
+| Cones stop a base sliding into a pocket between three neighbours | Assembly | 45° cones; join rows first, then row to row |
+| Petals overlap in a cycle, so no insertion order exists | Assembly | Detected and flagged like a clash |
+| Face and cup too crowded at shallow depths | Design | Lay out at 12 mm and 8 mm before modelling; raise the minimum depth if needed |
+| Thin pointed tips curl or snap | Printing | Minimum wall (1.2 mm) enforced; thin-wall check flags them |
+| Pins break along layers | Printing | Pins print lying down; test pack checks strength |
+| Side cones and nut traps print rough in vertical walls | Printing | Nut traps point-up; cone shape chosen to print in a wall; checked in the test pack |
+| 4 mm face labels hard to read | Printing | Text sample in the test pack; size adjustable later |
+| Multi-petal centre pieces need supports and are fragile | Printing | Kept to the centre bases only |
+| Inner bolts hard to reach once neighbours are joined | Assembly | Ball-end key from behind; generator outputs a join order; checked in the test pack |
+| Petals block each other's sockets | Assembly | Generator outputs a petal insertion order |
+| Panel flexes; errors add up from hex to hex | Assembly | Cones align each joint; two bolts per face at 20 mm+ depth |
+| Petal collisions | Design | Highlighted in red, listed by pair |
+
+**Test pack** (generator option, printed first, \~2 hours): three bases meeting at a corner, one petal of each shape, pins, a pin tolerance ladder at stepped clearances, and a face-label text sample.
+
+**One-day build:** 7 bases (centre + 1 ring) with \~12 petals, roughly 7–9 hours of printing (estimate), assembled and hung before scaling to 37 or 61 bases.
+
+## Open questions and future work
+
+The earlier open questions now have proposed values, pinned in "Conventions and design values" in the implementation plan below, so the build does not wait on them. None has been printed. The test pack and the 7-hex build check these:
+
+- [ ] Pin fit and the D-flat key (tolerance ladder).
+- [ ] Reaching the screws with a ball-end key from behind, at 12 mm and at 20 mm depth.
+- [ ] Cones and nut traps printing cleanly in a vertical wall, and rows mating along the seam.
+- [ ] 4 mm face labels being readable.
+- [ ] The 7 mm petal root block and the centre bud looking acceptable.
+- [ ] Self-tapping M3 screws holding in the cleat posts.
+
+**Future (after v1):** an addressable RGB LED in each base cup, shining onto the white petals; wire routing through the reserved holes; an LED map export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
+
+## Implementation plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Do the tasks in order. Do not redesign: every dimension and formula you need is in "Conventions and design values". If a test in this plan cannot pass as written, stop and report instead of changing the test.
+
+**Goal:** a static web page that designs the petal wall, shows it in 3D, checks it, and downloads every part as an STL.
+
+**Architecture:** pure geometry modules (no DOM, no three.js) build solids with the Manifold kernel; the same modules run in the browser and under Node, where the tests live. A thin page layer (three.js view, controls, downloads) calls them. No build step: plain ES modules and vendored libraries.
+
+**Tech stack:** JavaScript ES modules, Node 24 (`node --test`), `manifold-3d` 4.0.0 (WASM booleans), `three` 0.187.0 (view, OrbitControls, lil-gui from `three/examples/jsm`), `fflate` 0.8.4 (zip).
+
+**Spec:** this file. The sections above say what to build; this section says how.
+
+### Global constraints
+
+- The repository root is the folder that contains `docs/`. All paths below are relative to it. The site lives in `site/`, tests in `tests/`, helper scripts in `tools/`.
+- Files in `site/src/` other than `app.js` must not touch `document` or `window`, and must not import `three`. They receive the Manifold module as their first argument `wasm`.
+- All lengths are millimetres. Angles are degrees in parameters and plans, radians inside the maths.
+- Every exported solid must report `status() === 'NoError'` and a positive volume.
+- Exports are binary STL, plus the SVG, DXF, text and JSON files named in "Outputs".
+- The page makes no server calls and loads nothing from a CDN at run time.
+- Page styling: no coloured bar down one side of any box, banner, button or list item. Show state with an even border, a tinted background, an icon and words.
+- Run tests with `node --test tests/`. Serve the page with `node tools/serve.mjs` (ES modules and WASM do not load from `file://`).
+- Commit after every task, from the repository root, staging only the files the task names. The repository has no commits yet. Use this identity, and end the message with the `Co-Authored-By` trailer your session's instructions give for your model:
+  `git -c user.name="SWS-Chipkin" -c user.email="sws-dev@chipkin.com" commit -m "<message>"`
+- Manifold objects hold WASM memory. Call `.delete()` on intermediates created inside loops.
+- These Manifold calls were run against 4.0.0 under Node and behave as this plan assumes: `Manifold.cube(size, center)`, `Manifold.cylinder(height, rLow, rHigh, segments, center)`, `Manifold.union([...])`, `.add`, `.subtract`, `.intersect`, `.translate`, `.rotate`, `.transform`, `.status()` (returns the string `'NoError'`), `.genus()`, `.volume()`, `.boundingBox()` (`{ min, max }`), `.getMesh()` (`numProp`, `vertProperties`, `triVerts`), `.minGap(other, searchLength)`, `new Manifold(new Mesh({ numProp: 3, vertProperties, triVerts }))`, `new CrossSection([[[x, y], ...]])`, `CrossSection.square`, `CrossSection.circle(radius, segments)`, `.add`, `.area()`, `.extrude(height)`. For anything else, read `node_modules/manifold-3d/manifold.d.ts`. Loading the WASM in a browser was not run; Task 1 checks it.
+
+### Conventions and design values
+
+All values are proposed and unprinted. Put the constants in `site/src/constants.js` with these names.
+
+**Axes.** X is right, Y is up the wall, Z points out of the wall toward the viewer. A base's back rim is at z = 0 and the front of its top plate at z = `depth` (D). "Front view" looks along −Z.
+
+**Hex grid.** `A` = hex size across the flats. Pointy-top. Circumradius `R = A / √3`. Corner j is at angle 30° + 60°·j, distance R. Face k (0–5) has its outward normal at angle 60°·k, its centre at distance A/2, and its tangent `t_k` at angle 60°·k + 90°. A position on a face is (u, z): u millimetres along `t_k` from the face centre, z as above.
+
+**Axial coordinates.** Base centre: `x = A·(q + r/2)`, `y = A·(√3/2)·r`. The neighbour through face k is at `(q, r) + DIRS[k]`, with `DIRS = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]]`. `ring = max(|q|, |r|, |q+r|)`.
+
+**Numbering.** Base 1 is (0,0). For ring n = 1, 2, …: start at (0, n) and take n steps in each of these directions in turn: `[1,-1], [0,-1], [-1,0], [-1,1], [0,1], [1,0]`, numbering each cell as you leave it. For a round outline, walk the same rings and skip cells whose centre is farther than `diameter/2` from the origin; stop after the first ring in which every cell is skipped. More than 99 bases is an error.
+
+**Peg and socket faces.** Even k (0, 2, 4) are peg faces. Odd k are socket faces. Face k always meets the neighbour's face (k+3) mod 6.
+
+**Random numbers.** `mulberry32(seed)`, exactly:
+
+```js
+export function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+```
+
+**Base constants.**
+
+| Name | Value | Meaning |
+| --- | --- | --- |
+| `WALL` | 3 | wall thickness |
+| `PLATE` | 2 | top plate thickness |
+| `BOLT_D` | 3.4 | bolt clearance hole, at u = 0 |
+| `BOLT_Z1` | 4 | bolt height; a second bolt at `min(D − 8, 14)` when D ≥ 20 |
+| `NUT_AF`, `NUT_DEPTH` | 5.7, 1.5 | hex pocket in the inside of socket faces, one corner toward +Z |
+| `CONE_BASE_D`, `CONE_TIP_D`, `CONE_H` | 5, 2, 1.5 | 45° frustum |
+| `CONE_U`, `CONE_Z` | 7, 4 | cone at u = +7 on peg faces, u = −7 on socket faces |
+| `LABEL_H`, `LABEL_U`, `LABEL_Z` | 4, 7, 5 | face label centre: u = −7 on peg faces, +7 on socket faces |
+| `RECESS` | 0.6 | depth of all recessed marks |
+| `NUM_H`, `NUM_X` | 6, −11 | base number on the plate underside, centred at (−11, 0) |
+| `UP_SIZE`, `UP_X` | 4, 11 | up mark: triangle at (11, 0), point toward +Y |
+| `PIN_D`, `PIN_FLAT` | 8, 3 | pin section: circle radius 4 cut by the line y = 3 (keep y ≤ 3) |
+| `BOSS_D`, `BOSS_H` | 13, 3 | socket boss under the plate; the socket goes right through plate and boss |
+| `COLLAR_D`, `COLLAR_T` | 11, 1 | pin collar, cut by the same line y = 3 |
+| `PIN_IN_BASE`, `PIN_IN_PETAL` | 4.7, 4 | pin engagement |
+| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 16.5, 2.7, 8 | cleat posts at (0, ±16.5), from z = 0 to the plate |
+| `NOTCH_W`, `NOTCH_H` | 4, 2 | wire notch in the back rim of faces 0 and 3, at the label's u |
+| `ROOT_T` | 7 | petal root block thickness |
+| `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 16.5, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
+
+**Base recipe**, in base-local coordinates (origin at the base centre):
+
+1. Hex prism, across flats A, z 0 to D.
+2. Subtract the cavity: hex prism across flats A − 2·WALL, z 0 to D − PLATE.
+3. Add the boss: cylinder BOSS_D, z D − PLATE − BOSS_H to D − PLATE. Add two posts: cylinders POST_D at (0, ±POST_Y), z 0 to D − PLATE. Subtract a pilot hole PILOT_D in each post, z 0 to PILOT_DEPTH.
+4. Subtract the pin socket: the pin section grown by `clearance` (radius 4 + c, flat at y = 3 + c), z D − PLATE − BOSS_H to D.
+5. On every face: subtract a BOLT_D hole along the normal, through the wall, at each bolt height. On socket faces also subtract the nut pocket, NUT_DEPTH deep from the inside wall surface, around each bolt hole, and subtract the cone socket (the frustum grown by `clearance` in radius and in height) from the outside. On peg faces add the cone frustum on the outside.
+6. Face labels (numbers on, neighbour exists): the neighbour's number, LABEL_H tall, recessed RECESS into the outside of the face. Text runs along +u with its top toward +Z.
+7. Base number (numbers on): NUM_H tall, recessed RECESS into the plate underside, mirrored in X so it reads from behind, top toward +Y.
+8. Up mark: triangle recessed RECESS into the plate underside.
+9. Wire notches on faces 0 and 3: a box NOTCH_W along u, right through the wall, z 0 to NOTCH_H.
+
+Print orientation: rotate 180° about X, then lift by D, so the plate is on the bed.
+
+**Digits.** Seven-segment, built from rectangles. For height h: cell width w = 0.6h, stroke s = 0.2h, gap between digits 0.2h. Horizontal segments are w × s at y = 0, (h − s)/2 and h − s. Vertical segments are s wide at x = 0 and x = w − s, covering the lower half (0 to h/2) or the upper half (h/2 to h). Segments: a top, b upper right, c lower right, d bottom, e lower left, f upper left, g middle. Table: 0 = abcdef, 1 = bc, 2 = abdeg, 3 = abcdg, 4 = bcfg, 5 = acdfg, 6 = acdefg, 7 = abc, 8 = all, 9 = abcdfg. The whole string is centred on the origin.
+
+**Parameters** (`site/src/params.js`):
+
+| Key | Default | Range or choices |
+| --- | --- | --- |
+| `outline` | `'hex'` | `hex`, `round` |
+| `rings` | 1 | 1–5, integer |
+| `diameter` | 150 | 80–480 |
+| `hexSize` | 40 | 40–100 |
+| `depth` | 12 | 12–40 |
+| `shape` | `'agave'` | `agave`, `echeveria`, `quill`, `teardrop`, `faceted`, `pinecone` |
+| `reach` | 1.6 | 0.8–2.5 |
+| `widthRatio` | 0.42 | 0.2–0.8 |
+| `tipSharpness` | 0.6 | 0–1 |
+| `ridgeCup` | 0.35 | 0–1 |
+| `tipCurl` | 0 | −1–1 |
+| `thickness` | 2.5 | 1.2–6 |
+| `blendSize` | 0.55 | 0.3–1 |
+| `tiltCentre` | 55 | 15–60 |
+| `tiltRim` | 20 | 15–60 |
+| `twist` | 25 | −90–90 |
+| `budCount` | 6 | 1–8, integer |
+| `ringCount` | 2 | 1–3, integer |
+| `extraReach` | 1 | 0–3, integer |
+| `minWall` | 1.2 | 0.8–3 |
+| `clearance` | 0.15 | 0–0.4 |
+| `numbers` | `true` | boolean |
+| `seed` | 1 | 0–999999, integer |
+
+**Petal body**, in petal-local coordinates: x from root (0) to tip (L), y across, z up, flat bottom on z = 0. With t = x/L:
+
+- Stations: `t_j = 0.02 + 0.96·j/(N−1)`. Across each station, M points with `u` evenly from −1 to 1 and `y = u·hw(t)`. N = 24 and M = 9, except `faceted`: N = 6, M = 3.
+- Half-width: `hw(t) = (W/2)·sin(π·t^0.7)^(0.5 + tipSharpness)`. For `pinecone`: `hw(t) = (W/2)·(1 − |2t − 1|^1.5)`. Then clamp: at least 0.6 everywhere, and at least 5.4 where `x ≤ rootLen`.
+- `k(t) = smoothstep(rootLen/L, rootLen/L + 0.2, t)`. It is 0 over the root block and 1 beyond it.
+- Thickness: `T(t) = max(minWall, lerp(ROOT_T, thickness, k)·(1 − 0.6·t³))`.
+- Curl: `zc(t) = tipCurl·0.25·L·max(0, (t − 0.5)/0.5)²`, added to both surfaces.
+- Bottom `zb` and top `zt` at (t, u), with `d = ridgeCup`. The top is finally `max(zb + minWall, zt)`:
+
+| Shape | `zb` | `zt` |
+| --- | --- | --- |
+| `teardrop` | 0 | `T·lerp(1, 0.35 + 0.65·(1 − u²), k)` |
+| `echeveria` | 0 | `T·lerp(1, 1 − 0.5·d·(1 − u²), k)` |
+| `pinecone` | 0 | `T·lerp(1, 2·(1 − 0.6·abs(u)), k)` |
+| `faceted` | 0 | `T·lerp(1, 0.4 + 0.6·(1 − abs(u)), k)` |
+| `agave` | `k·h`, with `h = d·hw·(1 − abs(u))` | `k·h + T` |
+| `quill` | `k·h`, with `h = 1.2·d·hw·u²` | `k·h + T` |
+
+- Mesh: a top grid and a bottom grid of N × M vertices each, joined by two side strips (u = ±1) and two end strips (j = 0 and j = N − 1). Triangles wind outward. Build it with `new Manifold(new Mesh(...))`.
+
+**Petal pose.** `b = |p| / maxDist` (1 if there is only one base), where p is the base centre and maxDist the largest |p|. Draw three numbers `r1, r2, r3` per base from `mulberry32(seed)`, in base-number order, whether or not they are used. `θ = atan2(y, x)` in degrees (0 for the centre base).
+
+- `length = reach·A·lerp(blendSize, 1, b)·(1 + 0.16·(r1 − 0.5))`, times 0.6 for `pinecone`. `width = widthRatio·length`.
+- `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 15, 60)`.
+- `yaw = θ + twist + 16·(r3 − 0.5)`.
+- Socket position `xs = max(0.22·length, 4.15/cos(tilt) + 7.5)`, which leaves room for the number between the root end and the pin. `rootLen = xs + 4.15/cos(tilt) + 1.5`. `lift = 2·ceil((xs·sin(tilt) + 1.5)/2)`.
+- World transform of a single petal: `Translate(p.x, p.y, D + lift) · RotZ(yaw) · RotY(−tilt) · Translate(−xs, 0, 0)`. `RotY(−tilt)` raises the tip.
+- The piece is the transformed body minus the pin cutter: the pin section grown by `clearance`, upright at (p.x, p.y) with its flat toward +Y, from z = D to z = D + lift + PIN_IN_PETAL + 0.3. The print version is the piece moved back through the inverse of the world transform, so its flat bottom is on z = 0.
+- Petal number, cut in the print version: the base number, 4 tall, recessed RECESS into the bottom (z 0 to 0.6), centred at local `x = (0.02·length + xs − 4.15/cos(tilt))/2`, `y = 0`, with the text running along y and mirrored so it reads from underneath. Petals are numbered whether or not base numbers are on.
+
+**Petals per base.** Centre base: `budCount`. A base with `1 ≤ ring ≤ extraReach` and `ring < maxRing`: `ringCount`. Every other base: 1. A base with more than one petal is a **cluster**:
+
+- `lift = 2`. Hub: cylinder diameter 20 at (p.x, p.y), z D + 1.5 to D + 12. Its number is 3 tall, recessed RECESS into the hub's bottom face, centred 7 mm from the axis on the −Y side, mirrored so it reads from underneath.
+- Member i of n, with `f = i/(n − 1)`. Centre base: `yaw_i = 137.508°·i`, `tilt_i = lerp(60, 45, f)`, `length_i = A·lerp(0.45, 0.85, f)`. Other bases: `yaw_i = yaw + 40°·(i − (n − 1)/2)`, `tilt_i = min(60, tilt + 12·i)`, `length_i = length·(1 − 0.2·i)`. For both: `width_i = 0.5·length_i`, `rootLen_i = 0.25·length_i`, `xs_i = 3`.
+- Member transform: `Translate(p.x, p.y, D + 7) · RotZ(yaw_i) · RotY(−tilt_i) · Translate(−3, 0, −3.5)`.
+- The piece is the union of hub and members minus the pin cutter (z D to D + 6.3). The print version is the piece translated so the base centre is at the origin and its lowest point is on z = 0. It needs supports.
+
+**Pin.** The pin section extruded over z = D − PIN_IN_BASE to D + lift + PIN_IN_PETAL, plus the collar (a COLLAR_D disc cut by y ≤ 3) over z = D to D + COLLAR_T. In a base the flat faces +Y. Print version: lying on its flat. File name `pin_L08.stl` for lift 8.
+
+**Checks.**
+
+- *Clash:* for each pair of pieces whose base centres are closer than the sum of their longest member lengths, an `intersect` volume above 0.01 mm³ is a clash; otherwise `minGap(other, 0.4) < 0.4` is a near miss. Both are listed and shown red.
+- *Petal against base:* each piece against the hex prism (across flats A, z 0 to D) of every base closer than the piece's longest member length; an `intersect` volume above 0.01 is a hit.
+- *Insertion order:* piece X is **over** piece Y if a ray straight down (−Z) from any of up to 150 evenly spaced vertices of X hits a triangle of Y. If X is over Y, Y goes in first. If each is over the other, both are stuck. Sort the rest with Kahn's algorithm; when several pieces are free, take the highest ring first, then the lowest number. Pieces left when none is free are stuck too.
+- *Join order:* group bases by r, highest r first, each row sorted by q. First one line per row listing its joints left to right; then one line per pair of adjacent rows listing the joints across the seam, ordered by the upper base's q, then the lower base's q; then `Fit the cleat`.
+- *Thin walls:* report a line when `thickness < minWall`; when `WALL − NUT_DEPTH`, `WALL − CONE_H − clearance` or `PLATE − RECESS` is below `minWall`; and for each single petal where `rootLen > 0.6·length` ("petal n is too short or too steep for its pin").
+
+**Cleat.** Uses row r = 0, which has n bases. Length `Lc = n·A − 10`, centred on the row.
+
+- Panel strip section in (y, z), with y measured from the row centre and z = 0 the back of the bases: `(25, 0), (25, −11), (0, −11), (11, 0)`. Screw holes at each base's x and y = 16.5: BOLT_D through, with a 6.2 counterbore from z = −11 to z = −4.
+- Wall strip section: `(−20, −11), (−0.5, −11), (10.5, 0), (−20, 0)`. Holes 4.5 through at y = −10: one 15 mm from each end of each segment, plus evenly spaced extras so no gap exceeds 100 mm.
+- If `Lc > CLEAT_MAX_LEN`, cut both strips into `ceil(Lc / 200)` segments holding as equal a number of bases as possible (larger group first), cutting on base boundaries with a 0.5 mm gap. One segment is named `cleat_panel.stl`; several are `cleat_panel_1.stl`, `cleat_panel_2.stl`; likewise for the wall strip.
+- `cleat_wall.dxf`: DXF R12 text. Per wall segment, four `LINE` entities for its outline (segment length × 30.5, y from −20 to 10.5) and one `CIRCLE` per hole; then one `TEXT` entity `45 DEG BEVEL ON TOP EDGE`.
+
+**Preset and link.** `preset.json` is `{ "version": 1, "params": { ... } }`. The link is the page URL plus `#key=value&…` holding only values that differ from the defaults. Reading either one drops unknown keys, replaces unparseable values with the default, clamps numbers to their range and rounds integers.
+
+### File map
+
+| File | Responsibility |
+| --- | --- |
+| `package.json`, `tools/vendor.mjs`, `tools/serve.mjs` | dependencies, copying libraries into `site/vendor/`, local static server |
+| `site/index.html`, `site/style.css` | page shell, import map, layout |
+| `site/src/constants.js`, `params.js`, `rng.js` | design values, parameter table, link and preset coding, `mulberry32` |
+| `site/src/kernel.js` | loading Manifold, mesh read-out, solid checks |
+| `site/src/hexgrid.js` | layout, numbering, neighbours, rows |
+| `site/src/digits.js` | seven-segment outlines |
+| `site/src/base.js` | base solid, base envelope |
+| `site/src/petalShape.js` | petal body mesh for six shapes |
+| `site/src/pose.js` | per-base petal plan (no solids) |
+| `site/src/petal.js` | pin, pin cutter, petal pieces and clusters |
+| `site/src/checks.js` | clashes, insertion order, join order, thin walls |
+| `site/src/cleat.js` | cleat strips and DXF |
+| `site/src/exporters.js` | STL, SVG map, order sheet, file bundle, zip, test pack |
+| `site/src/app.js` | 3D view, controls, downloads |
+| `tests/*.test.js` | one test file per module |
+
+### Review focus
+
+These are the inputs most likely to break the page that the feature tests would not otherwise cover. Each has a test in the task named.
+
+1. Sliders at their extremes (steepest tilt, thinnest petal, deepest base, every shape) produce a broken solid. Expected: every part is still a valid solid. Tasks 6, 7 and 13.
+2. A shared link with missing, unknown, non-numeric or out-of-range values. Expected: the page loads with defaults or clamped values. Task 2.
+3. A round outline so small it holds one base, or so large it passes 99 bases. Expected: one base works, with no labels and a one-base cleat; over 99 shows a message and builds nothing. Tasks 3, 9 and 10.
+4. Numbers switched off. Expected: one `base.stl`, and the zip still holds everything else. Task 10.
+5. Petals that interlock so that no insertion order exists. Expected: they are listed as stuck and nothing throws. Task 8.
+
+---
+
+### Task 1: Scaffold, vendored libraries and kernel
+
+**Files:** create `package.json`, `.gitignore`, `tools/vendor.mjs`, `tools/serve.mjs`, `site/index.html`, `site/src/kernel.js`, `tests/kernel.test.js`.
+
+**Interfaces — produces:**
+- `loadKernel(wasmUrl?: string) → Promise<wasm>`: imports the default export of `manifold-3d`, calls it (passing `{ locateFile: () => wasmUrl }` when `wasmUrl` is given), calls `wasm.setup()`, then caches and returns the module.
+- `toTriangles(solid) → { positions: Float32Array, indices: Uint32Array }`: from `getMesh()`, the first three properties of each vertex.
+- `checkSolid(solid) → { ok, status, genus, volume, min, max }`; `min` and `max` are plain arrays of three numbers; `ok` is `status === 'NoError' && volume > 0`.
+
+- [ ] **Step 1:** Write `package.json` with `"type": "module"`, `"private": true`, scripts `"test": "node --test tests/"`, `"vendor": "node tools/vendor.mjs"`, `"serve": "node tools/serve.mjs"`, and dependencies pinned exactly: `manifold-3d` 4.0.0, `three` 0.187.0, `fflate` 0.8.4. Write `.gitignore` containing `node_modules/`. Run `npm install`.
+- [ ] **Step 2:** Write the failing test `tests/kernel.test.js`:
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadKernel, toTriangles, checkSolid } from '../site/src/kernel.js';
+
+test('cube minus cylinder is a valid solid with one hole', async () => {
+  const wasm = await loadKernel();
+  const { Manifold } = wasm;
+  const s = Manifold.cube([10, 10, 10], true).subtract(Manifold.cylinder(20, 2, 2, 32, true));
+  const c = checkSolid(s);
+  assert.equal(c.ok, true);
+  assert.equal(c.genus, 1);
+  assert.ok(Math.abs(c.volume - 875.14) < 0.5);
+  assert.deepEqual(c.min, [-5, -5, -5]);
+  const t = toTriangles(s);
+  assert.equal(t.positions.length % 3, 0);
+  assert.equal(t.indices.length % 3, 0);
+});
+```
+
+- [ ] **Step 3:** Run `node --test tests/kernel.test.js`. Expected: fails, module not found.
+- [ ] **Step 4:** Implement `site/src/kernel.js` to the interfaces above. Run the test. Expected: pass.
+- [ ] **Step 5:** Write `tools/vendor.mjs`. It copies into `site/vendor/`: `three/build/three.module.js`, `three/build/three.core.js`, `three/examples/jsm/controls/OrbitControls.js`, `three/examples/jsm/libs/lil-gui.module.min.js`, `manifold-3d/manifold.js`, `manifold-3d/manifold.wasm`, and `fflate/esm/browser.js` saved as `fflate.js`. Run `npm run vendor`. `site/vendor/` is committed.
+- [ ] **Step 6:** Write `tools/serve.mjs`: a static file server for `site/` on port 8080 using `node:http`, with content types for `.html`, `.js`, `.css`, `.wasm` (`application/wasm`), `.svg` and `.json`.
+- [ ] **Step 7:** Write `site/index.html` with an import map (`three` → `./vendor/three.module.js`, `three/addons/controls/OrbitControls.js` → `./vendor/OrbitControls.js`, `lil-gui` → `./vendor/lil-gui.module.min.js`, `manifold-3d` → `./vendor/manifold.js`, `fflate` → `./vendor/fflate.js`) and a module script that calls `loadKernel(new URL('./vendor/manifold.wasm', location.href).href)`, builds the cube-minus-cylinder solid and writes `kernel ok, volume 875.1` into the page. Run `npm run serve` and open `http://localhost:8080`. Expected: that text appears and the browser console shows no errors. If the WASM does not load, read how `manifold.js` finds its `.wasm` file and adjust `loadKernel` only.
+- [ ] **Step 8:** Commit `chore: scaffold site, vendored libraries and kernel`.
+
+### Task 2: Parameters, link coding and random numbers
+
+**Files:** create `site/src/constants.js`, `site/src/params.js`, `site/src/rng.js`, `tests/params.test.js`.
+
+**Interfaces — produces:**
+- `constants.js`: every name in the base constants table, as a named export.
+- `PARAM_DEFS`: array of `{ key, type: 'number'|'int'|'bool'|'choice', def, min?, max?, choices? }` in the table's order. `defaults() → params`.
+- `sanitize(obj) → params`.
+- `encodeHash(params) → string` (starts with `#`, only non-default values, `#` alone when there are none) and `decodeHash(str) → params`.
+- `toPreset(params) → string` and `fromPreset(str) → params` (defaults when the text is not valid JSON).
+- `mulberry32(seed) → () => number`.
+
+- [ ] **Step 1:** Write the failing test:
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaults, encodeHash, decodeHash, toPreset, fromPreset } from '../site/src/params.js';
+import { mulberry32 } from '../site/src/rng.js';
+
+test('defaults', () => {
+  const p = defaults();
+  assert.equal(p.hexSize, 40); assert.equal(p.depth, 12); assert.equal(p.shape, 'agave');
+  assert.equal(p.reach, 1.6); assert.equal(p.minWall, 1.2); assert.equal(p.clearance, 0.15);
+});
+test('hash round trip keeps only changes', () => {
+  assert.equal(encodeHash(defaults()), '#');
+  const p = { ...defaults(), rings: 3, shape: 'quill', numbers: false };
+  assert.deepEqual(decodeHash(encodeHash(p)), p);
+});
+test('bad link values fall back or clamp', () => {
+  const p = decodeHash('#rings=abc&depth=-5&zzz=1&shape=rose&seed=7.6&reach=99');
+  assert.equal(p.rings, 1); assert.equal(p.depth, 12); assert.equal(p.shape, 'agave');
+  assert.equal(p.seed, 8); assert.equal(p.reach, 2.5); assert.equal('zzz' in p, false);
+});
+test('preset round trip and bad preset', () => {
+  const p = { ...defaults(), twist: -40 };
+  assert.deepEqual(fromPreset(toPreset(p)), p);
+  assert.deepEqual(fromPreset('not json'), defaults());
+});
+test('mulberry32 is repeatable', () => {
+  const a = mulberry32(1), b = mulberry32(1), c = mulberry32(2);
+  const x = a(); assert.equal(x, b()); assert.notEqual(x, c()); assert.ok(x >= 0 && x < 1);
+});
+```
+
+- [ ] **Step 2:** Run it. Expected: fails, modules not found.
+- [ ] **Step 3:** Implement the three files. Run `node --test tests/`. Expected: all pass.
+- [ ] **Step 4:** Commit `feat: parameters, link and preset coding, seeded random numbers`.
+
+### Task 3: Hex layout
+
+**Files:** create `site/src/hexgrid.js`, `tests/hexgrid.test.js`.
+
+**Interfaces — produces:**
+- `layout(params) → { bases: Base[], maxRing, error }`, where `Base = { n, q, r, x, y, ring, neighbours }` and `neighbours[k]` is the number of the base through face k, or `null`. `error` is `null`, or with more than 99 bases `'Too many bases (max 99)'` and `bases` is `[]`.
+- `faceIsPeg(k) → boolean`. `rows(bases) → Base[][]`, highest r first, each row sorted by q.
+
+- [ ] **Step 1:** Write the failing test:
+
+```js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { defaults } from '../site/src/params.js';
+import { layout, faceIsPeg, rows } from '../site/src/hexgrid.js';
+const near = (a, b) => Math.abs(a - b) < 1e-3;
+
+test('one ring: positions, numbers, neighbours', () => {
+  const { bases, maxRing, error } = layout(defaults());
+  assert.equal(error, null); assert.equal(bases.length, 7); assert.equal(maxRing, 1);
+  const want = [[0,0],[20,34.641],[40,0],[20,-34.641],[-20,-34.641],[-40,0],[-20,34.641]];
+  want.forEach((w, i) => assert.ok(near(bases[i].x, w[0]) && near(bases[i].y, w[1]), `base ${i + 1}`));
+  assert.deepEqual(bases[0].neighbours, [3, 2, 7, 6, 5, 4]);
+  assert.deepEqual(bases[1].neighbours, [null, null, null, 7, 1, 3]);
+});
+test('ring counts', () => {
+  for (const [rings, n] of [[2, 19], [3, 37], [4, 61], [5, 91]])
+    assert.equal(layout({ ...defaults(), rings }).bases.length, n);
+});
+test('round outline', () => {
+  assert.equal(layout({ ...defaults(), outline: 'round', diameter: 150 }).bases.length, 13);
+  const one = layout({ ...defaults(), outline: 'round', diameter: 80, hexSize: 100 });
+  assert.equal(one.bases.length, 1);
+  assert.deepEqual(one.bases[0].neighbours, [null, null, null, null, null, null]);
+  const big = layout({ ...defaults(), outline: 'round', diameter: 480 });
+  assert.equal(big.bases.length, 0); assert.equal(big.error, 'Too many bases (max 99)');
+});
+test('faces and rows', () => {
+  assert.deepEqual([0,1,2,3,4,5].map(faceIsPeg), [true,false,true,false,true,false]);
+  assert.deepEqual(rows(layout(defaults()).bases).map(r => r.map(b => b.n)), [[7, 2], [6, 1, 3], [5, 4]]);
+});
+```
+
+- [ ] **Step 2:** Run it. Expected: fails.
+- [ ] **Step 3:** Implement from "Hex grid", "Axial coordinates" and "Numbering".
+- [ ] **Step 4:** Run it. Expected: pass.
+- [ ] **Step 5:** Commit `feat: hex layout, numbering and neighbour map`.
+
+### Task 4: Digits
+
+**Files:** create `site/src/digits.js`, `tests/digits.test.js`.
+
+**Interfaces — produces:** `digitsSection(wasm, text, height, mirror = false) → CrossSection`, centred on the origin; `mirror` flips it in X.
+
+- [ ] **Step 1:** Write the failing test, all at height 4 with tolerance 0.01:
+  - `digitsSection(wasm, '8', 4).area()` is 8.32.
+  - `digitsSection(wasm, '1', 4).area()` is 3.2.
+  - `digitsSection(wasm, '12', 4).bounds()` is 5.6 wide and 4 tall, centred on (0, 0).
+  - `'7'` plain and `'7'` mirrored have equal areas; intersecting the plain `'7'` with a `CrossSection.square` covering only x > 0 gives a larger area than doing the same with the mirrored one.
+- [ ] **Step 2:** Run it. Expected: fails.
+- [ ] **Step 3:** Implement from "Digits".
+- [ ] **Step 4:** Run it. Expected: pass.
+- [ ] **Step 5:** Commit `feat: seven-segment digit outlines`.
+
+### Task 5: Base solid
+
+**Files:** create `site/src/base.js`, `tests/base.test.js`.
+
+**Interfaces — consumes:** `digitsSection`, constants, `faceIsPeg`. **Produces:**
+- `buildBase(wasm, params, base) → Manifold` in base-local coordinates. `base === null`, or `params.numbers === false`, gives the plain base with no number and no face labels.
+- `baseToPrint(solid, depth) → Manifold`.
+- `baseEnvelope(wasm, params) → Manifold`: the plain hex prism, z 0 to D.
+
+- [ ] **Step 1:** Write the failing tests:
+
+```js
+test('default base 1', async () => {
+  const wasm = await loadKernel(); const p = defaults();
+  const c = checkSolid(buildBase(wasm, p, layout(p).bases[0]));
+  assert.equal(c.ok, true);
+  assert.equal(c.genus, 7);                       // six bolt holes and the pin socket
+  assert.ok(c.volume > 6000 && c.volume < 8500);
+  assert.ok(Math.abs(c.max[0] - 21.5) < 0.05);    // peg cone on face 0
+  assert.ok(Math.abs(c.min[0] + 20) < 0.05);      // socket face 3 is flat
+  assert.ok(Math.abs(c.max[1] - 23.094) < 0.05);
+  assert.ok(Math.abs(c.min[2]) < 0.01 && Math.abs(c.max[2] - 12) < 0.01);
+});
+```
+
+  Add, in the same style:
+  - `depth: 20`: ok, genus 13 (two bolts per face), max z 20.
+  - The plain base (`buildBase(wasm, p, null)`) is ok, has genus 7, and a larger volume than base 1.
+  - An edge base (base 2 of the default layout) is ok and has a larger volume than base 1 (fewer labels).
+  - `baseToPrint`: min z 0 and max z 12 within 0.01, same volume as before.
+  - `baseEnvelope` volume is 16627.7 ± 2.
+- [ ] **Step 2:** Run it. Expected: fails.
+- [ ] **Step 3:** Implement `buildBase` by following "Base recipe", one helper function per recipe step.
+- [ ] **Step 4:** Run it. Expected: pass. If the genus is wrong, a hole is missing or a recess has broken through. Fix the solid, not the number.
+- [ ] **Step 5:** Commit `feat: hex base solid`.
+
+### Task 6: Petal body
+
+**Files:** create `site/src/petalShape.js`, `tests/petalShape.test.js`.
+
+**Interfaces — produces:** `SHAPES = ['agave', 'echeveria', 'quill', 'teardrop', 'faceted', 'pinecone']` and `buildPetalBody(wasm, shape, { length, width, rootLen, tipSharpness, ridgeCup, tipCurl, thickness, minWall }) → Manifold` in petal-local coordinates.
+
+- [ ] **Step 1:** Write the failing test. Standard input: `length 64, width 27, rootLen 20, tipSharpness 0.6, ridgeCup 0.35, tipCurl 0, thickness 2.5, minWall 1.2`.
+  - For every shape: `checkSolid` ok; genus 0; x spans 1.28 to 62.72 (± 0.01); `|y| ≤ 13.51`; min z is 0 (± 0.001); max z ≥ 6.999.
+  - For `teardrop`, `echeveria`, `faceted` and `pinecone`: in `toTriangles(...).positions`, no vertex has z below 0, and at least N·M vertices have z below 0.001 (the flat bottom).
+  - For every shape with `{ thickness: 1.2, tipSharpness: 1, ridgeCup: 1, tipCurl: 1 }` and with `{ thickness: 6, tipSharpness: 0, ridgeCup: 0, tipCurl: -1 }`: ok and genus 0.
+- [ ] **Step 2:** Run it. Expected: fails.
+- [ ] **Step 3:** Implement from "Petal body".
+- [ ] **Step 4:** Run it. Expected: pass.
+- [ ] **Step 5:** Commit `feat: six parametric petal bodies`.
+
+### Task 7: Petal plan, pin and pieces
+
+**Files:** create `site/src/pose.js`, `site/src/petal.js`, `tests/pose.test.js`, `tests/petal.test.js`.
+
+**Interfaces — consumes:** `layout`, `mulberry32`, `buildPetalBody`, constants. **Produces:**
+- `petalPlan(params, lay) → Plan[]`, one per base in number order. `Plan = { n, x, y, ring, cluster, lift, members }`, `Member = { length, width, tilt, yaw, rootLen, xs }`, angles in degrees. Pure: no `wasm`.
+- `pinSection(wasm, grow = 0) → CrossSection`; `pinCutter(wasm, z0, z1, clearance) → Manifold`, upright at the origin.
+- `buildPin(wasm, lift) → Manifold` in print orientation (lying on its flat, min z 0).
+- `buildPiece(wasm, params, plan) → { world: Manifold, print: Manifold }`.
+
+- [ ] **Step 1:** Write the failing tests for `pose.js`:
+  - Defaults: 7 plans. Plan 1 is a cluster of 6 with `lift` 2. Plans 2–7 each have one member and `cluster === false`, so there are 12 members in all.
+  - Plan 3 (base at (40, 0)): `length` within 58.88–69.12, `tilt` within 16–24, `yaw` within 17–33, `lift` even and at least 4, `rootLen ≤ 0.6·length`.
+  - The same seed twice gives deeply equal plans. Seed 2 gives a different `members[0].yaw` for plan 3.
+  - `rings: 3`: plans on ring 1 have 2 members; plans on rings 2 and 3 have 1.
+  - `budCount: 1`: plan 1 is a single petal.
+- [ ] **Step 2:** Write the failing tests for `petal.js`:
+  - `buildPin(wasm, 8)`: ok, genus 0, volume between 790 and 815, min z 0, longest bounding-box side 16.7 ± 0.01.
+  - For every shape, with `budCount: 1` and `tiltCentre` and `tiltRim` both set to each of 15, 40 and 60: every piece's `print` is ok, has **genus 0** (a socket that broke through the top would make it 1), and min z within 0.01 of 0.
+  - The default cluster (plan 1): `world` is ok, and `print` has min z within 0.01 of 0.
+  - Numbers: for a default `teardrop` single piece, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6 and x below `xs`. For the default cluster, the `print` mesh has at least 8 vertices with z within 0.001 of 0.6.
+  - For every shape, with `{ thickness: 1.2, reach: 0.8, blendSize: 0.3 }` and with `{ thickness: 6, reach: 2.5, depth: 40 }`: every piece's `print` is ok.
+- [ ] **Step 3:** Run them. Expected: fail.
+- [ ] **Step 4:** Implement from "Petal pose", "Petals per base" and "Pin". Put the transform-matrix building in one small helper and check it with one known point before using it.
+- [ ] **Step 5:** Run them. Expected: pass.
+- [ ] **Step 6:** Commit `feat: petal plan, pins and petal pieces`.
+
+### Task 8: Checks
+
+**Files:** create `site/src/checks.js`, `tests/checks.test.js`.
+
+**Interfaces — consumes:** plans, pieces, `baseEnvelope`, `toTriangles`, `rows`. **Produces:**
+- `pairKind(a: Manifold, b: Manifold) → 'clash' | 'near' | null`.
+- `findClashes(wasm, params, lay, plans, pieces) → { pairs: { a, b, kind }[], baseHits: { petal, base }[] }`, with `a < b`.
+- `insertionOrder(items: { n, ring, world }[]) → { order: number[], stuck: number[] }`.
+- `joinOrder(lay) → string[]`.
+- `thinWallReport(params, plans) → string[]`.
+
+- [ ] **Step 1:** Write the failing tests:
+  - `pairKind` on two unit cubes: overlapping by half → `'clash'`; 0.2 apart → `'near'`; 1 apart → `null`.
+  - `insertionOrder` on hand-made boxes: a slab directly above another → the lower one's number comes first in `order` and `stuck` is empty. Two long thin boxes crossed in an X, each tilted so one end is above the other box and the other end below it → both numbers are in `stuck`, and the call does not throw.
+  - `joinOrder` of the default layout deep-equals `['Row 1: 7-2', 'Row 2: 6-1, 1-3', 'Row 3: 5-4', 'Rows 1-2: 7-6, 7-1, 2-1, 2-3', 'Rows 2-3: 6-5, 1-5, 1-4, 3-4', 'Fit the cleat']`.
+  - `thinWallReport(defaults(), plans)` is empty; with `minWall: 3` it has at least two lines.
+  - With defaults, `findClashes` returns without throwing, and every number it names is between 1 and 7.
+- [ ] **Step 2:** Run them. Expected: fail.
+- [ ] **Step 3:** Implement from "Checks". Ray against triangle: Möller–Trumbore.
+- [ ] **Step 4:** Run them. Expected: pass.
+- [ ] **Step 5:** Commit `feat: clash, insertion order, join order and thin-wall checks`.
+
+### Task 9: Cleat
+
+**Files:** create `site/src/cleat.js`, `tests/cleat.test.js`.
+
+**Interfaces — produces:** `buildCleat(wasm, params, lay) → { length, panel: Manifold[], wall: Manifold[], dxf: string }`, solids in print orientation (lying on the z = −11 face, min z 0).
+
+- [ ] **Step 1:** Write the failing tests:
+  - Defaults: `length` 110. One panel segment: ok, genus 3, volume between 22700 and 23000, bounding-box sides 110, 25 and 11 in some order. One wall segment: ok, genus 2.
+  - `rings: 3`: `length` 270; two panel and two wall segments; each ok; no bounding-box side above 200; the panel genus values sum to 7.
+  - One base (`outline: 'round', diameter: 80, hexSize: 100`): `length` 90, one panel segment with genus 1.
+  - The default `dxf` starts with `0\nSECTION`, ends with `0\nEOF\n`, and contains exactly 4 `LINE` and 2 `CIRCLE` entities.
+- [ ] **Step 2:** Run them. Expected: fail.
+- [ ] **Step 3:** Implement from "Cleat".
+- [ ] **Step 4:** Run them. Expected: pass.
+- [ ] **Step 5:** Commit `feat: French cleat strips and DXF`.
+
+### Task 10: Exporters and the file bundle
+
+**Files:** create `site/src/exporters.js`, `tests/exporters.test.js`.
+
+**Interfaces — consumes:** everything above. **Produces:**
+- `stlBinary(tri) → Uint8Array`: 80-byte header, triangle count, then 50 bytes per triangle with a computed normal.
+- `assemblyMapSvg(params, lay, plans, order) → string`: front view, `width` and `height` in mm with a matching `viewBox`, one `<polygon>` per base, its number in a `<text>`, an up arrow, and its place in the insertion order.
+- `orderText(lay, plans, checks) → string`: a `Pins:` line with the count of each length, then the join order, the insertion order, and any stuck petals, clashes and thin-wall lines.
+- `generate(wasm, params) → Model`, `Model = { error, lay, plans, pieces, pins: Map<lift, Manifold>, checks: { clashes, insertion, thin } }`. Bases are not built here. On a layout error only `error` and `lay` are set.
+- `buildFiles(wasm, params, model) → Map<string, Uint8Array | string>` with the names in "Outputs" (two-digit numbers; `base.stl` alone when numbers are off), without the zips. Empty when `model.error` is set.
+- `zipFiles(files) → Uint8Array`, using fflate `zipSync` and `strToU8`.
+
+- [ ] **Step 1:** Write the failing tests:
+  - `stlBinary` of a unit cube is `84 + 50·12` bytes long, and the little-endian uint32 at byte 80 is 12.
+  - With defaults, the keys of `buildFiles` are exactly: `base_01.stl` to `base_07.stl`, `petal_01.stl` to `petal_07.stl`, one `pin_L##.stl` for each distinct `lift` in the plans, `cleat_panel.stl`, `cleat_wall.stl`, `cleat_wall.dxf`, `assembly_map.svg`, `assembly_order.txt`, `preset.json`.
+  - With `numbers: false`: `base.stl` is a key, `base_01.stl` is not, and every other key is unchanged.
+  - The SVG contains 7 occurrences of `<polygon` and the text `>7<`.
+  - `assembly_order.txt` contains `Row 2: 6-1, 1-3` and a line starting `Pins:`.
+  - `fromPreset(files.get('preset.json'))` deep-equals the params.
+  - `zipFiles(files)` starts with bytes `0x50 0x4B`, and fflate `unzipSync` of it has the same keys.
+  - With `outline: 'round', diameter: 480`: `generate` returns `error` set and `buildFiles` returns an empty map.
+- [ ] **Step 2:** Run them. Expected: fail.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run them. Expected: pass.
+- [ ] **Step 5:** Commit `feat: STL, map, order sheet and zip export`.
+
+### Task 11: Test pack
+
+**Files:** modify `site/src/exporters.js`; create `tests/testpack.test.js`.
+
+**Interfaces — produces:** `buildLadder(wasm) → Manifold` and `buildTestPack(wasm, params) → Map<string, Uint8Array | string>` holding:
+- `tp_base_01.stl`, `tp_base_02.stl`, `tp_base_03.stl`: bases 1, 2 and 3 of the one-ring hexagon layout (they meet at a corner), at the current depth, hex size and clearance, with numbers and labels on.
+- `tp_petal_<shape>.stl` for each of the six shapes: the single petal of plan 3 from the one-ring layout, built in that shape.
+- `tp_pin_L##.stl` for each lift those six petals need.
+- `tp_ladder.stl`: a block 84 × 16 × 8 with five pin sockets right through it at x = −32, −16, 0, 16, 32, grown by 0.05, 0.10, 0.15, 0.20 and 0.25, each with the digit 1–5 (height 4, recessed 0.6 into the top) centred 8 mm to its left.
+- `tp_text.stl`: a plate 60 × 24 × 2 with `0123456789` recessed 0.6 into the top in three rows, at heights 3, 4 and 5.
+- `tp_readme.txt`: one line per file saying what it tests.
+
+- [ ] **Step 1:** Write the failing test: all the keys above exist (at least 13); every STL value is at least 684 bytes long; `buildLadder(wasm)` is ok with genus 5.
+- [ ] **Step 2:** Run it. Expected: fails.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run it. Expected: pass.
+- [ ] **Step 5:** Commit `feat: test pack export`.
+
+### Task 12: Page, 3D view and controls
+
+**Files:** rewrite `site/index.html`; create `site/style.css`, `site/src/app.js`.
+
+**Interfaces — consumes:** `PARAM_DEFS`, `decodeHash`, `encodeHash`, `toPreset`, `fromPreset`, `generate`, `buildFiles`, `buildTestPack`, `zipFiles`, `buildBase`, `toTriangles`.
+
+- [ ] **Step 1:** Layout: a full-height 3D canvas, a control panel on the right (lil-gui), and a status panel under the controls. Scene: a white `MeshStandardMaterial` for all parts, a hemisphere light plus one directional light, a light grey background, `OrbitControls` (orbit, zoom, pan), and the camera looking along −Z at the panel.
+- [ ] **Step 2:** On load, `params = decodeHash(location.hash)`. Build one lil-gui control per `PARAM_DEFS` entry, in folders Outline, Base, Petals, Layout and Printing. Add a "New variation" button that sets `seed` to a random integer from 0 to 999999. After any change and a 300 ms pause: call `history.replaceState` with `encodeHash(params)`, then regenerate.
+- [ ] **Step 3:** Regenerate: show "Generating…", then call `generate`. If `error` is set, show it in the status panel and clear the scene. Otherwise draw the plain base (`buildBase(wasm, params, null)`) once as an `InstancedMesh` at every base position, each piece's `world` solid, and each pin in place. Pieces named in `checks.clashes.pairs`, in `checks.clashes.baseHits` or in `checks.insertion.stuck` use a red material.
+- [ ] **Step 4:** Status panel: the counts of bases, petal pieces and pins; each clash as "petal 14 hits petal 21"; each near miss as "petal 14 nearly touches petal 21"; each base hit as "petal 14 hits base 9"; each stuck petal as "petal 14 cannot be inserted in order"; each thin-wall line. When there are none of these: "No clashes".
+- [ ] **Step 5:** Buttons: "Hide petals" (a toggle), "Download all (zip)" → `all_parts.zip`, "Download test pack" → `test_pack.zip`, "Save preset" → `preset.json`, "Load preset" (a file input read with `fromPreset`), "Copy link" (copies `location.href`), and a parts list with one download link per file from `buildFiles`. Build the files only when a download is asked for. If there are clashes, base hits or stuck petals, ask "This design has N problems. Download anyway?" with `confirm` before any download of parts.
+- [ ] **Step 6:** Check `site/style.css` against the styling rule in "Global constraints".
+- [ ] **Step 7:** Verify by hand with `npm run serve`, at `http://localhost:8080`:
+  - The default design shows 7 bases, and the status panel reports 7 bases and 7 petal pieces. The browser console shows no errors.
+  - Choosing each of the six shapes redraws the petals.
+  - Setting `rings` to 3 shows 37 bases.
+  - "New variation" changes the petals and the `seed` in the address bar. Reloading the page restores the same design.
+  - With `reach: 2.5`, `widthRatio: 0.8`, `tiltRim: 15`: any pair the status panel lists is drawn red, and no other petal is red.
+  - "Download all (zip)" saves a zip whose file names match the parts list.
+  - `outline: round` with `diameter: 480` shows "Too many bases (max 99)".
+- [ ] **Step 8:** Commit `feat: generator page with 3D view, controls and downloads`.
+
+### Task 13: Whole-design verification
+
+**Files:** create `tests/presets.test.js`, `README.md` (repository root).
+
+- [ ] **Step 1:** Write `tests/presets.test.js`. For each parameter set below, call `generate`, then assert `checkSolid(...).ok` for every base (`buildBase` for every base in the layout), every piece's `print`, every pin and every cleat segment. Give the file a 120-second timeout.
+  - defaults
+  - each of the six shapes at `rings: 2`
+  - `depth: 20`, and `depth: 40`
+  - `outline: 'round', diameter: 200`
+  - `hexSize: 100`
+  - `clearance: 0`, and `clearance: 0.4`
+  - `tiltCentre: 60, tiltRim: 60`, and `tiltCentre: 15, tiltRim: 15`
+  - `numbers: false`
+- [ ] **Step 2:** Run `node --test tests/`. Expected: every test passes. Fix solids, not assertions.
+- [ ] **Step 3:** Write `README.md`: what the project is, then `npm install`, `npm run vendor`, `npm test`, `npm run serve`, and how to publish (upload the contents of `site/`).
+- [ ] **Step 4:** Slicer check. This needs PrusaSlicer and a person: download the test pack and the default zip, open every STL in PrusaSlicer, and confirm none reports errors or needs repair. If you cannot do it, say so in your report. Do not claim it was done.
+- [ ] **Step 5:** Commit `test: whole-design solid checks` and `docs: README`.

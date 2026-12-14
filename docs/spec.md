@@ -98,6 +98,9 @@ A static page (HTML + JavaScript files, no server) using a JavaScript 3D library
 
 - **3D view:** orbit, zoom and pan; all parts rendered in white; a toggle to hide petals and see the bases.
 - **Controls:** outline (hexagon/round) and its size, hex size, base depth, petal shape, the shared petal sliders, reach, centre-to-edge blend, spiral twist, petals per base, minimum wall thickness, fit clearance, base numbers on/off.
+- **Draft and Apply:** moving a control shows a quick draft at once; Apply builds, checks and unlocks the downloads.
+- **Explode:** separates every part and shows them from the side.
+- **Printability check:** flags surfaces past 45°, parts that start in mid-air, fall over, are too thin or do not fit the printer, and can highlight the overhangs.
 - **Variations:** a seed number with a "new variation" button that reshuffles twist, size and tilt within the slider limits; save and load presets as small files; a shareable link that encodes every setting.
 - **Clashes:** colliding petals turn red and a list names each pair (e.g. "petal 14 hits petal 21"). Nothing changes automatically. Download still works but warns first. The check intersects the solids and also flags near-misses (gaps under 0.4 mm), so it errs cautious. It covers petal against petal and petal against neighbouring bases.
 - **Thin-wall check:** flags any part thinner than the minimum wall thickness (default 1.2 mm). It checks the known dimensions (petal thickness, tip width, walls, plate, and whether the pin socket fits the petal root) rather than measuring the mesh, so it is approximate.
@@ -296,7 +299,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `thickness` | 2.5 | 1.2–6 |
 | `blendSize` | 0.8 | 0.3–1 |
 | `tiltCentre` | 65 | 15–75 |
-| `tiltRim` | 45 | 15–75 |
+| `tiltRim` | 50 | 15–75 |
 | `twist` | 0 | −90–90 |
 | `budCount` | 6 | 1–8, integer |
 | `ringCount` | 2 | 1–3, integer |
@@ -324,9 +327,10 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `echeveria` | 0 | `T·lerp(1, 1 − 0.5·d·(1 − u²), k)` |
 | `pinecone` | 0 | `T·lerp(1, 2·(1 − 0.6·abs(u)), k)` |
 | `faceted` | 0 | `T·lerp(1, 0.4 + 0.6·(1 − abs(u)), k)` |
-| `quill` | `h = k·1.2·d·hw·u²` | `h + T` |
-| `agave` | `f = −k·d·hw·(1 − abs(u))`, a channel folded down the middle | `f + T + rim` |
+| `quill` | `h = crest − rise·(1 − u²)`, `rise = k·1.2·d·hw` | `h + T` |
+| `agave` | `f = crest − rise·(1 − abs(u))`, `rise = k·d·hw`: a channel folded down the middle | `f + T + rim` |
 
+- `crest` is the largest `rise` so far along the petal. The sides never fall back, so the channel floor runs up into the tip and the back never leans out more than the petal itself.
 - The raised rim of `agave` is `k·0.5·T·smoothstep(0.7, 0.85, abs(u) + 0.85·smoothstep(0.68, 0.84, t))`, so it closes across the petal before the tip.
 
 **Petal pose.** `b = |p| / maxDist` (1 if there is only one base), where p is the base centre and maxDist the largest |p|. Draw three numbers `r1, r2, r3` per base from `mulberry32(seed)`, in base-number order, whether or not they are used. `θ = atan2(y, x)` in degrees (0 for the centre base).
@@ -360,6 +364,17 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - *Insertion order:* piece X is **over** piece Y if a ray straight down (−Z) from any of up to 150 evenly spaced vertices of X hits a triangle of Y. If X is over Y, Y goes in first. If each is over the other, both are stuck. Sort the rest with Kahn's algorithm; when several pieces are free, take the highest ring first, then the lowest number. Pieces left when none is free are stuck too.
 - *Join order:* group bases by r, highest r first, each row sorted by q. First one line per row listing its joints left to right; then one line per pair of adjacent rows listing the joints across the seam, ordered by the upper base's q, then the lower base's q; then `Fit the cleat`.
 - *Thin walls:* report a line when `thickness < minWall`; when `WALL − NUT_DEPTH`, `WALL − CONE_H − clearance` or `PLATE − RECESS` is below `minWall`.
+
+- *Printability:* `checkPrint(solid, minWall)` in `printcheck.js` looks at every part standing on the bed as exported. The limits are `BED` (250 × 210 × 210 mm, Prusa MK3.5) and `MAX_OVERHANG` (45° from upright).
+  - Overhang: touching triangles leaning more than 46° off upright form a patch. Patches under 20 mm² are ignored, and so are flat roofs up to 10 mm wide that have walls under most of their rim, because a printer can bridge them.
+  - Mid-air start: a lowest point above the bed with no material within 1.5 mm below it.
+  - Falls over: the centre of weight is less than 1 mm inside the area touching the bed.
+  - Thin: 400 samples spread evenly over the surface, measured straight through to the far side. The thinnest 1% is ignored, because every sharp edge runs out to nothing.
+  - Overhangs and mid-air starts are advice ("needs supports"). The rest count as problems.
+
+**Draft and Apply.** Moving a control only redraws a draft: the petal meshes and plain hex blocks, with nothing cut or checked (about 0.1 s for 91 bases). **Apply** builds the real solids, runs the checks and allows downloads (about 6 s for 91 bases). Opening the page or a link builds once by itself.
+
+**Explode.** Bases move apart by 0.8 of their distance from the centre. In hex widths, petals move 1.6 forward, pins 0.8 forward, the panel cleat 0.8 back, and the wall and its cleat 1.6 back.
 
 **Cleat.** Uses row r = 0, which has n bases. Length `Lc = n·A − 10`, centred on the row.
 

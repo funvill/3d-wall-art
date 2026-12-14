@@ -36,3 +36,7 @@ export const ROOT_T = 7;      // petal thickness where it leaves the foot
 export const CLEAT_T = 11;
 export const CLEAT_Y = 16.5;
 export const CLEAT_MAX_LEN = 200;
+
+// Printing limits
+export const BED = [250, 210, 210]; // Prusa MK3.5 build volume
+export const MAX_OVERHANG = 45;     // degrees from upright a wall can lean without support

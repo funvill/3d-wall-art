@@ -4,8 +4,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { createKernel } from './kernel.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
-import { CLEAT_T } from './constants.js';
-import { buildBase } from './base.js';
+import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL } from './constants.js';
+import { layout } from './hexgrid.js';
+import { petalPlan } from './pose.js';
+import { draftPetals } from './petal.js';
+import { pinInPlace } from './pin.js';
+import { printingLines } from './printcheck.js';
 import { generate, buildFiles, zipFiles, problemLines } from './exporters.js';
 import { buildTestPack } from './testpack.js';
 
@@ -33,7 +37,7 @@ const STEPS = {
 
 const params = decodeHash(location.hash);
 let model = null, kernel = null, files = null;
-let revision = 0, shown = -1; // settings changes made, and the one on screen
+let revision = 0, built = -1; // settings changes made, and the one last built in full
 
 // ---------- 3D view ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -62,7 +66,10 @@ scene.add(wall);
 
 const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 });
 const red = new THREE.MeshStandardMaterial({ color: '#d8392b', roughness: 0.75 });
-const parts = new THREE.Group(), petals = new THREE.Group();
+const sketch = new THREE.MeshStandardMaterial({ color: '#dfe8f2', roughness: 0.9 }); // drafts look bluish
+const orange = new THREE.MeshBasicMaterial({ color: '#e8730c', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+const parts = new THREE.Group(), petals = new THREE.Group(), steep = new THREE.Group();
+steep.visible = false;
 scene.add(parts);
 
 const draw = () => renderer.render(scene, camera);
@@ -86,45 +93,163 @@ function toGeometry(solid) {
   return geometry;
 }
 
-const lit = mesh => Object.assign(mesh, { castShadow: true, receiveShadow: true });
+const meshGeometry = ({ positions, indices }) => {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  geometry.computeVertexNormals();
+  return geometry;
+};
+function hexGeometry(across, height) { // standing on z = 0, corners pointing up and down the wall
+  const geometry = new THREE.CylinderGeometry(across / Math.sqrt(3), across / Math.sqrt(3), height, 6)
+    .rotateX(Math.PI / 2).translate(0, 0, height / 2).toNonIndexed();
+  geometry.computeVertexNormals(); // flat sides
+  return geometry;
+}
 
 function clearParts() {
-  parts.traverse(o => { o.geometry?.dispose(); o.dispose?.(); });
-  petals.clear();
-  parts.clear();
+  for (const group of [parts, petals, steep]) {
+    group.traverse(o => o.geometry?.dispose());
+    group.clear();
+  }
+  parts.add(petals, steep);
+}
+
+/** Adds a part at its place in the panel; `away` is how far it moves when exploded. */
+function place(group, geometry, material, home, away) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.castShadow = mesh.receiveShadow = material !== orange;
+  mesh.userData = { home: new THREE.Vector3(...home), away: new THREE.Vector3(...away) };
+  group.add(mesh);
+  return mesh;
+}
+
+// ---------- exploded view ----------
+const SPREAD = 0.8; // bases move apart by this share of their distance from the centre
+let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
+
+/** Lift of each kind of part, in hex widths: petals forward, cleat and wall back. */
+const LIFT = { petal: 1.6, pin: 0.8, base: 0, panel: -0.8, wall: -1.6 };
+const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
+
+function setAmount(value) {
+  amount = value;
+  for (const group of [parts, petals, steep])
+    for (const { position, userData: { home, away } } of group.children)
+      if (home) position.copy(home).addScaledVector(away, amount);
+  wall.position.z = -CLEAT_T + amount * LIFT.wall * params.hexSize;
+}
+
+const fitDistance = r => r / Math.sin(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect);
+
+function light(r) {
+  sun.position.set(-0.9 * r, 1.3 * r, 2.6 * r);
+  Object.assign(sun.shadow.camera, { left: -2 * r, right: 2 * r, top: 2 * r, bottom: -2 * r, near: 1, far: 6 * r });
+  sun.shadow.camera.updateProjectionMatrix();
+}
+
+function setExploded(on) {
+  exploded = on;
+  $('explode').setAttribute('aria-pressed', String(on));
+  $('explode').textContent = on ? 'Put together' : 'Explode';
+  const from = amount, to = on ? 1 : 0;
+  const start = { position: camera.position.clone(), target: orbit.target.clone() };
+  if (on) savedView = start;
+  // Look from the side, so the layers show one behind the other.
+  const middle = new THREE.Vector3(0, 0, 0.6 * LIFT.petal * params.hexSize);
+  const end = on
+    ? { position: new THREE.Vector3(0.75, -0.45, 0.65).setLength(1.2 * fitDistance(radius * (1 + SPREAD))).add(middle), target: middle }
+    : savedView;
+  light(on ? radius * (1 + SPREAD) : radius);
+  const began = performance.now(), turn = ++moving;
+  const time = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden ? 0 : 600;
+  const step = () => {
+    if (turn !== moving) return;
+    const t = time ? Math.min(1, (performance.now() - began) / time) : 1, ease = t * t * (3 - 2 * t);
+    setAmount(from + (to - from) * ease);
+    camera.position.lerpVectors(start.position, end.position, ease);
+    orbit.target.lerpVectors(start.target, end.target, ease);
+    orbit.update();
+    draw();
+    if (t < 1) requestAnimationFrame(step);
+  };
+  step();
 }
 
 let framed = 0;
-function frame(radius) {
-  sun.position.set(-0.9 * radius, 1.3 * radius, 2.6 * radius);
-  Object.assign(sun.shadow.camera, { left: -2 * radius, right: 2 * radius, top: 2 * radius, bottom: -2 * radius, near: 1, far: 6 * radius });
-  sun.shadow.camera.updateProjectionMatrix();
+function frame(next) {
+  radius = next;
+  light(exploded ? radius * (1 + SPREAD) : radius);
   if (framed === radius) return; // keep the user's view unless the outline changed
+  const ratio = framed ? radius / framed : 0;
   framed = radius;
-  const fit = radius / Math.sin(camera.fov * Math.PI / 360) / Math.min(1, camera.aspect);
-  orbit.target.set(0, 0, 0);
-  camera.position.set(0, 0, 1.25 * fit);
+  if (ratio) { // same angle, new distance
+    camera.position.sub(orbit.target).multiplyScalar(ratio).add(orbit.target);
+    if (savedView) savedView.position.sub(savedView.target).multiplyScalar(ratio).add(savedView.target);
+  } else {
+    orbit.target.set(0, 0, 0);
+    camera.position.set(0, 0, 1.25 * fitDistance(radius));
+  }
   orbit.update();
 }
+const outlineRadius = (lay, A) => Math.max(...lay.bases.map(b => Math.hypot(b.x, b.y))) + A;
 
+/** The finished solids, exactly as they will print. */
 function showModel() {
   clearParts();
   if (!model.error) {
-    const { lay, plans, pieces, checks } = model;
-    const bases = lit(new THREE.InstancedMesh(toGeometry(buildBase(kernel, params, null)), white, lay.bases.length));
-    lay.bases.forEach((b, i) => bases.setMatrixAt(i, new THREE.Matrix4().makeTranslation(b.x, b.y, 0)));
+    const { lay, plans, pieces, checks, base, cleat, params: { hexSize: A, depth } } = model;
     const flagged = new Set([
       ...checks.clashes.pairs.flatMap(p => [p.a, p.b]),
       ...checks.clashes.baseHits.map(h => h.petal),
       ...checks.insertion.stuck,
     ]);
-    plans.forEach((p, i) => {
-      petals.add(lit(new THREE.Mesh(toGeometry(pieces[i].world), flagged.has(p.n) ? red : white)));
+    const baseShape = toGeometry(base), pinShape = toGeometry(pinInPlace(kernel));
+    const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
+    plans.forEach(({ n, x, y }, i) => {
+      const home = [x, y, depth];
+      place(parts, baseShape, white, [x, y, 0], awayFrom('base', x, y, A));
+      place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
+      place(petals, toGeometry(pieces[i].print), flagged.has(n) ? red : white, home, awayFrom('petal', x, y, A));
+      if (steepFaces.get(n).length) {
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
+        place(steep, geometry, orange, home, awayFrom('petal', x, y, A));
+      }
     });
-    parts.add(bases, petals);
-    frame(Math.max(...lay.bases.map(b => Math.hypot(b.x, b.y))) + params.hexSize);
+    for (const kind of ['panel', 'wall'])
+      for (const strip of cleat[kind]) {
+        const { min, max } = strip.boundingBox();
+        place(parts, toGeometry(strip), white, [0, 0, -CLEAT_T], awayFrom(kind, (min[0] + max[0]) / 2, 0, A));
+      }
+    frame(outlineRadius(lay, A));
+    setAmount(amount);
   }
   draw();
+}
+
+/** A quick sketch of the current settings: petal shapes and plain blocks, nothing cut or checked. */
+function showDraft() {
+  const lay = layout(params);
+  clearParts();
+  if (!lay.error) {
+    const { hexSize: A, depth } = params;
+    const baseShape = hexGeometry(A - 0.2, depth), footShape = hexGeometry(A - 2 * FOOT_GAP, FOOT_T);
+    const pinShape = new THREE.CylinderGeometry(PIN_D / 2, PIN_D / 2, PIN_IN_BASE + PIN_IN_PETAL, 24)
+      .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
+    for (const plan of petalPlan(params, lay)) {
+      const { x, y } = plan, home = [x, y, depth];
+      place(parts, baseShape, sketch, [x, y, 0], awayFrom('base', x, y, A));
+      place(parts, pinShape, sketch, home, awayFrom('pin', x, y, A));
+      for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
+        place(petals, geometry, sketch, home, awayFrom('petal', x, y, A));
+    }
+    frame(outlineRadius(lay, A));
+    setAmount(amount);
+  }
+  draw();
+  $('status').replaceChildren(lay.error ? note('bad', lay.error) : note('info', 'Draft, not checked',
+    [`${lay.bases.length} bases. Press Apply to build the real parts, check them and download.`]));
 }
 
 // ---------- status ----------
@@ -134,26 +259,31 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 const note = (kind, title, lines = []) => el('div', { className: `note ${kind}` },
-  el('p', { textContent: `${kind === 'good' ? '✓' : '⚠'} ${title}` }),
+  el('p', { textContent: `${{ good: '✓', info: '✎' }[kind] ?? '⚠'} ${title}` }),
   ...(lines.length ? [el('ul', {}, ...lines.map(l => el('li', { textContent: l })))] : []));
 
 function showStatus() {
   if (model.error) return $('status').replaceChildren(note('bad', model.error));
   const lines = problemLines(model.checks);
   const { pairs, baseHits } = model.checks.clashes;
+  const { supports } = printingLines(model.checks.printing);
   const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
   $('status').replaceChildren(
     el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${model.plans.length} pins` }),
     ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
-    ...(lines.length ? [note('bad', title, lines)] : []));
+    ...(lines.length ? [note('bad', title, lines)] : []),
+    supports.length ? note('warn', 'Needs supports to print', supports)
+      : note('good', `Prints without supports (${BED.join(' x ')} mm printer)`));
 }
 
 // ---------- generating ----------
 let running = false;
 
 /** Nothing can be downloaded unless the screen shows the current settings. */
-const ready = () => !running && shown === revision && !model.error;
+const ready = () => !running && built === revision && !model.error;
 function updateButtons() {
+  $('apply').disabled = running || built === revision;
+  $('overhangs').hidden = !ready() || steep.children.length === 0;
   $('zip').disabled = $('testpack').disabled = !ready();
   $('parts').hidden = !ready();
 }
@@ -170,41 +300,40 @@ async function busy(text, work) {
 }
 
 async function regenerate() {
-  if (running) return; // the loop below picks up the newer settings
+  if (running || built === revision) return;
   running = true;
   updateButtons();
-  while (shown !== revision) {
-    const building = revision;
-    try {
-      await busy('Generating…', async () => {
-        kernel = await createKernel(WASM_URL);
-        model = generate(kernel, params);
-        files = null;
-        showModel();
-      });
-    } catch (error) {
-      console.error(error);
-      model = { error: `Could not build this design: ${error.message}` };
-      clearParts();
-      draw();
-    }
-    shown = building;
+  const building = revision;
+  try {
+    await busy('Building and checking…', async () => {
+      kernel = await createKernel(WASM_URL);
+      model = generate(kernel, params);
+      files = null;
+    });
+  } catch (error) {
+    console.error(error);
+    model = { error: `Could not build this design: ${error.message}` };
+  }
+  built = building;
+  running = false;
+  if (revision === built) { // otherwise a newer draft is already on screen
+    showModel();
     showStatus();
     $('parts').open = false;
   }
-  running = false;
   updateButtons();
 }
 
-let timer = 0;
+let timer = 0, drafting = false;
 function changed() {
   revision++;
   updateButtons();
+  if (!drafting) { // at most one draft per frame while a slider moves
+    drafting = true;
+    setTimeout(() => { drafting = false; showDraft(); }, 16);
+  }
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    history.replaceState(null, '', encodeHash(params));
-    regenerate();
-  }, 300);
+  timer = setTimeout(() => history.replaceState(null, '', encodeHash(params)), 300);
 }
 
 // ---------- controls ----------
@@ -243,6 +372,14 @@ function okToDownload() {
   const n = problemLines(model.checks).length;
   return n === 0 || confirm(`This design has ${n} ${n === 1 ? 'problem' : 'problems'}. Download anyway?`);
 }
+$('apply').onclick = regenerate;
+$('explode').onclick = () => setExploded(!exploded);
+$('overhangs').onclick = () => {
+  steep.visible = !steep.visible;
+  $('overhangs').setAttribute('aria-pressed', String(steep.visible));
+  $('overhangs').textContent = steep.visible ? 'Hide overhangs' : 'Show overhangs';
+  draw();
+};
 $('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000000) });
 $('hide').onclick = () => {
   petals.visible = !petals.visible;

@@ -8,6 +8,7 @@ import { buildPiece } from './petal.js';
 import { buildPin } from './pin.js';
 import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
 import { buildCleat } from './cleat.js';
+import { checkPrint, printingLines } from './printcheck.js';
 import { toPreset } from './params.js';
 
 export const two = n => String(n).padStart(2, '0');
@@ -28,31 +29,38 @@ export function stlBinary({ positions: v, indices: t }) {
 
 export const solidToStl = solid => stlBinary(toTriangles(solid));
 
-/** Everything the page shows. Bases are built separately: the view needs only one. */
+/** Everything the page shows. `base` is one plain base: numbers only change its recesses. */
 export function generate(wasm, settings) {
   const params = { ...settings }; // the model keeps the settings it was made with
   const lay = layout(params);
   if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
   const pieces = plans.map(p => buildPiece(wasm, params, p));
+  const base = buildBase(wasm, params, null), pin = buildPin(wasm), cleat = buildCleat(wasm, params, lay);
+  const printed = [
+    ...plans.map((p, i) => [p.n, pieces[i].print]),
+    ['bases', baseToPrint(base, params.depth)], ['pins', pin],
+    ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
+  ];
   return {
-    error: null, params, lay, plans, pieces,
-    pin: buildPin(wasm),
+    error: null, params, lay, plans, pieces, base, pin, cleat,
     checks: {
       clashes: findClashes(wasm, params, lay, plans, pieces),
       insertion: insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: pieces[i].world }))),
       thin: thinWallReport(params),
+      printing: printed.map(([name, solid]) => ({ name, ...checkPrint(solid, params.minWall) })),
     },
   };
 }
 
 /** One plain-English line per problem, as shown on the page and the order sheet. */
-export function problemLines({ clashes, insertion, thin }) {
+export function problemLines({ clashes, insertion, thin, printing }) {
   return [
     ...clashes.pairs.map(p => `petal ${p.a} ${p.kind === 'clash' ? 'hits' : 'nearly touches'} petal ${p.b}`),
     ...clashes.baseHits.map(h => `petal ${h.petal} hits base ${h.base}`),
     ...insertion.stuck.map(n => `petal ${n} cannot be inserted in order`),
     ...thin,
+    ...printingLines(printing).problems,
   ];
 }
 
@@ -80,7 +88,8 @@ export function assemblyMapSvg(params, lay, plans, order) {
     + `${cells.join('\n')}\n</svg>\n`;
 }
 
-export function orderText({ params, lay, plans, checks }, cleat) {
+export function orderText({ params, lay, plans, checks, cleat }) {
+  const { supports } = printingLines(checks.printing);
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
   const bolts = joints * boltHeights(params.depth).length;
   const grid = rows(lay.bases), middle = grid.findIndex(row => row[0].r === 0);
@@ -90,7 +99,10 @@ export function orderText({ params, lay, plans, checks }, cleat) {
     'ASSEMBLY ORDER', '',
     'PRINT',
     `   ${lay.bases.length} bases, ${plans.length} petal pieces, ${plans.length} pins (pin.stl) and the cleat.`,
-    '   Petals print standing on their hex foot. Turn on supports if they lean out below 45 degrees.', '',
+    '   Petals print standing on their hex foot, the way the files are turned.',
+    ...(supports.length ? ['   Turn on supports for:', ...supports.map(l => `   ${l}`)] : ['   Nothing needs supports.']),
+    '   Leave supports off for the bases and cleat, even if the slicer suggests them: their small holes',
+    '   print fine without, and supports inside the nut pockets are hard to remove.', '',
     'BUY',
     ...(bolts ? [`   ${bolts} x M3 x 10 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
       '   (turn them with a 2.5 mm ball-end hex key)'] : []),
@@ -116,18 +128,17 @@ export function orderText({ params, lay, plans, checks }, cleat) {
 export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
-  const { params, lay, plans, pieces, pin, checks } = model;
+  const { params, lay, plans, pieces, pin, cleat, checks } = model;
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
   plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, solidToStl(pieces[i].print)));
   files.set('pin.stl', solidToStl(pin));
-  const cleat = buildCleat(wasm, params, lay);
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
-  files.set('assembly_order.txt', orderText(model, cleat));
+  files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));
   return files;
 }

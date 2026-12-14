@@ -21,25 +21,31 @@ function outline(shape, t, sharpness, root) {
   return ((1 + Math.cos(Math.PI * (t - shoulder) / (1 - shoulder))) / 2) ** (0.5 + 0.6 * sharpness);
 }
 
-/** Back and front heights across the petal; u runs from -1 to 1. */
+/**
+ * Back and front heights across the petal; u runs from -1 to 1. `crest` is how far the
+ * sides have risen so far: they never fall back, so the back never leans out more than the petal.
+ */
 const SECTIONS = {
   teardrop: (u, T, k) => [0, T * lerp(1, 0.35 + 0.65 * (1 - u * u), k)],
   echeveria: (u, T, k, d) => [0, T * lerp(1, 1 - 0.5 * d * (1 - u * u), k)],
   pinecone: (u, T, k) => [0, T * lerp(1, 2 * (1 - 0.6 * Math.abs(u)), k)],
   faceted: (u, T, k) => [0, T * lerp(1, 0.4 + 0.6 * (1 - Math.abs(u)), k)],
-  quill: (u, T, k, d, hw) => { const h = k * 1.2 * d * hw * u * u; return [h, h + T]; },
+  quill: (u, T, rise, crest) => { const h = crest - rise * (1 - u * u); return [h, h + T]; },
   // A channel folded down the middle, inside a raised rim that closes before the tip.
-  agave: (u, T, k, d, hw, t) => {
-    const fold = -k * d * hw * (1 - Math.abs(u));
+  agave: (u, T, rise, crest, k, t) => {
+    const fold = crest - rise * (1 - Math.abs(u));
     const rim = k * 0.5 * T * smoothstep(0.7, 0.85, Math.abs(u) + 0.85 * smoothstep(0.68, 0.84, t));
     return [fold, fold + T + rim];
   },
 };
 
-export function buildPetalBody(wasm, shape, o) {
+/** The closed surface of a petal, as corner positions and triangles. */
+export function petalMesh(shape, o) {
   const [N, M] = { faceted: [8, 3], agave: [40, 21] }[shape] ?? [32, 9];
   const { length: L, sink, rootHalf, minWall } = o;
 
+  const CUP = { agave: 1, quill: 1.2 }[shape] ?? 0;
+  let crest = 0;
   const verts = new Float32Array(N * M * 2 * 3);
   const top = (j, i) => j * M + i, bottom = (j, i) => N * M + j * M + i;
   for (let j = 0; j < N; j++) {
@@ -49,10 +55,12 @@ export function buildPetalBody(wasm, shape, o) {
     const hw = Math.max(free, rootHalf * (1 - smoothstep(0.2, 0.8, t)), MIN_HALF_WIDTH) + flare;
     const k = smoothstep(0, 0.35, t), cup = shape === 'agave' ? smoothstep(-0.1, 0.2, t) : k;
     const T = Math.max(minWall, lerp(o.rootT, o.thickness, k) * (1 - 0.6 * t ** 3));
+    const rise = cup * CUP * o.ridgeCup * hw;
+    crest = Math.max(crest, rise);
     const curl = o.tipCurl * 0.25 * L * Math.max(0, (t - 0.5) / 0.5) ** 2;
     for (let i = 0; i < M; i++) {
       const u = -1 + 2 * i / (M - 1);
-      const [back, front] = SECTIONS[shape](u, T, cup, o.ridgeCup, hw, t);
+      const [back, front] = CUP ? SECTIONS[shape](u, T, rise, crest, cup, t) : SECTIONS[shape](u, T, k, o.ridgeCup);
       verts.set([x, u * hw, curl + Math.max(back + minWall, front) + flare], 3 * top(j, i));
       verts.set([x, u * hw, curl + back - flare], 3 * bottom(j, i));
     }
@@ -73,5 +81,10 @@ export function buildPetalBody(wasm, shape, o) {
     const q = rim[(n + 1) % rim.length];
     tris.push(bottom(...p), bottom(...q), top(...q), bottom(...p), top(...q), top(...p));
   });
-  return new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: verts, triVerts: new Uint32Array(tris) }));
+  return { positions: verts, indices: new Uint32Array(tris) };
+}
+
+export function buildPetalBody(wasm, shape, o) {
+  const { positions, indices } = petalMesh(shape, o);
+  return new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: positions, triVerts: indices }));
 }

@@ -21,11 +21,18 @@
   <p id="busy" role="status">Loading…</p>
 </main>
 <aside>
-  <h1>Petal wall generator</h1>
-  <div class="buttons">
-    <button id="variation" class="primary">New variation</button>
-    <button id="hide" aria-pressed="false">Hide petals</button>
-  </div>
+  <header>
+    <h1>Petal wall generator</h1>
+    <div class="buttons">
+      <button id="apply" class="primary" disabled>Apply</button>
+      <button id="variation">New variation</button>
+    </div>
+    <div class="buttons">
+      <button id="explode" aria-pressed="false">Explode</button>
+      <button id="hide" aria-pressed="false">Hide petals</button>
+      <button id="overhangs" aria-pressed="false" hidden>Show overhangs</button>
+    </div>
+  </header>
   <section id="status" aria-live="polite"></section>
   <div id="controls"></div>
   <section>

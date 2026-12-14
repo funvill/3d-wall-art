@@ -18,7 +18,7 @@ export const PARAM_DEFS = [
   num('thickness', 2.5, 1.2, 6),
   num('blendSize', 0.8, 0.3, 1),
   num('tiltCentre', 65, 15, 75),
-  num('tiltRim', 45, 15, 75),
+  num('tiltRim', 50, 15, 75),
   num('twist', 0, -90, 90),
   int('budCount', 6, 1, 8),
   int('ringCount', 2, 1, 3),

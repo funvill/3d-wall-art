@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { FOOT_T, LED_LENS_D, LED_LENS_TOP } from './constants.js';
 import { LED_Z } from './led.js';
-import { boxTree, lightArriving, ledColours, isMoving } from './glow.js';
+import { ledColours, isMoving } from './glow.js';
 
 const SLOTS = 8;       // LEDs that can light one part
 const REACH = 2;       // how far light is followed, in hex widths
 const STRENGTH = 2600; // brightness 1, in units of mm²
-const SLICE = 12;      // ms of shadow work between two frames
+const FRAME = 1000 / 30 - 4; // ms between two pictures of a moving effect
 export const LAMP_Z = LED_Z + LED_LENS_TOP - LED_LENS_D / 2; // above the front of a base
 
 const VERTEX = `attribute vec4 arrivingA;
@@ -42,9 +42,9 @@ vec3 lampLight() {
 }
 `;
 
-export function createLightView({ draw, room }) {
-  let parts = [], lenses = [], leds = [], range = 1, work = 0;
-  let state = { on: false, effect: 'solid', brightness: 1, a: [1, 1, 1], b: [1, 1, 1], room: 0.2 }, apart = 0;
+export function createLightView({ draw, room, pool }) {
+  let parts = [], lenses = [], retired = [], pieces = null, leds = [], range = 1, work = 0;
+  let state = { on: false, effect: 'solid', brightness: 1, a: [1, 1, 1], b: [1, 1, 1], room: 0.2, shadows: true }, apart = 0;
 
   const halo = (() => { // a soft round spot, drawn over each LED
     const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
@@ -60,9 +60,11 @@ export function createLightView({ draw, room }) {
   /** Forget everything on screen and start again with these LEDs, at { x, y }. */
   function reset(next, hexSize) {
     work++;
-    for (const { material } of [...parts, ...lenses]) material.dispose();
-    for (const { sprite } of lenses) sprite.material.dispose();
-    parts = []; lenses = [];
+    pool.cancel('shade');
+    // Kept for one more round: while one of them lives, the graphics card need not prepare the same look again.
+    for (const material of retired) material.dispose();
+    retired = [...parts, ...lenses].flatMap(p => [p.material, ...(p.sprite ? [p.sprite.material] : [])]);
+    parts = []; lenses = []; pieces = null;
     leds = next;
     range = REACH * hexSize;
   }
@@ -101,47 +103,44 @@ export function createLightView({ draw, room }) {
     return { material, sprite };
   }
 
-  /** Works out the shadows a little at a time, so the page stays usable. `pieces`: { geometry, material, mesh, x, y }. */
-  function castShadows(pieces) {
+  /** The finished petals, so their shadows can be worked out: { geometry, material, mesh, x, y }. */
+  function setPieces(next) {
+    pieces = next;
+    castShadows();
+  }
+
+  /** Workers follow the light; each petal gets its shadows as soon as they are ready. */
+  function castShadows() {
+    if (!pieces || !state.on || !state.shadows) return;
     const turn = ++work;
-    const reach = pieces.map(p => p.geometry.boundingBox);
-    const trees = [];
-    function* all() {
-      for (const p of pieces) { trees.push(boxTree(p.mesh)); yield; }
-      for (const [i, piece] of pieces.entries()) {
-        const part = parts.find(p => p.material === piece.material), box = reach[i];
-        // Only petals that reach into the space between this one and its LEDs can be in the way.
-        const span = new THREE.Box3().copy(box);
-        for (const { at } of part.near) if (span.distanceToPoint(at) < range) span.expandByPoint(at);
-        const blockers = pieces.map((p, j) => ({ tree: trees[j], x: p.x - piece.x, y: p.y - piece.y, box: reach[j] }))
-          .filter(b => b.box.clone().translate(new THREE.Vector3(b.x, b.y, 0)).intersectsBox(span));
-        const { data, count } = piece.geometry.getAttribute('position');
-        const found = yield* lightArriving({
-          points: data.array, stride: data.stride, count, leds: part.near.map(n => n.at.toArray()), range, floor: FOOT_T - 0.01, blockers,
-        });
-        const slots = part.near.length, a = new Float32Array(4 * count), b = new Float32Array(4 * count);
-        for (let v = 0; v < count; v++)
-          for (let k = 0; k < slots; k++) (k < 4 ? a : b)[4 * v + k % 4] = found[slots * v + k];
-        piece.geometry.setAttribute('arrivingA', new THREE.BufferAttribute(a, 4));
-        piece.geometry.setAttribute('arrivingB', new THREE.BufferAttribute(b, 4));
-        part.uniforms.shadowsReady.value = 1;
-        if (state.on) draw();
-      }
-    }
-    const steps = all();
-    const run = () => {
+    pool.tell('scene', { pieces: pieces.map(({ mesh, x, y, geometry: { boundingBox: box } }) =>
+      ({ mesh, x, y, min: box.min.toArray(), max: box.max.toArray() })) });
+    const all = pieces;
+    pieces = null; // once is enough
+    all.forEach(async ({ geometry, material }, index) => {
+      const part = parts.find(p => p.material === material);
+      const { a, b } = await pool.run('shade', 'shade', {
+        index, vertices: geometry.getAttribute('position').data.array, leds: part.near.map(n => n.at.toArray()), range, floor: FOOT_T - 0.01,
+      });
       if (turn !== work) return;
-      const until = performance.now() + SLICE;
-      while (performance.now() < until) if (steps.next().done) return;
-      setTimeout(run);
-    };
-    setTimeout(run);
+      geometry.setAttribute('arrivingA', new THREE.BufferAttribute(a, 4, true));
+      geometry.setAttribute('arrivingB', new THREE.BufferAttribute(b, 4, true));
+      part.shaded = true;
+      drawSoon();
+    });
+  }
+  let due = false;
+  function drawSoon() { // together, because many petals finish at almost the same time
+    if (due) return;
+    due = true;
+    setTimeout(() => { due = false; refresh(); draw(); }, 150);
   }
 
   let petalsShown = true;
   function update(time = 0) {
     const colours = ledColours(state.effect, leds, time, state.a, state.b), power = state.on ? state.brightness : 0;
-    for (const { uniforms, near, when } of parts) {
+    for (const { uniforms, near, when, shaded } of parts) {
+      uniforms.shadowsReady.value = shaded && state.shadows ? 1 : 0;
       // In the exploded view nothing is where its LED is, so the light fades out.
       const gain = STRENGTH * power * (1 - apart) * (when === 'always' || !petalsShown ? 1 : 0);
       near.forEach(({ index }, i) => uniforms.lampColour.value[i].fromArray(colours[index]).multiplyScalar(gain));
@@ -156,12 +155,15 @@ export function createLightView({ draw, room }) {
   }
 
   // Moving effects redraw the view themselves; everything else draws on demand.
-  let ticking = false;
+  let ticking = false, drawn = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function tick(now) {
     if (!state.on || !isMoving(state.effect) || calm.matches) { ticking = false; return; }
-    update(now / 1000);
-    draw();
+    if (now - drawn >= FRAME) {
+      drawn = now;
+      update(now / 1000);
+      draw();
+    }
     requestAnimationFrame(tick);
   }
   function refresh() {
@@ -170,8 +172,8 @@ export function createLightView({ draw, room }) {
   }
 
   return {
-    reset, lit, lens, castShadows, refresh,
-    set(next) { state = { ...state, ...next }; refresh(); },
+    reset, lit, lens, setPieces, refresh,
+    set(next) { state = { ...state, ...next }; castShadows(); refresh(); },
     setApart(value) { apart = value; refresh(); },
     showPetals(value) { petalsShown = value; refresh(); },
   };

@@ -33,15 +33,19 @@ function offsetOf(m, rootT) {
 
 function petalOnFoot(wasm, params, m) {
   const o = bodyOf(params, m);
-  const petal = buildPetalBody(wasm, params.shape, o)
+  return buildPetalBody(wasm, params.shape, o)
     .translate([0, 0, -o.rootT / 2]).rotate([0, -m.tilt, 0]).translate([offsetOf(m, o.rootT), 0, FOOT_T])
-    .rotate([0, 0, m.yaw]).trimByPlane([0, 0, 1], FOOT_T - BURY);
-  if (m.front) return petal;
-  // A root behind the LED stands near the edge. Cut its back flush with the foot: if it
-  // hung over the next foot, neither petal could be pushed in after the other.
-  const reach = 4 * params.hexSize, across = params.hexSize - 2 * FOOT_GAP;
-  const behind = wasm.Manifold.cube([reach, 2 * reach, reach]).translate([-reach, -reach, 0]).rotate([0, 0, m.yaw]);
-  return petal.subtract(behind.subtract(hexPrism(wasm, across, -1, reach + 1)));
+    .rotate([0, 0, m.yaw]);
+}
+
+/**
+ * A root behind the LED stands near the edge. Its back is cut flush with the foot: if it
+ * hung over the next foot, neither petal could be pushed in after the other.
+ */
+function overhangBehind(wasm, { hexSize }, { yaw }) {
+  const reach = 4 * hexSize;
+  return wasm.Manifold.cube([reach, 2 * reach, reach]).translate([-reach, -reach, FOOT_T])
+    .rotate([0, 0, yaw]).subtract(hexPrism(wasm, hexSize - 2 * FOOT_GAP, 0, reach + FOOT_T + 1));
 }
 
 /** Petal surfaces in print position without any solid modelling: quick to draw, not fit to print. */
@@ -59,20 +63,32 @@ export function draftPetals(params, plan) {
   });
 }
 
-/** Everything level with the feet but outside this one, where shallow petals would hit the neighbours. */
-function neighbourSpace(wasm, across) {
-  const reach = 20 * across;
-  return wasm.Manifold.cube([reach, reach, FOOT_T + CLEAR], true).translate([0, 0, (FOOT_T + CLEAR) / 2])
-    .subtract(hexPrism(wasm, across, -1, FOOT_T + CLEAR + 1));
+const kept = new WeakMap(); // kernel -> solids every petal of a design has in common
+
+function shared(wasm, { hexSize, clearance }) {
+  const key = `${hexSize} ${clearance}`;
+  if (kept.get(wasm)?.key === key) return kept.get(wasm);
+  const { Manifold } = wasm, across = hexSize - 2 * FOOT_GAP, reach = 20 * across, top = FOOT_T + CLEAR, room = ledRoom(wasm, FOOT_T);
+  const solids = {
+    key,
+    // Deep inside the foot; level with the feet but outside this one, where shallow petals
+    // would hit the neighbours; and the room of the LED.
+    keepOut: Manifold.cube([reach, reach, reach + top], true).translate([0, 0, (top - reach) / 2])
+      .subtract(hexPrism(wasm, across, FOOT_T - BURY, top + 1)).add(room),
+    foot: hexPrism(wasm, across, 0, FOOT_T)
+      .subtract(Manifold.union([room, ...pinCutters(wasm, -1, PIN_IN_PETAL + SOCKET_END_GAP, clearance)])),
+  };
+  for (const solid of [solids.keepOut, solids.foot]) solid.numTri(); // work them out now, once
+  kept.set(wasm, solids);
+  return solids;
 }
 
 /** print: standing on its foot, ready for the bed. world: in place on its base. */
 export function buildPiece(wasm, params, plan) {
-  const across = params.hexSize - 2 * FOOT_GAP;
+  const { keepOut, foot } = shared(wasm, params);
   const petals = wasm.Manifold.union(plan.members.map(m => petalOnFoot(wasm, params, m)));
-  const print = petals.subtract(neighbourSpace(wasm, across)).add(hexPrism(wasm, across, 0, FOOT_T))
-    .subtract(wasm.Manifold.union([
-      ledRoom(wasm, FOOT_T), ...pinCutters(wasm, -1, PIN_IN_PETAL + SOCKET_END_GAP, params.clearance), ...plateMarks(wasm, 0, plan.n),
-    ]));
+  const [main] = plan.members; // only the main petal of a piece can stand behind the LED, and then it is alone there
+  const cut = main.front ? keepOut : keepOut.add(overhangBehind(wasm, params, main));
+  const print = petals.subtract(cut).add(foot.subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n))));
   return { print, world: print.translate([plan.x, plan.y, params.depth]) };
 }

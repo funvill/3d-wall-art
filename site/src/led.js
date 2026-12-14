@@ -39,5 +39,5 @@ export function ledRoom(wasm, footT) {
   // The well closes in again above the foot, steeply enough to print without supports.
   return Manifold.cylinder(footT + 1, well, well, 96).translate([0, 0, -1])
     .add(Manifold.cylinder(1.2 * well, well, 0, 96).translate([0, 0, footT]))
-    .add(Manifold.cylinder(dome, r, r, 64)).add(Manifold.sphere(r, 64).translate([0, 0, dome]));
+    .add(Manifold.cylinder(dome, r, r, 64)).add(Manifold.sphere(r, 32).translate([0, 0, dome]));
 }

@@ -2,23 +2,20 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
-import { createKernel, toTriangles } from './kernel.js';
+import { createPool } from './pool.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
 import { draftPetals } from './petal.js';
-import { buildLed, LED_Z } from './led.js';
-import { pinsInPlace } from './pin.js';
+import { LED_Z } from './led.js';
+import { thinWallReport } from './checks.js';
 import { printingLines } from './printcheck.js';
 import { EFFECTS } from './glow.js';
 import { createLightView, LAMP_Z } from './lightView.js';
-import { generate, buildFiles, zipFiles, problemLines } from './exporters.js';
-import { buildTestPack } from './testpack.js';
+import { problemLines } from './exporters.js';
 
-const WASM_URL = new URL('../vendor/manifold.wasm', import.meta.url).href;
 const $ = id => document.getElementById(id);
-const pause = ms => new Promise(done => setTimeout(done, ms));
 
 const FOLDERS = {
   Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)' },
@@ -39,13 +36,25 @@ const STEPS = {
 };
 
 const params = decodeHash(location.hash);
-let model = null, kernel = null, files = null;
+const pool = createPool();
+let model = null, files = null;
 let revision = 0, built = -1; // settings changes made, and the one last built in full
 
 // ---------- 3D view ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+/** True when the browser draws without the graphics card, which is many times slower. */
+const noGraphicsCard = (() => {
+  const gl = document.createElement('canvas').getContext('webgl2'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|basic render|llvmpipe|software/i.test(name);
+})();
+$('slow').hidden = !noGraphicsCard;
+const SHADE_STEP = noGraphicsCard ? 12 : 5; // mm between the points where LED shadows are worked out
+const renderer = new THREE.WebGLRenderer({ antialias: !noGraphicsCard });
+const SHARP = Math.min(devicePixelRatio, 2);
+renderer.setPixelRatio(SHARP);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false; // only when something has moved: see redraw
 $('view').append(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#d9dbde');
@@ -55,7 +64,7 @@ const sky = new THREE.HemisphereLight('#ffffff', '#8d939c', 1.3);
 scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffffff', 1.7);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.setScalar(noGraphicsCard ? 1024 : 2048);
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.3;
 sun.shadow.radius = 4;
@@ -69,7 +78,6 @@ wall.receiveShadow = true;
 scene.add(wall);
 
 const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 });
-const SHADE_STEP = 5; // mm between the points where LED shadows are worked out
 const red = new THREE.MeshStandardMaterial({ color: '#d8392b', roughness: 0.75 });
 const sketch = new THREE.MeshStandardMaterial({ color: '#dfe8f2', roughness: 0.9 }); // drafts look bluish
 const resin = new THREE.MeshStandardMaterial({ color: '#8fb8a0', roughness: 0.3 });
@@ -80,6 +88,37 @@ steep.visible = false;
 scene.add(parts);
 
 const draw = () => renderer.render(scene, camera);
+/** Draws after a part has moved, come or gone, so the shadows in the room must follow. */
+function redraw() {
+  renderer.shadowMap.needsUpdate = true;
+  draw();
+}
+
+// Where drawing is slow, the picture gets coarser while it moves, and sharp again when it stops.
+const MOVING_MS = 40, COARSEST = 0.35;
+let coarse = SHARP, sharpening = 0;
+function setSharpness(ratio) {
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+}
+function drawMoving() {
+  if (coarse < SHARP) {
+    setSharpness(coarse);
+    clearTimeout(sharpening);
+    sharpening = setTimeout(() => { setSharpness(SHARP); draw(); }, 300);
+  }
+  draw();
+}
+/** Times one sharp picture, to see whether moving ones must be coarser. */
+function checkSpeed() {
+  const gl = renderer.getContext(), pixel = new Uint8Array(4);
+  const finish = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); // waits for the drawing to end
+  finish();
+  const began = performance.now();
+  draw();
+  finish();
+  const share = MOVING_MS / (performance.now() - began);
+  coarse = share < 1 ? Math.max(COARSEST, SHARP * Math.sqrt(share)) : SHARP;
+}
 
 /** Dims everything except the LEDs: 1 is a bright room, 0 is dark. */
 const ROOM = { sky: sky.intensity, sun: sun.intensity, lamp: lamp.intensity, backdrop: scene.background.clone() };
@@ -89,9 +128,9 @@ function setRoom(level) {
   lamp.intensity = ROOM.lamp * level;
   scene.background.copy(ROOM.backdrop).multiplyScalar(level);
 }
-const lightView = createLightView({ draw, room: setRoom });
-const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1 };
-orbit.addEventListener('change', draw);
+const lightView = createLightView({ draw: drawMoving, room: setRoom, pool });
+const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: true };
+orbit.addEventListener('change', drawMoving);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $('view');
   if (!w || !h) return;
@@ -101,13 +140,12 @@ new ResizeObserver(() => {
   draw();
 }).observe($('view'));
 
-function toGeometry(solid) {
-  const { numProp, vertProperties: v, triVerts } = solid.calculateNormals(40).getMesh();
-  const buffer = new THREE.InterleavedBuffer(new Float32Array(v), numProp);
+function toGeometry({ vertices, indices }) {
+  const buffer = new THREE.InterleavedBuffer(vertices, 6);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.InterleavedBufferAttribute(buffer, 3, 0));
   geometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(buffer, 3, 3));
-  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(triVerts), 1));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   return geometry;
 }
 
@@ -151,8 +189,14 @@ let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
 const LIFT = { petal: 1.6, pin: 0.8, base: 0, led: -0.8, panel: -1.5, wall: -2.1 };
 const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
 
+/** Pins are buried while the panel is together, so there is no need to draw them. */
+function showPins() {
+  for (const part of parts.children) if (part.userData.pin) part.visible = amount > 0 || !petals.visible;
+}
+
 function setAmount(value) {
   amount = value;
+  showPins();
   lightView.setApart(amount);
   for (const group of [parts, petals, steep])
     for (const { position, userData: { home, away } } of group.children)
@@ -190,7 +234,8 @@ function setExploded(on) {
     camera.position.lerpVectors(start.position, end.position, ease);
     orbit.target.lerpVectors(start.target, end.target, ease);
     orbit.update();
-    draw();
+    renderer.shadowMap.needsUpdate = true;
+    drawMoving();
     if (t < 1) requestAnimationFrame(step);
   };
   step();
@@ -229,28 +274,25 @@ function placeLed(x, y, depth, index) {
 function showModel() {
   clearParts(model.lay);
   if (!model.error) {
-    const { lay, plans, pieces, checks, base, cleat, params: { hexSize: A, depth } } = model;
+    const { lay, plans, pieces, checks, frame: built, params: { hexSize: A, depth } } = model;
     const flagged = new Set([
       ...checks.clashes.pairs.flatMap(p => [p.a, p.b]),
       ...checks.clashes.baseHits.map(h => h.petal),
       ...checks.insertion.stuck,
     ]);
-    const baseShape = toGeometry(base), pinShape = toGeometry(pinsInPlace(kernel));
-    if (!ledShape) {
-      const { body, lens } = buildLed(kernel);
-      ledShape = { body: toGeometry(body), lens: toGeometry(lens) };
-    }
+    const baseShape = toGeometry(built.base), pinShape = toGeometry(built.pins);
+    ledShape ??= { body: toGeometry(built.led.body), lens: toGeometry(built.led.lens) };
     const shaded = []; // petal pieces, for working out the LED shadows
     const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
     plans.forEach(({ n, x, y }, i) => {
       const home = [x, y, depth];
       place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
-      place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
+      place(parts, pinShape, white, home, awayFrom('pin', x, y, A)).userData.pin = true;
       placeLed(x, y, depth, i);
-      const geometry = toGeometry(pieces[i].print.refineToLength(SHADE_STEP));
+      const geometry = toGeometry(pieces[i].view);
       const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
       place(petals, geometry, material, home, awayFrom('petal', x, y, A));
-      shaded.push({ geometry, material, mesh: toTriangles(pieces[i].print), x, y });
+      shaded.push({ geometry, material, mesh: pieces[i].mesh, x, y });
       if (steepFaces.get(n).length) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
@@ -258,15 +300,13 @@ function showModel() {
       }
     });
     for (const kind of ['panel', 'wall'])
-      for (const strip of cleat[kind]) {
-        const { min, max } = strip.boundingBox();
-        place(parts, toGeometry(strip), white, [0, 0, -CLEAT_T], awayFrom(kind, (min[0] + max[0]) / 2, 0, A));
-      }
+      for (const { view, middle } of built[kind])
+        place(parts, toGeometry(view), white, [0, 0, -CLEAT_T], awayFrom(kind, middle, 0, A));
     frame(outlineRadius(lay, A));
     setAmount(amount);
-    lightView.castShadows(shaded);
+    lightView.setPieces(shaded);
   }
-  draw();
+  redraw();
 }
 
 /** A quick sketch of the current settings: petal shapes and plain blocks, nothing cut or checked. */
@@ -282,7 +322,7 @@ function showDraft() {
       const { x, y } = plan, home = [x, y, depth];
       place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
       for (const [px, py] of PIN_SPOTS)
-        place(parts, pinShape, sketch, [x + px, y + py, depth], awayFrom('pin', x, y, A));
+        place(parts, pinShape, sketch, [x + px, y + py, depth], awayFrom('pin', x, y, A)).userData.pin = true;
       placeLed(x, y, depth, i);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
         place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', x, y, A));
@@ -290,7 +330,7 @@ function showDraft() {
     frame(outlineRadius(lay, A));
     setAmount(amount);
   }
-  draw();
+  redraw();
   $('status').replaceChildren(lay.error ? note('bad', lay.error) : note('info', 'Draft, not checked',
     [`${lay.bases.length} bases. Press Apply to build the real parts, check them and download.`]));
 }
@@ -331,44 +371,78 @@ function updateButtons() {
   $('parts').hidden = !ready();
 }
 
+const say = text => { $('busy').textContent = text; $('busy').hidden = !text; };
 async function busy(text, work) {
-  $('busy').textContent = text;
-  $('busy').hidden = false;
-  await pause(30); // let the message paint before the page blocks
+  say(text);
   try {
     await work();
+  } catch (error) {
+    console.error(error);
+    $('status').prepend(note('bad', `That did not work: ${error.message}`));
   } finally {
-    $('busy').hidden = true;
+    say('');
   }
+}
+
+/** Builds and checks a whole design, petals side by side. Same steps as `generate` in exporters.js. */
+async function build(settings, round) {
+  const params = { ...settings }, lay = layout(params);
+  if (lay.error) return { error: lay.error, params, lay };
+  const plans = petalPlan(params, lay), run = (kind, more) => pool.run('build', kind, { round, params, ...more });
+  let done = 0;
+  const framed = run('frame'); // the checks below need only the petals
+  framed.catch(() => {}); // reported where it is awaited
+  const pieces = await Promise.all(plans.map(async (_, index) => {
+    const piece = await run('piece', { index, step: SHADE_STEP });
+    if (round === revision) say(`Building petal ${++done} of ${plans.length}…`);
+    return piece;
+  }));
+  if (round === revision) say('Checking that everything fits…');
+  const meshes = pieces.map(p => p.mesh);
+  const [frame, clashes, insertion] = await Promise.all([framed, run('clashes', { meshes }), run('insertion', { meshes })]);
+  return {
+    error: null, params, lay, plans, pieces, frame, meshes, round,
+    checks: { clashes, insertion, thin: thinWallReport(params), printing: [...pieces.map(p => p.report), ...frame.printing] },
+  };
 }
 
 async function regenerate() {
   if (running || built === revision) return;
   running = true;
   updateButtons();
-  const building = revision;
+  say('Building…');
+  const round = revision;
+  let next;
   try {
-    await busy('Building and checking…', async () => {
-      kernel = await createKernel(WASM_URL);
-      model = generate(kernel, params);
-      files = null;
-    });
+    next = await build(params, round);
   } catch (error) {
     console.error(error);
-    model = { error: `Could not build this design: ${error.message}` };
+    next = { error: `Could not build this design: ${error.message}`, params: { ...params }, lay: layout(params) };
   }
-  built = building;
+  if (round !== revision) return; // given up: the settings have changed since
+  model = next;
+  files = null;
+  built = round;
   running = false;
-  if (revision === built) { // otherwise a newer draft is already on screen
-    showModel();
-    showStatus();
-    $('parts').open = false;
-  }
+  say('');
+  showModel();
+  showStatus();
+  setTimeout(checkSpeed, 100);
+  $('parts').open = false;
   updateButtons();
+}
+
+/** Settings have changed: whatever is being built is out of date. */
+function giveUp() {
+  if (!running) return;
+  pool.cancel('build');
+  running = false;
+  say('');
 }
 
 let timer = 0, drafting = false;
 function changed() {
+  giveUp();
   revision++;
   updateButtons();
   if (!drafting) { // at most one draft per frame while a slider moves
@@ -385,13 +459,14 @@ const gui = new GUI({ container: $('controls'), title: 'Settings' });
 // The lights only change the picture, so they are not part of the design, its link or its files.
 const linear = colour => new THREE.Color(colour).toArray();
 function applyLights() {
-  const { on, effect, colour, second, brightness, room } = lights;
+  const { on, effect, colour, second, brightness, room, shadows } = lights;
   secondColour.show(['blend', 'ripple', 'twinkle'].includes(effect));
   firstColour.show(effect !== 'rainbow');
-  lightView.set({ on, effect, brightness, room, a: linear(colour), b: linear(second) });
+  sun.castShadow = shadows;
+  lightView.set({ on, effect, brightness, room, shadows, a: linear(colour), b: linear(second) });
   $('lights').setAttribute('aria-pressed', String(on));
   $('lights').textContent = on ? 'Turn lights off' : 'Turn lights on';
-  draw();
+  redraw();
 }
 const lightFolder = gui.addFolder('Lights (preview only)').onChange(applyLights);
 lightFolder.add(lights, 'effect', EFFECTS).name('Effect');
@@ -399,6 +474,7 @@ const firstColour = lightFolder.addColor(lights, 'colour').name('Colour');
 const secondColour = lightFolder.addColor(lights, 'second').name('Second colour');
 lightFolder.add(lights, 'brightness', 0.1, 3, 0.1).name('LED brightness');
 lightFolder.add(lights, 'room', 0, 1, 0.05).name('Room light');
+lightFolder.add(lights, 'shadows').name('Shadows');
 applyLights();
 
 const controls = new Map();
@@ -430,7 +506,7 @@ function save(name, data, type = 'application/octet-stream') {
   el('a', { href: url, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
-const getFiles = () => (files ??= buildFiles(kernel, model));
+const getFiles = () => (files ??= pool.run('files', 'files', { round: model.round, params: model.params, meshes: model.meshes, checks: model.checks }));
 function okToDownload() {
   const n = problemLines(model.checks).length;
   return n === 0 || confirm(`This design has ${n} ${n === 1 ? 'problem' : 'problems'}. Download anyway?`);
@@ -448,18 +524,21 @@ $('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000
 $('hide').onclick = () => {
   petals.visible = !petals.visible;
   lightView.showPetals(petals.visible);
+  showPins();
   $('hide').setAttribute('aria-pressed', String(!petals.visible));
   $('hide').textContent = petals.visible ? 'Hide petals' : 'Show petals';
-  draw();
+  redraw();
 };
 $('zip').onclick = () => ready() && okToDownload()
-  && busy('Building files…', () => save('all_parts.zip', zipFiles(getFiles()), 'application/zip'));
+  && busy('Building files…', async () => save('all_parts.zip', await pool.run('files', 'zip', { files: await getFiles() }), 'application/zip'));
 $('testpack').onclick = () => ready()
-  && busy('Building the test pack…', () => save('test_pack.zip', zipFiles(buildTestPack(kernel, model.params)), 'application/zip'));
+  && busy('Building the test pack…', async () =>
+    save('test_pack.zip', await pool.run('files', 'testpack', { round: model.round, params: model.params }), 'application/zip'));
 $('parts').ontoggle = () => {
   if (!$('parts').open || !ready()) return;
-  busy('Building files…', () => {
-    $('parts').querySelector('ul').replaceChildren(...[...getFiles()].map(([name, data]) => el('li', {},
+  busy('Building files…', async () => {
+    const list = await getFiles();
+    $('parts').querySelector('ul').replaceChildren(...list.map(([name, data]) => el('li', {},
       el('button', { textContent: name, onclick: () => okToDownload() && save(name, data) }))));
   });
 };
@@ -482,4 +561,5 @@ $('link').onclick = async () => {
 };
 addEventListener('hashchange', () => setParams(decodeHash(location.hash)));
 
+showDraft(); // something to look at while the first build runs
 regenerate();

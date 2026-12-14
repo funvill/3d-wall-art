@@ -4,6 +4,7 @@ import { baseEnvelope } from './base.js';
 import { rows } from './hexgrid.js';
 import { ledInPlace } from './led.js';
 import { toTriangles } from './kernel.js';
+import { boxTree, surfaceBelow } from './rays.js';
 
 const TOUCH_VOLUME = 0.01; // mm³, ignores numerical dust
 const NEAR_GAP = 0.4;      // mm
@@ -13,19 +14,19 @@ const MAX_SAMPLES = 300;
 const boxesWithin = (a, b, gap, axes = [0, 1, 2]) =>
   axes.every(i => a.min[i] - gap <= b.max[i] && b.min[i] - gap <= a.max[i]);
 
-const overlaps = (a, b) =>
-  boxesWithin(a.boundingBox(), b.boundingBox(), 0) && a.intersect(b).volume() > TOUCH_VOLUME;
+const overlaps = (a, b) => // boxes that only touch, like a foot on its base, cannot overlap
+  boxesWithin(a.boundingBox(), b.boundingBox(), -1e-4) && a.intersect(b).volume() > TOUCH_VOLUME;
 
 export function pairKind(a, b) {
   if (!boxesWithin(a.boundingBox(), b.boundingBox(), NEAR_GAP)) return null;
-  if (overlaps(a, b)) return 'clash';
-  return a.minGap(b, NEAR_GAP) < NEAR_GAP ? 'near' : null;
+  if (a.minGap(b, NEAR_GAP) >= NEAR_GAP) return null; // much the quickest answer, and the usual one
+  return overlaps(a, b) ? 'clash' : 'near';
 }
 
 export function findClashes(wasm, params, lay, plans, pieces) {
   const pairs = [], baseHits = [];
-  const envelope = baseEnvelope(wasm, params).add(ledInPlace(wasm).translate([0, 0, params.depth]));
-  const bases = lay.bases.map(b => envelope.translate([b.x, b.y, 0]));
+  const envelope = baseEnvelope(wasm, params), led = ledInPlace(wasm).translate([0, 0, params.depth]);
+  const bases = lay.bases.map(b => [envelope, led].map(s => s.translate([b.x, b.y, 0])));
   plans.forEach((p, i) => {
     const { world } = pieces[i];
     for (let j = i + 1; j < plans.length; j++) {
@@ -33,32 +34,28 @@ export function findClashes(wasm, params, lay, plans, pieces) {
       if (kind) pairs.push({ a: p.n, b: plans[j].n, kind });
     }
     lay.bases.forEach((b, j) => {
-      if (overlaps(world, bases[j])) baseHits.push({ petal: p.n, base: b.n });
+      if (bases[j].some(part => overlaps(world, part))) baseHits.push({ petal: p.n, base: b.n });
     });
   });
   return { pairs, baseHits };
 }
 
-function samplePoints(solid) {
-  const { positions: v } = toTriangles(solid.refineToLength(SAMPLE_SPACING));
-  const count = v.length / 3, stride = Math.max(1, count / MAX_SAMPLES);
-  const out = [];
-  for (let s = 0; s < count; s += stride) out.push(v.subarray(3 * Math.floor(s), 3 * Math.floor(s) + 3));
-  return out;
-}
-
-/** Is there surface of `tri` straight below this point? */
-function surfaceBelow([px, py, pz], { positions: v, indices: t }) {
-  for (let i = 0; i < t.length; i += 3) {
-    const a = 3 * t[i], b = 3 * t[i + 1], c = 3 * t[i + 2];
-    const ax = v[a] - px, ay = v[a + 1] - py, bx = v[b] - px, by = v[b + 1] - py, cx = v[c] - px, cy = v[c + 1] - py;
-    const wa = bx * cy - by * cx, wb = cx * ay - cy * ax, wc = ax * by - ay * bx;
-    if (!((wa >= 0 && wb >= 0 && wc >= 0) || (wa <= 0 && wb <= 0 && wc <= 0))) continue;
-    const sum = wa + wb + wc;
-    if (Math.abs(sum) < 1e-9) continue; // triangle seen edge-on
-    if ((wa * v[a + 2] + wb * v[b + 2] + wc * v[c + 2]) / sum < pz - 1e-4) return true;
+/** Points spread over a surface, closer than SAMPLE_SPACING, at most MAX_SAMPLES of them. */
+function samplePoints({ positions: v, indices }) {
+  const all = [], corner = (t, c) => 3 * indices[t + c];
+  for (let t = 0; t < indices.length; t += 3) {
+    const [a, b, c] = [corner(t, 0), corner(t, 1), corner(t, 2)];
+    const side = (p, q) => Math.hypot(v[p] - v[q], v[p + 1] - v[q + 1], v[p + 2] - v[q + 2]);
+    const n = Math.ceil(Math.max(side(a, b), side(b, c), side(c, a)) / SAMPLE_SPACING);
+    for (let i = 0; i < n; i++)
+      for (let j = 0; i + j < n; j++) {
+        const s = (i + 1 / 3) / n, r = (j + 1 / 3) / n, q = 1 - s - r;
+        all.push([0, 1, 2].map(k => q * v[a + k] + s * v[b + k] + r * v[c + k]));
+      }
   }
-  return false;
+  const stride = Math.max(1, all.length / MAX_SAMPLES), out = [];
+  for (let s = 0; s < all.length; s += stride) out.push(all[Math.floor(s)]);
+  return out;
 }
 
 /**
@@ -66,10 +63,11 @@ function surfaceBelow([px, py, pz], { positions: v, indices: t }) {
  * items: { n, ring, world }[]. Petals that block each other come back in `stuck`.
  */
 export function insertionOrder(items) {
-  const info = items.map(it => ({
-    ...it, box: it.world.boundingBox(), tri: toTriangles(it.world), points: samplePoints(it.world),
-  }));
-  const isOver = (x, y) => boxesWithin(x.box, y.box, 0, [0, 1]) && x.points.some(p => surfaceBelow(p, y.tri));
+  const info = items.map(it => {
+    const mesh = toTriangles(it.world);
+    return { ...it, box: it.world.boundingBox(), tree: boxTree(mesh), points: samplePoints(mesh) };
+  });
+  const isOver = (x, y) => boxesWithin(x.box, y.box, 0, [0, 1]) && x.points.some(p => surfaceBelow(y.tree, ...p));
 
   const stuck = new Set();
   const waitsFor = new Map(info.map(x => [x.n, new Set()]));

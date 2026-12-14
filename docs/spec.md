@@ -111,13 +111,15 @@ A static page (HTML + JavaScript files, no server) using a JavaScript 3D library
 
 ## Outputs
 
-The page exports STLs only, ready to slice; slicer settings, plate layout and bed size are left to the slicer.
+The page exports STLs only, ready to slice, both one by one and laid out on plates for the 250 x 210 mm bed; slicer settings are left to the slicer.
 
 | File | Count | Notes |
 | --- | --- | --- |
 | `base_##.stl` | one per base | same shape, each with its own number and face labels; one `base.stl` when numbers are off |
 | `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included |
 | `pin.stl` | 1 | print one per petal piece |
+| `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
+| `plates/bases_##.stl`, `plates/pins_##.stl` | as many as needed | every base, and two pins per petal |
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | print at 100% |
@@ -368,7 +370,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 
 **LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
 
-**LED light (preview only).** `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. Brightness is chosen to look right, not measured. Light settings are not part of the design.
+**LED light (preview only).** `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. The Shadows switch turns all shadows off. Brightness is chosen to look right, not measured. Light settings are not part of the design.
 
 **Checks.**
 
@@ -416,6 +418,9 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `site/src/checks.js` | clashes, insertion order, join order, thin walls |
 | `site/src/cleat.js` | cleat strips and DXF |
 | `site/src/exporters.js` | STL, SVG map, order sheet, file bundle, zip, test pack |
+| `site/src/plates.js` | laying parts out on the printer's bed |
+| `site/src/rays.js` | box tree over triangles, for quick line and "what is below" questions |
+| `site/src/tasks.js`, `worker.js`, `pool.js` | the slow work cut into jobs, the background worker that does them, and the queue that hands them out |
 | `site/src/app.js` | 3D view, controls, downloads |
 | `tests/*.test.js` | one test file per module |
 

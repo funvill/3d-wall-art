@@ -1,5 +1,6 @@
 // Turns a design into downloadable files.
-import { zipSync, strToU8 } from 'fflate';
+import { platesOf } from './plates.js';
+import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
 import { layout, rows } from './hexgrid.js';
 import { buildBase, baseToPrint, boltHeights } from './base.js';
@@ -17,38 +18,54 @@ export function stlBinary({ positions: v, indices: t }) {
   const count = t.length / 3;
   const bytes = new Uint8Array(84 + 50 * count), view = new DataView(bytes.buffer);
   view.setUint32(80, count, true);
-  for (let i = 0; i < count; i++) {
-    const [a, b, c] = [0, 1, 2].map(k => v.subarray(3 * t[3 * i + k], 3 * t[3 * i + k] + 3));
-    const p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-    const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-    const len = Math.hypot(...n) || 1;
-    [...n.map(x => x / len), ...a, ...b, ...c].forEach((x, k) => view.setFloat32(84 + 50 * i + 4 * k, x, true));
+  for (let i = 0, at = 84; i < count; i++, at += 50) {
+    const a = 3 * t[3 * i], b = 3 * t[3 * i + 1], c = 3 * t[3 * i + 2];
+    const px = v[b] - v[a], py = v[b + 1] - v[a + 1], pz = v[b + 2] - v[a + 2];
+    const qx = v[c] - v[a], qy = v[c + 1] - v[a + 1], qz = v[c + 2] - v[a + 2];
+    const nx = py * qz - pz * qy, ny = pz * qx - px * qz, nz = px * qy - py * qx, len = Math.hypot(nx, ny, nz) || 1;
+    view.setFloat32(at, nx / len, true);
+    view.setFloat32(at + 4, ny / len, true);
+    view.setFloat32(at + 8, nz / len, true);
+    for (let k = 0; k < 3; k++) {
+      view.setFloat32(at + 12 + 4 * k, v[a + k], true);
+      view.setFloat32(at + 24 + 4 * k, v[b + k], true);
+      view.setFloat32(at + 36 + 4 * k, v[c + k], true);
+    }
   }
   return bytes;
 }
 
 export const solidToStl = solid => stlBinary(toTriangles(solid));
 
-/** Everything the page shows. `base` is one plain base: numbers only change its recesses. */
+/** Everything that is printed besides the petals. `base` is one plain base: numbers only change its recesses. */
+export function buildFrame(wasm, params, lay) {
+  const base = buildBase(wasm, params, null), pin = buildPin(wasm), cleat = buildCleat(wasm, params, lay);
+  const printed = [
+    ['bases', baseToPrint(base, params.depth)], ['pins', pin],
+    ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
+  ];
+  return { base, pin, cleat, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
+}
+export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall) });
+
+export const orderOf = (plans, pieces) =>
+  insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: pieces[i].world })));
+
+/** A whole design in one go. The page does the same steps side by side: see tasks.js. */
 export function generate(wasm, settings) {
   const params = { ...settings }; // the model keeps the settings it was made with
   const lay = layout(params);
   if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
   const pieces = plans.map(p => buildPiece(wasm, params, p));
-  const base = buildBase(wasm, params, null), pin = buildPin(wasm), cleat = buildCleat(wasm, params, lay);
-  const printed = [
-    ...plans.map((p, i) => [p.n, pieces[i].print]),
-    ['bases', baseToPrint(base, params.depth)], ['pins', pin],
-    ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
-  ];
+  const { base, pin, cleat, printing } = buildFrame(wasm, params, lay);
   return {
     error: null, params, lay, plans, pieces, base, pin, cleat,
     checks: {
       clashes: findClashes(wasm, params, lay, plans, pieces),
-      insertion: insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: pieces[i].world }))),
+      insertion: orderOf(plans, pieces),
       thin: thinWallReport(params),
-      printing: printed.map(([name, solid]) => ({ name, ...checkPrint(solid, params.minWall) })),
+      printing: [...plans.map((p, i) => reportOn(params, p.n, pieces[i].print)), ...printing],
     },
   };
 }
@@ -99,6 +116,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     'ASSEMBLY ORDER', '',
     'PRINT',
     `   ${lay.bases.length} bases, ${plans.length} petal pieces, ${2 * plans.length} pins (pin.stl) and the cleat.`,
+    '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
+    '   one takes about twice as long, because each thin layer has to cool before the next.',
     '   Petals print standing on their hex foot, the way the files are turned.',
     ...(supports.length ? ['   Turn on supports for:', ...supports.map(l => `   ${l}`)] : ['   Nothing needs supports.']),
     '   Leave supports off for the bases and cleat, even if the slicer suggests them: their small holes',
@@ -130,6 +149,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   ].join('\n');
 }
 
+const PETALS_PER_PLATE = 6; // about; more saves no more time, and a failed print would cost more
+
 export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
@@ -137,11 +158,18 @@ export function buildFiles(wasm, model) {
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
-  plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, solidToStl(pieces[i].print)));
+  plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print))));
   files.set('pin.stl', solidToStl(pin));
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
+  const all = start => [...files].filter(([name]) => name.startsWith(start)).map(([, stl]) => stl);
+  const times = (n, stl) => Array(n).fill(stl);
+  const addPlates = (name, stls, about) =>
+    platesOf(stls, about).forEach((plate, i) => files.set(`plates/${name}_${two(i + 1)}.stl`, plate));
+  addPlates('petals', all('petal_'), PETALS_PER_PLATE);
+  addPlates('bases', params.numbers ? all('base_') : times(lay.bases.length, files.get('base.stl')));
+  addPlates('pins', times(2 * plans.length, files.get('pin.stl')));
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
   files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));
@@ -149,4 +177,4 @@ export function buildFiles(wasm, model) {
 }
 
 export const zipFiles = files => zipSync(Object.fromEntries(
-  [...files].map(([name, data]) => [name, typeof data === 'string' ? strToU8(data) : data])));
+  [...files].map(([name, data]) => [name, typeof data === 'string' ? strToU8(data) : data])), { level: 3 });

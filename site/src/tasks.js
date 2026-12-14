@@ -1,0 +1,89 @@
+// The slow work of the page, cut into jobs that workers do side by side. Everything
+// that goes in or comes out is plain data, so it can be sent between threads.
+import { toTriangles } from './kernel.js';
+import { layout } from './hexgrid.js';
+import { petalPlan } from './pose.js';
+import { buildPiece } from './petal.js';
+import { buildLed } from './led.js';
+import { buildPin, pinsInPlace } from './pin.js';
+import { buildCleat } from './cleat.js';
+import { findClashes } from './checks.js';
+import { buildFrame, buildFiles, orderOf, reportOn, zipFiles } from './exporters.js';
+import { buildTestPack } from './testpack.js';
+import { boxTree } from './rays.js';
+import { lightArriving } from './glow.js';
+
+/** A surface ready to draw: positions and normals side by side. */
+function toView(solid) {
+  const { vertProperties, triVerts } = solid.calculateNormals(40).getMesh();
+  return { vertices: new Float32Array(vertProperties), indices: new Uint32Array(triVerts) };
+}
+
+/** Solids again, from the meshes other workers made. */
+function piecesFrom(wasm, params, plans, meshes) {
+  return plans.map((plan, i) => {
+    const { positions, indices } = meshes[i];
+    const print = new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: positions, triVerts: indices }));
+    return { world: print.translate([plan.x, plan.y, params.depth]) };
+  });
+}
+
+let scene = null; // petals of the design on screen, for shadows: { pieces: { mesh, x, y, min, max }[], trees }
+
+export const TASKS = {
+  /** One petal piece: its mesh, the same ready to draw, and whether it will print. */
+  piece(wasm, { params, index, step }) { // `step`: mm between the points of the drawn surface
+    const plan = petalPlan(params, layout(params))[index], { print } = buildPiece(wasm, params, plan);
+    return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print) };
+  },
+  frame(wasm, { params }) {
+    const { base, cleat, printing } = buildFrame(wasm, params, layout(params)), { body, lens } = buildLed(wasm);
+    const strips = list => list.map(s => {
+      const { min, max } = s.boundingBox();
+      return { view: toView(s), middle: (min[0] + max[0]) / 2 };
+    });
+    return {
+      base: toView(base), pins: toView(pinsInPlace(wasm)), led: { body: toView(body), lens: toView(lens) },
+      panel: strips(cleat.panel), wall: strips(cleat.wall), printing,
+    };
+  },
+  clashes(wasm, { params, meshes }) {
+    const lay = layout(params), plans = petalPlan(params, lay);
+    return findClashes(wasm, params, lay, plans, piecesFrom(wasm, params, plans, meshes));
+  },
+  insertion(wasm, { params, meshes }) {
+    const plans = petalPlan(params, layout(params));
+    return orderOf(plans, piecesFrom(wasm, params, plans, meshes));
+  },
+  files(wasm, { params, meshes, checks }) {
+    const lay = layout(params);
+    return [...buildFiles(wasm, {
+      error: null, params, lay, plans: petalPlan(params, lay), pieces: meshes.map(mesh => ({ mesh })),
+      pin: buildPin(wasm), cleat: buildCleat(wasm, params, lay), checks,
+    })];
+  },
+  zip: (wasm, { files }) => zipFiles(new Map(files)),
+  testpack: (wasm, { params }) => zipFiles(buildTestPack(wasm, params)),
+
+  /** Every worker gets a copy of the petals before it is asked for shadows. */
+  scene(wasm, { pieces }) {
+    scene = { pieces, trees: [] };
+  },
+  /** Light of up to 8 LEDs on one piece, as two sets of four shares per corner, 0 to 255. */
+  shade(wasm, { index, vertices, leds, range, floor }) {
+    const me = scene.pieces[index], count = vertices.length / 6;
+    const lo = [...me.min], hi = [...me.max];
+    for (const led of leds) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], led[k]); hi[k] = Math.max(hi[k], led[k]); }
+    // Only petals that reach into the space between this one and its LEDs can be in the way.
+    const blockers = scene.pieces.flatMap((p, i) => {
+      const at = [p.x - me.x, p.y - me.y];
+      if (!at.every((d, k) => p.min[k] + d < hi[k] && p.max[k] + d > lo[k])) return [];
+      return [{ tree: scene.trees[i] ??= boxTree(p.mesh), x: at[0], y: at[1] }];
+    });
+    const found = lightArriving({ points: vertices, stride: 6, count, leds, range, floor, blockers });
+    const a = new Uint8Array(4 * count), b = new Uint8Array(4 * count), slots = leds.length;
+    for (let v = 0; v < count; v++)
+      for (let k = 0; k < slots; k++) (k < 4 ? a : b)[4 * v + k % 4] = Math.round(255 * found[slots * v + k]);
+    return { a, b };
+  },
+};

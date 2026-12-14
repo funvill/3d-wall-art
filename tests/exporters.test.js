@@ -12,7 +12,7 @@ const run = async over => {
 const numbered = (stem, n) => Array.from({ length: n }, (_, i) => `${stem}_${String(i + 1).padStart(2, '0')}.stl`);
 const expected = () => [
   ...numbered('petal', 7),
-  'pin.stl',
+  'pin.stl', 'plates/petals_01.stl', 'plates/bases_01.stl', 'plates/pins_01.stl',
   'cleat_panel.stl', 'cleat_wall.stl', 'cleat_wall.dxf', 'assembly_map.svg', 'assembly_order.txt', 'preset.json',
 ];
 

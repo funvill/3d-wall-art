@@ -1,5 +1,6 @@
 // Can each part be printed? Looks at the finished solid, standing on the bed as exported (z = 0).
 import { toTriangles } from './kernel.js';
+import { boxTree, eachHit } from './rays.js';
 import { BED, MAX_OVERHANG } from './constants.js';
 
 const ANGLE_TOLERANCE = 1;  // degrees, so cones drawn at exactly 45 pass
@@ -97,25 +98,14 @@ function midAirStarts(m) {
 
 /** Distance from a face straight through to the other side, ignoring the sharpest edges. */
 function thinnestWall(m) {
-  const tri = new Float64Array(9 * m.count);
-  for (let t = 0; t < m.count; t++) tri.set(cornersOf(m, t).flat(), 9 * t);
+  const tree = boxTree({ positions: m.at.flat(), indices: m.corner });
   const through = (o, d, from) => {
     let best = Infinity;
-    for (let t = 0, i = 0; t < m.count; t++, i += 9) {
-      const n = m.normal[t], facing = n[0] * d[0] + n[1] * d[1] + n[2] * d[2];
-      if (t === from || facing < 0.7) continue; // only a roughly parallel far side makes a wall
-      const s = ((tri[i] - o[0]) * n[0] + (tri[i + 1] - o[1]) * n[1] + (tri[i + 2] - o[2]) * n[2]) / facing;
-      if (s <= 1e-4 || s >= best) continue;
-      const x = o[0] + s * d[0], y = o[1] + s * d[1], z = o[2] + s * d[2];
-      let inside = true;
-      for (let k = 0; k < 9 && inside; k += 3) {
-        const a = i + k, b = i + (k + 3) % 9;
-        const ex = tri[b] - tri[a], ey = tri[b + 1] - tri[a + 1], ez = tri[b + 2] - tri[a + 2];
-        const px = x - tri[a], py = y - tri[a + 1], pz = z - tri[a + 2];
-        inside = n[0] * (ey * pz - ez * py) + n[1] * (ez * px - ex * pz) + n[2] * (ex * py - ey * px) >= -1e-9;
-      }
-      if (inside) best = s;
-    }
+    eachHit(tree, ...o, ...d, 1e4, (t, s) => {
+      const n = m.normal[t];
+      if (t === from || s <= 1e-4 || s >= best) return;
+      if (n[0] * d[0] + n[1] * d[1] + n[2] * d[2] >= 0.7) best = s; // only a roughly parallel far side makes a wall
+    });
     return best;
   };
   // Evenly spread by area, so big faces count more than slivers.

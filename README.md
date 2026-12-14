@@ -22,10 +22,31 @@ picture: the link, presets and files do not include them. Shadows fill in a few 
 
 The address bar always holds the full design, so copying it shares the design.
 
+## Print it faster
+
+Use the files in `plates/`: petals, bases and pins laid out for a 250 x 210 mm bed. A petal printed alone spends up to
+half its time waiting for thin layers to cool. Estimates from PrusaSlicer for an MK3.5 with generic PLA and the 0.20 mm SPEED
+profile, for the default design:
+
+| Print | Time |
+| --- | --- |
+| 7 petals, one at a time | 9 h 7 min |
+| 7 petals on a plate | 5 h 15 min |
+| the same, 0.25 mm layers | 4 h 40 min |
+| 7 bases on a plate | 3 h 53 min |
+| the same, 0.28 mm layers and lightning infill | 2 h 41 min |
+
+Lightning infill makes bases lighter but weaker inside; try one before printing them all.
+
+## If the page is slow
+
+A panel of 91 bases takes a few seconds to build. If the page says that the browser is not using the graphics card, turn
+on graphics (or hardware) acceleration in the browser settings. Turning off **Shadows** under **Lights** also helps.
+
 ## Publish it
 
 Upload the contents of `site/` to any static host. Nothing needs building. The page does not work when opened
-straight from disk (`file://`), because browsers block modules and WebAssembly there.
+straight from disk (`file://`), because browsers block modules, workers and WebAssembly there.
 
 ## Work on it
 

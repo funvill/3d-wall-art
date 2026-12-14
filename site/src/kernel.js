@@ -7,7 +7,8 @@ const compiled = new Map(); // wasm URL -> Promise<WebAssembly.Module>
  * page drops a whole kernel, and everything built with it, per redesign.
  */
 export async function createKernel(wasmUrl) {
-  const { default: Module } = await import('manifold-3d');
+  // By address in the browser: workers have no import map.
+  const { default: Module } = await import(wasmUrl ? new URL('../vendor/manifold.js', import.meta.url).href : 'manifold-3d');
   const options = {};
   if (wasmUrl) {
     // Compile once, from bytes, so any static host works whatever type it sends.

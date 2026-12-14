@@ -1,0 +1,32 @@
+# Petal wall generator
+
+A web page that designs a 3D-printed petal wall sculpture and exports every part as an STL. Unique petals sit on
+identical hex bases that bolt together and hang on a French cleat. Everything runs in the browser; there is no server.
+
+## Use it
+
+```
+npm install
+npm run serve
+```
+
+Open http://localhost:8080. Pick an outline and a petal shape, press **New variation** until you like it, then
+**Download all (zip)**. Print the **test pack** first: it checks the pin fit, the joints and the face labels on your
+printer. `assembly_order.txt` in the zip lists how many pins to print and the order to bolt and insert everything.
+
+The address bar always holds the full design, so copying it shares the design.
+
+## Publish it
+
+Upload the contents of `site/` to any static host. Nothing needs building. The page does not work when opened
+straight from disk (`file://`), because browsers block modules and WebAssembly there.
+
+## Work on it
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | runs all tests; takes about a minute, as it builds whole designs and checks that every STL is watertight |
+| `npm run vendor` | copies the pinned libraries into `site/vendor/` after a version change |
+
+`site/src/` holds the code. Everything except `app.js` is plain geometry with no browser dependencies, so the tests
+run it under Node. `docs/spec.md` describes the design and every dimension.

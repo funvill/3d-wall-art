@@ -17,6 +17,9 @@ quick draft; **Apply** builds the real parts and checks for clashes and anything
 fit, the LED hole, the joints and the face labels on your
 printer. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
 
+The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the
+picture: the link, presets and files do not include them. Shadows fill in a few seconds after **Apply**.
+
 The address bar always holds the full design, so copying it shares the design.
 
 ## Publish it

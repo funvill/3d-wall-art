@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
-import { createKernel } from './kernel.js';
+import { createKernel, toTriangles } from './kernel.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
@@ -11,6 +11,8 @@ import { draftPetals } from './petal.js';
 import { buildLed, LED_Z } from './led.js';
 import { pinsInPlace } from './pin.js';
 import { printingLines } from './printcheck.js';
+import { EFFECTS } from './glow.js';
+import { createLightView, LAMP_Z } from './lightView.js';
 import { generate, buildFiles, zipFiles, problemLines } from './exporters.js';
 import { buildTestPack } from './testpack.js';
 
@@ -49,7 +51,8 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color('#d9dbde');
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 10000);
 const orbit = new OrbitControls(camera, renderer.domElement);
-scene.add(new THREE.HemisphereLight('#ffffff', '#8d939c', 1.3));
+const sky = new THREE.HemisphereLight('#ffffff', '#8d939c', 1.3);
+scene.add(sky);
 const sun = new THREE.DirectionalLight('#ffffff', 1.7);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -66,16 +69,28 @@ wall.receiveShadow = true;
 scene.add(wall);
 
 const white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75 });
+const SHADE_STEP = 5; // mm between the points where LED shadows are worked out
 const red = new THREE.MeshStandardMaterial({ color: '#d8392b', roughness: 0.75 });
 const sketch = new THREE.MeshStandardMaterial({ color: '#dfe8f2', roughness: 0.9 }); // drafts look bluish
 const resin = new THREE.MeshStandardMaterial({ color: '#8fb8a0', roughness: 0.3 });
-const glow = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#ffc766', emissiveIntensity: 0.9 });
+const glow = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#000000' });
 const orange = new THREE.MeshBasicMaterial({ color: '#e8730c', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
 const parts = new THREE.Group(), petals = new THREE.Group(), steep = new THREE.Group();
 steep.visible = false;
 scene.add(parts);
 
 const draw = () => renderer.render(scene, camera);
+
+/** Dims everything except the LEDs: 1 is a bright room, 0 is dark. */
+const ROOM = { sky: sky.intensity, sun: sun.intensity, lamp: lamp.intensity, backdrop: scene.background.clone() };
+function setRoom(level) {
+  sky.intensity = ROOM.sky * level;
+  sun.intensity = ROOM.sun * level;
+  lamp.intensity = ROOM.lamp * level;
+  scene.background.copy(ROOM.backdrop).multiplyScalar(level);
+}
+const lightView = createLightView({ draw, room: setRoom });
+const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1 };
 orbit.addEventListener('change', draw);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $('view');
@@ -110,12 +125,13 @@ function hexGeometry(across, height) { // standing on z = 0, corners pointing up
   return geometry;
 }
 
-function clearParts() {
+function clearParts(lay) {
   for (const group of [parts, petals, steep]) {
-    group.traverse(o => o.geometry?.dispose());
+    group.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
     group.clear();
   }
   parts.add(petals, steep);
+  lightView.reset(lay.bases.map(({ x, y }) => ({ x, y })), params.hexSize);
 }
 
 /** Adds a part at its place in the panel; `away` is how far it moves when exploded. */
@@ -137,6 +153,7 @@ const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
 
 function setAmount(value) {
   amount = value;
+  lightView.setApart(amount);
   for (const group of [parts, petals, steep])
     for (const { position, userData: { home, away } } of group.children)
       if (home) position.copy(home).addScaledVector(away, amount);
@@ -199,15 +216,18 @@ const outlineRadius = (lay, A) => Math.max(...lay.bases.map(b => Math.hypot(b.x,
 
 /** One LED per base. Its shape never changes, so it is made once; drafts before that leave it out. */
 let ledShape = null;
-function placeLed(x, y, depth) {
+function placeLed(x, y, depth, index) {
   if (!ledShape) return;
-  for (const [geometry, material] of [[ledShape.body, resin], [ledShape.lens, glow]])
-    place(parts, geometry.clone(), material, [x, y, depth + LED_Z], awayFrom('led', x, y, params.hexSize));
+  const away = awayFrom('led', x, y, params.hexSize), { material, sprite } = lightView.lens(glow, index);
+  for (const [geometry, look] of [[ledShape.body, resin], [ledShape.lens, material]])
+    place(parts, geometry.clone(), look, [x, y, depth + LED_Z], away);
+  sprite.userData = { home: new THREE.Vector3(x, y, depth + LAMP_Z), away: new THREE.Vector3(...away) };
+  parts.add(sprite);
 }
 
 /** The finished solids, exactly as they will print. */
 function showModel() {
-  clearParts();
+  clearParts(model.lay);
   if (!model.error) {
     const { lay, plans, pieces, checks, base, cleat, params: { hexSize: A, depth } } = model;
     const flagged = new Set([
@@ -220,13 +240,17 @@ function showModel() {
       const { body, lens } = buildLed(kernel);
       ledShape = { body: toGeometry(body), lens: toGeometry(lens) };
     }
+    const shaded = []; // petal pieces, for working out the LED shadows
     const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
     plans.forEach(({ n, x, y }, i) => {
       const home = [x, y, depth];
-      place(parts, baseShape, white, [x, y, 0], awayFrom('base', x, y, A));
+      place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
       place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
-      placeLed(x, y, depth);
-      place(petals, toGeometry(pieces[i].print), flagged.has(n) ? red : white, home, awayFrom('petal', x, y, A));
+      placeLed(x, y, depth, i);
+      const geometry = toGeometry(pieces[i].print.refineToLength(SHADE_STEP));
+      const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
+      place(petals, geometry, material, home, awayFrom('petal', x, y, A));
+      shaded.push({ geometry, material, mesh: toTriangles(pieces[i].print), x, y });
       if (steepFaces.get(n).length) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
@@ -240,6 +264,7 @@ function showModel() {
       }
     frame(outlineRadius(lay, A));
     setAmount(amount);
+    lightView.castShadows(shaded);
   }
   draw();
 }
@@ -247,21 +272,21 @@ function showModel() {
 /** A quick sketch of the current settings: petal shapes and plain blocks, nothing cut or checked. */
 function showDraft() {
   const lay = layout(params);
-  clearParts();
+  clearParts(lay);
   if (!lay.error) {
     const { hexSize: A, depth } = params;
     const baseShape = hexGeometry(A - 0.2, depth), footShape = hexGeometry(A - 2 * FOOT_GAP, FOOT_T);
     const pinShape = new THREE.CylinderGeometry(PIN_D / 2, PIN_D / 2, PIN_IN_BASE + PIN_IN_PETAL, 24)
       .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
-    for (const plan of petalPlan(params, lay)) {
+    petalPlan(params, lay).forEach((plan, i) => {
       const { x, y } = plan, home = [x, y, depth];
-      place(parts, baseShape, sketch, [x, y, 0], awayFrom('base', x, y, A));
+      place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
       for (const [px, py] of PIN_SPOTS)
         place(parts, pinShape, sketch, [x + px, y + py, depth], awayFrom('pin', x, y, A));
-      placeLed(x, y, depth);
+      placeLed(x, y, depth, i);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
-        place(petals, geometry, sketch, home, awayFrom('petal', x, y, A));
-    }
+        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', x, y, A));
+    });
     frame(outlineRadius(lay, A));
     setAmount(amount);
   }
@@ -356,6 +381,26 @@ function changed() {
 
 // ---------- controls ----------
 const gui = new GUI({ container: $('controls'), title: 'Settings' });
+
+// The lights only change the picture, so they are not part of the design, its link or its files.
+const linear = colour => new THREE.Color(colour).toArray();
+function applyLights() {
+  const { on, effect, colour, second, brightness, room } = lights;
+  secondColour.show(['blend', 'ripple', 'twinkle'].includes(effect));
+  firstColour.show(effect !== 'rainbow');
+  lightView.set({ on, effect, brightness, room, a: linear(colour), b: linear(second) });
+  $('lights').setAttribute('aria-pressed', String(on));
+  $('lights').textContent = on ? 'Turn lights off' : 'Turn lights on';
+  draw();
+}
+const lightFolder = gui.addFolder('Lights (preview only)').onChange(applyLights);
+lightFolder.add(lights, 'effect', EFFECTS).name('Effect');
+const firstColour = lightFolder.addColor(lights, 'colour').name('Colour');
+const secondColour = lightFolder.addColor(lights, 'second').name('Second colour');
+lightFolder.add(lights, 'brightness', 0.1, 3, 0.1).name('LED brightness');
+lightFolder.add(lights, 'room', 0, 1, 0.05).name('Room light');
+applyLights();
+
 const controls = new Map();
 for (const [folderName, labels] of Object.entries(FOLDERS)) {
   const folder = gui.addFolder(folderName);
@@ -398,9 +443,11 @@ $('overhangs').onclick = () => {
   $('overhangs').textContent = steep.visible ? 'Hide overhangs' : 'Show overhangs';
   draw();
 };
+$('lights').onclick = () => { lights.on = !lights.on; applyLights(); };
 $('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000000) });
 $('hide').onclick = () => {
   petals.visible = !petals.visible;
+  lightView.showPetals(petals.visible);
   $('hide').setAttribute('aria-pressed', String(!petals.visible));
   $('hide').textContent = petals.visible ? 'Hide petals' : 'Show petals';
   draw();

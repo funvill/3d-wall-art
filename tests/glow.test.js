@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { loadKernel, toTriangles } from '../site/src/kernel.js';
+import { defaults } from '../site/src/params.js';
+import { layout } from '../site/src/hexgrid.js';
+import { petalPlan } from '../site/src/pose.js';
+import { buildPiece } from '../site/src/petal.js';
+import { boxTree, thicknessBetween, lightArriving, ledColours, EFFECTS } from '../site/src/glow.js';
+const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} vs ${b}`);
+const finish = work => { for (;;) { const { done, value } = work.next(); if (done) return value; } };
+
+test('thickness along a line', async () => {
+  const { Manifold } = await loadKernel();
+  const ring = Manifold.sphere(20, 64).subtract(Manifold.sphere(15, 64)), tree = boxTree(toTriangles(ring));
+  near(thicknessBetween(tree, -40, 0.3, 0.2, 40, 0.3, 0.2), 10, 0.2, 'right through');
+  near(thicknessBetween(tree, 0.1, 0.3, 0.2, 40, 0.3, 0.2), 5, 0.1, 'from the hollow out');
+  near(thicknessBetween(tree, 17, 0.3, 0.2, 40, 0.3, 0.2), 3, 0.1, 'from inside the wall');
+  near(thicknessBetween(tree, -40, 25, 0, 40, 25, 0), 0, 1e-9, 'past it');
+  near(thicknessBetween(tree, 25, 0, 0, 40, 0, 0), 0, 1e-9, 'behind the start');
+});
+test('a wall blocks light, and thin plastic lets some through', async () => {
+  const { Manifold } = await loadKernel();
+  const arriving = thick => {
+    const wall = boxTree(toTriangles(Manifold.cube([thick, 40, 40], true)));
+    return finish(lightArriving({ points: [-10, 0, 1, -10, 0, 1, -10, 0, -1], stride: 3, count: 3, leds: [[10, 0, 1], [-20, 0, 1]],
+      range: 100, floor: 0, blockers: [{ tree: wall, x: 0, y: 0 }] }));
+  };
+  const thin = arriving(1), solid = arriving(8);
+  assert.ok(thin[0] > 0.2 && thin[0] < 0.6); assert.ok(solid[0] < 0.01);
+  assert.equal(solid[1], 1); // nothing between
+  assert.equal(solid[4], 0); // below the floor
+});
+test('a petal is lit on the side of its own LED and shades the other side', async () => {
+  const wasm = await loadKernel(), p = defaults(), plan = petalPlan(p, layout(p))[2];
+  const mesh = toTriangles(buildPiece(wasm, p, plan).print), yaw = plan.members[0].yaw * Math.PI / 180;
+  // Half way up the petal, just outside it on the side it leans to, and behind it.
+  const at = out => [out * Math.cos(yaw), out * Math.sin(yaw), 30];
+  const found = finish(lightArriving({ points: [...at(16), ...at(-15)], stride: 3, count: 2, leds: [[0, 0, 7]], range: 100, floor: 6,
+    blockers: [{ tree: boxTree(mesh), x: 0, y: 0 }] }));
+  near(found[0], 1, 1e-6); assert.ok(found[1] < 0.3, `${found[1]}`);
+});
+test('every effect gives each LED a colour between 0 and 1', () => {
+  const leds = layout({ ...defaults(), rings: 3 }).bases, a = [1, 0.3, 0], b = [0, 0.2, 1];
+  for (const effect of Object.values(EFFECTS)) for (const time of [0, 1.7, 5000]) {
+    const colours = ledColours(effect, leds, time, a, b);
+    assert.equal(colours.length, leds.length);
+    assert.ok(colours.flat().every(c => c >= 0 && c <= 1), effect);
+  }
+  assert.deepEqual(ledColours('blend', leds, 0, a, b)[0], a);
+  assert.deepEqual(ledColours('solid', [{ x: 0, y: 0 }], 0, a, b), [a]);
+  assert.deepEqual(ledColours('solid', [], 0, a, b), []);
+});

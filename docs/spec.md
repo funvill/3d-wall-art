@@ -189,7 +189,7 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 - [ ] The hex foot sitting flush on its base, and the centre cluster looking acceptable.
 - [ ] Self-tapping M3 screws holding in the cleat post.
 
-**Future (after v1):** an LED map and cable route export for WLED or the Lotus firmware; a preview of the light on the petals; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
+**Future (after v1):** an LED map and cable route export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
 
 ## Implementation plan
 
@@ -367,6 +367,8 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 **Pins.** The pin section at each of PIN_SPOTS, extruded over z = D − PIN_IN_BASE to D + PIN_IN_PETAL. In a base the flat faces +Y. Print version: one pin lying on its flat. File name `pin.stl`; print two per petal.
 
 **LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
+
+**LED light (preview only).** `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. Brightness is chosen to look right, not measured. Light settings are not part of the design.
 
 **Checks.**
 

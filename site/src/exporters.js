@@ -1,0 +1,124 @@
+// Turns a design into downloadable files.
+import { zipSync, strToU8 } from 'fflate';
+import { toTriangles } from './kernel.js';
+import { layout } from './hexgrid.js';
+import { buildBase, baseToPrint } from './base.js';
+import { petalPlan } from './pose.js';
+import { buildPiece } from './petal.js';
+import { buildPin } from './pin.js';
+import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
+import { buildCleat } from './cleat.js';
+import { toPreset } from './params.js';
+
+export const two = n => String(n).padStart(2, '0');
+
+export function stlBinary({ positions: v, indices: t }) {
+  const count = t.length / 3;
+  const bytes = new Uint8Array(84 + 50 * count), view = new DataView(bytes.buffer);
+  view.setUint32(80, count, true);
+  for (let i = 0; i < count; i++) {
+    const [a, b, c] = [0, 1, 2].map(k => v.subarray(3 * t[3 * i + k], 3 * t[3 * i + k] + 3));
+    const p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+    const len = Math.hypot(...n) || 1;
+    [...n.map(x => x / len), ...a, ...b, ...c].forEach((x, k) => view.setFloat32(84 + 50 * i + 4 * k, x, true));
+  }
+  return bytes;
+}
+
+export const solidToStl = solid => stlBinary(toTriangles(solid));
+
+/** Everything the page shows. Bases are built separately: the view needs only one. */
+export function generate(wasm, params) {
+  const lay = layout(params);
+  if (lay.error) return { error: lay.error, lay };
+  const plans = petalPlan(params, lay);
+  const pieces = plans.map(p => buildPiece(wasm, params, p));
+  const lifts = [...new Set(plans.map(p => p.lift))].sort((a, b) => a - b);
+  return {
+    error: null, lay, plans, pieces,
+    pins: new Map(lifts.map(lift => [lift, buildPin(wasm, lift)])),
+    checks: {
+      clashes: findClashes(wasm, params, lay, plans, pieces),
+      insertion: insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: pieces[i].world }))),
+      thin: thinWallReport(params, plans),
+    },
+  };
+}
+
+/** One plain-English line per problem, as shown on the page and the order sheet. */
+export function problemLines({ clashes, insertion, thin }) {
+  return [
+    ...clashes.pairs.map(p => `petal ${p.a} ${p.kind === 'clash' ? 'hits' : 'nearly touches'} petal ${p.b}`),
+    ...clashes.baseHits.map(h => `petal ${h.petal} hits base ${h.base}`),
+    ...insertion.stuck.map(n => `petal ${n} cannot be inserted in order`),
+    ...thin,
+  ];
+}
+
+export function assemblyMapSvg(params, lay, plans, order) {
+  const R = params.hexSize / Math.sqrt(3), pad = 8;
+  const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
+  const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad;
+  const w = Math.max(...xs) + params.hexSize / 2 + pad - x0, h = Math.max(...ys) + R + pad - y0;
+  const f = n => n.toFixed(2);
+  const cells = lay.bases.map(b => {
+    const x = b.x, y = -b.y;
+    const corners = [0, 1, 2, 3, 4, 5].map(i => {
+      const a = (30 + 60 * i) * Math.PI / 180;
+      return `${f(x + R * Math.cos(a))},${f(y + R * Math.sin(a))}`;
+    }).join(' ');
+    const place = order.indexOf(b.n);
+    return `<g><polygon points="${corners}"/>`
+      + `<path d="M${f(x)} ${f(y - 8)}v-7m-2.5 3l2.5-3l2.5 3"/>`
+      + `<text x="${f(x)}" y="${f(y + 4)}" font-size="11">${b.n}</text>`
+      + `<text x="${f(x)}" y="${f(y + 12)}" font-size="3.5">${place < 0 ? 'petal is blocked' : `petal goes in: ${place + 1}`}</text></g>`;
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}">\n`
+    + '<title>Assembly map, seen from the front. Print at 100%.</title>\n'
+    + '<style>polygon,path{fill:none;stroke:#222;stroke-width:.4}text{font-family:sans-serif;text-anchor:middle;fill:#222}</style>\n'
+    + `${cells.join('\n')}\n</svg>\n`;
+}
+
+export function orderText(lay, plans, checks) {
+  const counts = new Map();
+  for (const p of plans) counts.set(p.lift, (counts.get(p.lift) ?? 0) + 1);
+  const pins = [...counts].sort((a, b) => a[0] - b[0]).map(([lift, n]) => `${n} x pin_L${two(lift)}`).join(', ');
+  const pinFor = new Map(plans.map(p => [p.n, `pin_L${two(p.lift)}`]));
+  const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
+  const problems = problemLines(checks);
+  return [
+    'ASSEMBLY ORDER', '',
+    `Print: ${lay.bases.length} bases, ${plans.length} petal pieces, and the cleat.`,
+    `Pins: ${pins}`,
+    `Joints between bases: ${joints}`, '',
+    '1. Bolt the bases together, working from behind.',
+    '   Numbers are base numbers. Finish each row first, then join row to row.',
+    ...joinOrder(lay).map(l => `   ${l}`), '',
+    '2. Glue each pin into its petal, then press the petals in, in this order:',
+    ...checks.insertion.order.map((n, i) => `   ${i + 1}. petal ${n} (${pinFor.get(n)})`), '',
+    ...(problems.length ? ['PROBLEMS IN THIS DESIGN', ...problems.map(l => `   ${l}`), ''] : []),
+  ].join('\n');
+}
+
+export function buildFiles(wasm, params, model) {
+  const files = new Map();
+  if (model.error) return files;
+  const { lay, plans, pieces, pins, checks } = model;
+  const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
+  if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
+  else files.set('base.stl', base(null));
+  plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, solidToStl(pieces[i].print)));
+  for (const [lift, pin] of pins) files.set(`pin_L${two(lift)}.stl`, solidToStl(pin));
+  const cleat = buildCleat(wasm, params, lay);
+  for (const part of ['panel', 'wall'])
+    cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
+  files.set('cleat_wall.dxf', cleat.dxf);
+  files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
+  files.set('assembly_order.txt', orderText(lay, plans, checks));
+  files.set('preset.json', toPreset(params));
+  return files;
+}
+
+export const zipFiles = files => zipSync(Object.fromEntries(
+  [...files].map(([name, data]) => [name, typeof data === 'string' ? strToU8(data) : data])));

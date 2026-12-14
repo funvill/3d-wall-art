@@ -540,7 +540,7 @@ test('faces and rows', () => {
 - [ ] **Step 1:** Write the failing test, all at height 4 with tolerance 0.01:
   - `digitsSection(wasm, '8', 4).area()` is 8.32.
   - `digitsSection(wasm, '1', 4).area()` is 3.2.
-  - `digitsSection(wasm, '12', 4).bounds()` is 5.6 wide and 4 tall, centred on (0, 0).
+  - `digitsSection(wasm, '28', 4).bounds()` is 5.6 wide and 4 tall, centred on (0, 0).
   - `'7'` plain and `'7'` mirrored have equal areas; intersecting the plain `'7'` with a `CrossSection.square` covering only x > 0 gives a larger area than doing the same with the mirrored one.
 - [ ] **Step 2:** Run it. Expected: fails.
 - [ ] **Step 3:** Implement from "Digits".

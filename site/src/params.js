@@ -1,0 +1,71 @@
+// The user-facing settings, and their coding as a link and as a preset file.
+const num = (key, def, min, max) => ({ key, type: 'number', def, min, max });
+const int = (key, def, min, max) => ({ key, type: 'int', def, min, max });
+const choice = (key, def, choices) => ({ key, type: 'choice', def, choices });
+
+export const PARAM_DEFS = [
+  choice('outline', 'hex', ['hex', 'round']),
+  int('rings', 1, 1, 5),
+  num('diameter', 150, 80, 480),
+  num('hexSize', 40, 40, 100),
+  num('depth', 12, 12, 40),
+  choice('shape', 'agave', ['agave', 'echeveria', 'quill', 'teardrop', 'faceted', 'pinecone']),
+  num('reach', 1.6, 0.8, 2.5),
+  num('widthRatio', 0.42, 0.2, 0.8),
+  num('tipSharpness', 0.6, 0, 1),
+  num('ridgeCup', 0.35, 0, 1),
+  num('tipCurl', 0, -1, 1),
+  num('thickness', 2.5, 1.2, 6),
+  num('blendSize', 0.55, 0.3, 1),
+  num('tiltCentre', 55, 15, 60),
+  num('tiltRim', 20, 15, 60),
+  num('twist', 25, -90, 90),
+  int('budCount', 6, 1, 8),
+  int('ringCount', 2, 1, 3),
+  int('extraReach', 1, 0, 3),
+  num('minWall', 1.2, 0.8, 3),
+  num('clearance', 0.15, 0, 0.4),
+  { key: 'numbers', type: 'bool', def: true },
+  int('seed', 1, 0, 999999),
+];
+
+export const defaults = () => Object.fromEntries(PARAM_DEFS.map(d => [d.key, d.def]));
+
+function cleanValue(def, value) {
+  if (def.type === 'choice') return def.choices.includes(value) ? value : def.def;
+  if (def.type === 'bool') {
+    if (value === true || value === 'true') return true;
+    if (value === false || value === 'false') return false;
+    return def.def;
+  }
+  const isText = typeof value === 'string' && value.trim() !== '';
+  const n = typeof value === 'number' || isText ? Number(value) : NaN;
+  if (!Number.isFinite(n)) return def.def;
+  const clamped = Math.min(def.max, Math.max(def.min, n));
+  return def.type === 'int' ? Math.round(clamped) : clamped;
+}
+
+export function sanitize(obj) {
+  const src = obj && typeof obj === 'object' ? obj : {};
+  return Object.fromEntries(PARAM_DEFS.map(d => [d.key, cleanValue(d, src[d.key])]));
+}
+
+export function encodeHash(params) {
+  const q = new URLSearchParams();
+  for (const d of PARAM_DEFS) if (params[d.key] !== d.def) q.set(d.key, String(params[d.key]));
+  return `#${q}`;
+}
+
+export function decodeHash(str) {
+  return sanitize(Object.fromEntries(new URLSearchParams(str.replace(/^#/, ''))));
+}
+
+export const toPreset = params => JSON.stringify({ version: 1, params }, null, 2);
+
+export function fromPreset(str) {
+  try {
+    return sanitize(JSON.parse(str)?.params);
+  } catch {
+    return defaults();
+  }
+}

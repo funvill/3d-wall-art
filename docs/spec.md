@@ -357,7 +357,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 
 - Panel strip section in (y, z), with y measured from the row centre and z = 0 the back of the bases: `(25, 0), (25, −11), (0, −11), (11, 0)`. Screw holes at each base's x and y = 16.5: BOLT_D through, with a 6.2 counterbore from z = −11 to z = −4.
 - Wall strip section: `(−20, −11), (−0.5, −11), (10.5, 0), (−20, 0)`. Holes 4.5 through at y = −10: one 15 mm from each end of each segment, plus evenly spaced extras so no gap exceeds 100 mm.
-- If `Lc > CLEAT_MAX_LEN`, cut both strips into `ceil(Lc / 200)` segments holding as equal a number of bases as possible (larger group first), cutting on base boundaries with a 0.5 mm gap. One segment is named `cleat_panel.stl`; several are `cleat_panel_1.stl`, `cleat_panel_2.stl`; likewise for the wall strip.
+- If `Lc > CLEAT_MAX_LEN`, cut both strips into `ceil(n / floor(200 / A))` segments holding as equal a number of bases as possible (larger group first), cutting on base boundaries with a 0.5 mm gap. One segment is named `cleat_panel.stl`; several are `cleat_panel_1.stl`, `cleat_panel_2.stl`; likewise for the wall strip.
 - `cleat_wall.dxf`: DXF R12 text. Per wall segment, four `LINE` entities for its outline (segment length × 30.5, y from −20 to 10.5) and one `CIRCLE` per hole; then one `TEXT` entity `45 DEG BEVEL ON TOP EDGE`.
 
 **Preset and link.** `preset.json` is `{ "version": 1, "params": { ... } }`. The link is the page URL plus `#key=value&…` holding only values that differ from the defaults. Reading either one drops unknown keys, replaces unparseable values with the default, clamps numbers to their range and rounds integers.

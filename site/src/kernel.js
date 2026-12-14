@@ -1,15 +1,34 @@
 // Loads the Manifold geometry kernel and reads solids back out of it.
-let cached = null;
+let shared = null;
+const compiled = new Map(); // wasm URL -> Promise<WebAssembly.Module>
 
-export function loadKernel(wasmUrl) {
-  cached ??= (async () => {
-    const { default: Module } = await import('manifold-3d');
-    const wasm = await Module(wasmUrl ? { locateFile: () => wasmUrl } : undefined);
-    wasm.setup();
-    return wasm;
-  })();
-  return cached;
+/**
+ * A fresh kernel with its own memory. Solids are never freed one by one, so the
+ * page drops a whole kernel, and everything built with it, per redesign.
+ */
+export async function createKernel(wasmUrl) {
+  const { default: Module } = await import('manifold-3d');
+  const options = {};
+  if (wasmUrl) {
+    // Compile once, from bytes, so any static host works whatever type it sends.
+    if (!compiled.has(wasmUrl))
+      compiled.set(wasmUrl, fetch(wasmUrl).then(r => {
+        if (!r.ok) throw new Error(`Could not load ${wasmUrl} (${r.status})`);
+        return r.arrayBuffer();
+      }).then(bytes => WebAssembly.compile(bytes)));
+    const module = await compiled.get(wasmUrl);
+    options.instantiateWasm = (imports, done) => {
+      WebAssembly.instantiate(module, imports).then(instance => done(instance, module));
+      return {};
+    };
+  }
+  const wasm = await Module(options);
+  wasm.setup();
+  return wasm;
 }
+
+/** One kernel shared by every caller. */
+export const loadKernel = wasmUrl => (shared ??= createKernel(wasmUrl));
 
 export function toTriangles(solid) {
   const { numProp, vertProperties, triVerts } = solid.getMesh();

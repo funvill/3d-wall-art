@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Petal wall generator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three.module.js",
@@ -15,13 +17,35 @@
 </script>
 </head>
 <body>
-<p id="out">Loading…</p>
-<script type="module">
-import { loadKernel, checkSolid } from './src/kernel.js';
-import 'three'; import 'three/addons/controls/OrbitControls.js'; import 'lil-gui'; import 'fflate';
-const { Manifold } = await loadKernel(new URL('./vendor/manifold.wasm', location.href).href);
-const s = Manifold.cube([10, 10, 10], true).subtract(Manifold.cylinder(20, 2, 2, 32, true));
-document.getElementById('out').textContent = `kernel ok, volume ${checkSolid(s).volume.toFixed(1)}`;
-</script>
+<main id="view" aria-label="3D view of the sculpture. Drag to orbit, scroll to zoom, right-drag to pan.">
+  <p id="busy" role="status">Loading…</p>
+</main>
+<aside>
+  <h1>Petal wall generator</h1>
+  <div class="buttons">
+    <button id="variation" class="primary">New variation</button>
+    <button id="hide" aria-pressed="false">Hide petals</button>
+  </div>
+  <section id="status" aria-live="polite"></section>
+  <div id="controls"></div>
+  <section>
+    <h2>Download</h2>
+    <div class="buttons">
+      <button id="zip" class="primary">Download all (zip)</button>
+      <button id="testpack">Download test pack</button>
+    </div>
+    <details id="parts"><summary>Single parts</summary><ul></ul></details>
+  </section>
+  <section>
+    <h2>Save and share</h2>
+    <div class="buttons">
+      <button id="save">Save preset</button>
+      <button id="load">Load preset</button>
+      <button id="link">Copy link</button>
+    </div>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </section>
+</aside>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>

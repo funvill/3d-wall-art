@@ -62,7 +62,7 @@ Every base has the same shape: a hollow hex cup, open at the back, that bolts to
 - **Face labels:** each face carries the number of the neighbour it meets (base 7's face toward base 12 reads "12"). Recessed digits 6 mm tall and 0.8 mm deep (were 4 mm and 0.6 mm, which printed but were slightly hard to read), beside the cone and bolt hole; outer edge faces are blank.
 - **Up mark:** on the back, so every base goes into the grid the same way round.
 - **Cleat post:** one post inside every cup, in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
-- **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs snap through an 11.4 mm hole in the 2 mm plate. The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
+- **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs go through a 12.2 mm hole in the 2 mm plate (hole 4 of the printed LED gauge; it was 11.4 mm before that test). The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
 - **Wire gaps:** 6 × 6 mm, in the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
 - **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
 - **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 10 screw must span two walls, less the nut-trap recess, plus a 2.4 mm nut.
@@ -315,7 +315,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `extraReach` | 1 | 0–3, integer |
 | `minWall` | 1.2 | 0.8–3 |
 | `clearance` | 0.15 | 0–0.4 |
-| `ledHole` | 11.4 | 10.5–13 |
+| `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
 | `seed` | 1 | 0–999999, integer |
 

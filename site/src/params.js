@@ -24,7 +24,7 @@ export const PARAM_DEFS = [
   int('extraReach', 1, 0, 3),
   num('minWall', 1.2, 0.8, 3),
   num('clearance', 0.15, 0, 0.4),
-  num('ledHole', 11.4, 10.5, 13),
+  num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
   int('seed', 1, 0, 999999),
 ];

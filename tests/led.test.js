@@ -6,7 +6,7 @@ import { layout } from '../site/src/hexgrid.js';
 import { buildBase, boltHeights } from '../site/src/base.js';
 import { pinsInPlace } from '../site/src/pin.js';
 import { buildLed, ledInPlace } from '../site/src/led.js';
-import { LED_CLIP_D, LED_CLIP_Z, LED_NECK_D, PLATE, WALL } from '../site/src/constants.js';
+import { LED_CLIP_D, LED_CLIP_Z, LED_NECK_D, LED_WELL_D, PLATE, WALL } from '../site/src/constants.js';
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} vs ${b}`);
 
 test('the LED has the measured size', async () => {
@@ -16,9 +16,10 @@ test('the LED has the measured size', async () => {
   const box = body.trimByPlane([0, 0, 1], -5).trimByPlane([0, 0, -1], 0.5).boundingBox(); // above the wires and ears
   near(box.max[0] - box.min[0], 22, 0.001); near(box.max[1] - box.min[1], 20, 0.001);
 });
-test('the tabs snap behind the plate', () => {
+test('the LED goes through the hole its gauge print picked, and the foot above leaves that hole clear', () => {
   const { ledHole } = defaults();
-  assert.ok(LED_NECK_D < ledHole && ledHole < LED_CLIP_D);
+  assert.equal(ledHole, 12.2); // hole 4 of the gauge, tried with the real LED
+  assert.ok(LED_NECK_D < ledHole && LED_CLIP_D <= ledHole && ledHole < LED_WELL_D);
   assert.ok(LED_CLIP_Z[0] >= PLATE);
 });
 test('the LED slides in from behind, past every screw, post and pin', async () => {

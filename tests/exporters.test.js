@@ -34,7 +34,7 @@ test('default file set', async () => {
   assert.equal(svg.match(/<polygon/g).length, 14); assert.ok(svg.includes('>7<')); // a base and a foot per spot
   for (let n = 1; n <= 7; n++) assert.ok(svg.includes(`id="petal-${n}"`), `petal ${n} is on the map`);
   assert.equal(svg.match(/class="grow"/g).length, 12); // the centre cluster has six petals, every other base one
-  assert.equal(svg.match(/goes in \d of 7/g).length, 7);
+  assert.equal(svg.match(/insert #\d</g).length, 7);
   assert.match(svg, /width="190\.00mm"/); // 1:1, never narrower than its key
   const order = files.get('assembly_order.txt');
   assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /21 pins, 9 mm long/); assert.match(order, /1\.75 mm filament/);

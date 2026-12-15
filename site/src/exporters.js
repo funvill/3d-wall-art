@@ -86,6 +86,7 @@ const mapKey = numbers => [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
   `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
   'Dashed: the triangle and number under the foot (triangle points up the wall) and its three pins.',
+  'Insert #: when the petal goes in. Press them in in that order, or one may block another.',
 ];
 
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
@@ -118,7 +119,7 @@ export function assemblyMapSvg(params, lay, plans, order) {
       + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${b.n}</text>`
       + arrows
       + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${b.n}</text>`
-      + `<text x="${f(x)}" y="${f(y + 21.5)}" font-size="3.2">${place < 0 ? 'blocked' : `goes in ${place + 1} of ${plans.length}`}</text></g>`;
+      + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${place < 0 ? 'blocked' : `insert #${place + 1}`}</text></g>`;
   });
   const keyLines = MAP_KEY.map((line, i) =>
     `<text class="key" x="${f(x0 + pad)}" y="${f(y0 + pad + 5 * i)}" font-size="3.5">${line}</text>`).join('\n');

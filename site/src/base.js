@@ -85,6 +85,12 @@ export function plateMarks(wasm, under, number) {
 /** The six corners, turned copies of where a petal's pins go. */
 const corners = r => [0, 1, 2, 3, 4, 5].map(k => [r * Math.cos((30 + 60 * k) * Math.PI / 180), r * Math.sin((30 + 60 * k) * Math.PI / 180)]);
 const PIN_R = Math.hypot(...C.PIN_SPOTS[0]);
+// Cleat posts only in the top and bottom corners: a base in the cleat row has one of them on top.
+const POST_CORNERS = [1, 4];
+const SOCKET_SPARE = 0.5; // room past the end of a pin
+/** A 45° cone from radius r0 at z0, narrowing downward (toward the back) to radius r1. */
+const taper = (wasm, x, y, z0, r0, r1) =>
+  wasm.Manifold.cylinder(r0 - r1, r1, r0, 48).translate([x, y, z0 - (r0 - r1)]);
 
 const kept = new WeakMap(); // kernel -> the plain base of the design it is building
 
@@ -93,18 +99,27 @@ function plainBase(wasm, params) {
   const { hexSize: A, depth: D, clearance, ledHole } = params, key = [A, D, clearance, ledHole].join();
   if (kept.get(wasm)?.key === key) return kept.get(wasm).solid;
   const { Manifold } = wasm, under = D - C.PLATE;
+  const corner = corners(PIN_R), posts = POST_CORNERS.map(k => corner[k]);
   const solids = [
     hexPrism(wasm, A, 0, D).subtract(hexPrism(wasm, A - 2 * C.WALL, -OVER, under)),
-    ...corners(PIN_R).map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
-    ...corners(C.POST_Y).map(([x, y]) => post(wasm, C.POST_D, x, y, 0, under)),
+    ...corner.map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
+    // Under a pin socket, so nothing overhangs it: the boss narrows into the post by a 45° cone.
+    ...posts.flatMap(([x, y]) => [post(wasm, C.POST_D, x, y, 0, under),
+      taper(wasm, x, y, under - C.BOSS_H, C.BOSS_D / 2, C.POST_D / 2)]),
     ...[0, 1, 2, 3, 4, 5].map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
   ];
-  // Round sockets, so the D-shaped pins go into any two corners a third of a turn apart.
-  const socket = r => post(wasm, C.PIN_D + 2 * clearance, 0, 0, under - C.BOSS_H - OVER, D + OVER).translate([r[0], r[1], 0]);
+  // Round sockets, so the D-shaped pins go into any two corners a third of a turn apart. Over a
+  // post the socket stops past the pin's end and narrows by a 45° cone into the screw's pilot hole.
+  const sr = C.PIN_D / 2 + clearance, floor = D - C.PIN_IN_BASE - SOCKET_SPARE;
+  const socket = ([x, y]) => post(wasm, 2 * sr, x, y, under - C.BOSS_H - OVER, D + OVER);
+  const postSocket = ([x, y]) => Manifold.union([
+    post(wasm, 2 * sr, x, y, floor, D + OVER),
+    taper(wasm, x, y, floor, sr, C.PILOT_D / 2),
+    post(wasm, C.PILOT_D, x, y, -OVER, floor - (sr - C.PILOT_D / 2) + 0.01),
+  ]);
   const cuts = [
-    ...corners(PIN_R).map(socket),
+    ...corner.map((c, k) => (POST_CORNERS.includes(k) ? postSocket(c) : socket(c))),
     Manifold.cylinder(C.PLATE + 2 * OVER, ledHole / 2, ledHole / 2, 96).translate([0, 0, under - OVER]),
-    ...corners(C.POST_Y).map(([x, y]) => post(wasm, C.PILOT_D, x, y, -OVER, C.PILOT_DEPTH)),
     ...[0, 1, 2, 3, 4, 5].flatMap(k => faceCuts(wasm, params, k)),
   ];
   const solid = Manifold.union(solids).subtract(Manifold.union(cuts));

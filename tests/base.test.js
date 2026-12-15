@@ -13,7 +13,7 @@ test('default base 1', async () => {
   const c = checkSolid(buildBase(wasm, p, layout(p).bases[0]));
   assert.equal(c.ok, true);
   assert.equal(c.genus, 13); // six bolt holes, six pin sockets and the LED hole
-  assert.ok(c.volume > 11500 && c.volume < 13500, `volume ${c.volume}`);
+  assert.ok(c.volume > 10000 && c.volume < 12500, `volume ${c.volume}`);
   near(c.max[0], 26.5, 0.05); near(c.min[0], -26.5, 0.05); // a cone peg on every face near(c.max[1], 28.868, 0.05);
   near(c.min[2], 0, 0.01); near(c.max[2], 16, 0.01);
 });
@@ -65,9 +65,9 @@ test('a 6 x 6 mm wire gap runs through every wall, and lines up across every joi
   const rim = at(bases[2]); // outer faces have gaps too, for the cable in and out
   for (let k = 0; k < 6; k++) near(rim.intersect(bar(k, 5.98).translate([bases[2].x, bases[2].y, 0])).volume(), 0, 0.001, `rim face ${k}`);
 });
-test('a plain base is the same turned any of six ways, and fits its neighbours every way', async () => {
+test('a plain base is the same turned a half turn, and fits its neighbours turned any of six ways', async () => {
   const wasm = await loadKernel(), p = defaults(), plain = buildBase(wasm, p, null);
-  for (let k = 1; k < 6; k++) near(plain.subtract(plain.rotate([0, 0, 60 * k])).volume(), 0, 0.001, `turned ${60 * k}`);
+  near(plain.subtract(plain.rotate([0, 0, 180])).volume(), 0, 0.001, 'turned 180'); // posts top and bottom
   // A neighbour through face 0, turned each way: every peg lands in a socket, nothing else touches.
   for (let k = 0; k < 6; k++) {
     const other = plain.rotate([0, 0, 60 * k]).translate([50, 0, 0]);
@@ -100,5 +100,22 @@ test('a socket-head screw sits in a nut pocket, and pockets keep a wall between 
     assert.ok(zs[0] - half >= NOTCH_H + 1, 'clear of the wire gap');
     assert.ok(zs.at(-1) + half <= depth - PLATE, `depth ${depth}: under the plate`);
     if (zs.length > 1) assert.ok(zs[1] - zs[0] - 2 * half >= 1.2, `depth ${depth}: wall between pockets`);
+  }
+});
+test('printed plate-down, nothing hangs over a pin socket or post', async () => {
+  const wasm = await loadKernel();
+  for (const depth of [16, 30]) {
+    const p = { ...defaults(), depth }, { positions: v, indices: t } = toTriangles(baseToPrint(buildBase(wasm, p, null), depth));
+    const r = Math.hypot(16.5, 9.5), axes = [0, 1, 2, 3, 4, 5].map(k => [r * Math.cos((30 + 60 * k) * Math.PI / 180), r * Math.sin((30 + 60 * k) * Math.PI / 180)]);
+    let hanging = 0;
+    for (let i = 0; i < t.length; i += 3) {
+      const [a, b, c] = [t[i], t[i + 1], t[i + 2]].map(j => [v[3 * j], v[3 * j + 1], v[3 * j + 2]]);
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+      const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], area = Math.hypot(...n) / 2;
+      const mid = [0, 1, 2].map(k => (a[k] + b[k] + c[k]) / 3);
+      if (area < 1e-9 || mid[2] < 0.05 || n[2] / (2 * area) > -0.72) continue; // only faces looking down, off the bed
+      if (axes.some(([x, y]) => Math.hypot(mid[0] - x, mid[1] - y) < 5)) hanging += area;
+    }
+    near(hanging, 0, 0.5, `depth ${depth}: mm² facing down by a corner`);
   }
 });

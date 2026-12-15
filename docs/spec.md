@@ -73,7 +73,7 @@ Every base has the same shape: a hollow hex cup, open at the back, that bolts to
 - **Alignment cones:** every face has a cone peg at u = −7 and a cone socket at u = +7, so the peg of one face lands in the socket of whichever face it meets. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
 - **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 8 socket-head screws (M3 × 10 until 1.0.3). Every face has a nut trap, 5.9 mm across flats (5.7 until 1.0.3) so a 5.5 mm screw head fits it: the head sits in the trap of one wall and the nut in the other's. The screw end then stands 3.5 mm into the cup. The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
 - **Numbers:** all on the underside of the top plate, inside the cup, readable from behind, 5 mm tall: the base's own number below the LED hole, an up triangle above it, and beside each side the number of the neighbour that side meets, its top toward that side (base 7's side toward base 12 reads "12"); outer sides are blank. The numbers are what turn a base the right way. Until 1.0.3 the neighbour numbers were on the outside of each face. A toggle turns numbers off to produce a single plain base STL.
-- **Cleat post:** a post in every corner of the cup, so one is always in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
+- **Cleat posts (1.0.5):** two posts, in the top and bottom corners of the cup, each right under a pin socket, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row. The boss narrows into the post by a 45° cone, and the socket narrows into the pilot hole by a 45° cone, so nothing overhangs when the base prints plate-down. In 1.0.3 there was a post in every corner, beside the socket, and its end roofed over part of the socket. A base in the cleat row must have a post in its top corner: numbered bases do when turned by their numbers, and a plain base does in two of its six turns. The shape is now the same turned a half turn; its sides still meet every way.
 - **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs go through a 12.2 mm hole in the 2 mm plate (hole 4 of the printed LED gauge; it was 11.4 mm before that test). The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
 - **Wire gaps:** 6 × 6 mm, in the middle of the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
 - **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
@@ -132,7 +132,7 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | `pin.stl` | 1 | print one per petal piece |
 | `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
 | `plates/bases_##.stl`, `plates/pins_##.stl` | as many as needed | every base, and two pins per petal |
-| `cleat_panel.stl` | 1 or more | screws to the back of the bases; split into segments when too long for the bed (proposed: 200 mm or less) |
+| `cleat_panel.stl` | 1 or more | screws to the back of the bases through a slot at each base (since 1.0.5), so it can sit up to 8 mm either side; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
 | `assembly_order.txt` | 1 | bolt join order and petal insertion order |
@@ -281,19 +281,19 @@ export function mulberry32(a) {
 | `BOSS_D`, `BOSS_H` | 9, 3 | socket bosses under the plate; each socket goes right through plate and boss |
 | `FOOT_T`, `FOOT_GAP` | 6, 0.3 | petal foot thickness, and its set-back on each side |
 | `PIN_IN_BASE`, `PIN_IN_PETAL` | 4.7, 4 | pin engagement |
-| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 21.5, 2.7, 8 | cleat posts at (0, 21.5) and its turns by 60°, from z = 0 to the plate |
+| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 19.05, 2.7, 8 | cleat posts at (0, ±19.05), under the pin sockets there, from z = 0 to the plate (21.5, beside the socket, until 1.0.5) |
 | `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at u = 0 |
 | `LED_*` | see `constants.js` | the LED: box 22 × 20 × 10, neck 11, tabs 12 (2.5–6.5 above the box), lens 8, top 13 above the box. Ears and tab heights were read off photos |
 | `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot; air kept between lens and petals |
 | `ROOT_T` | 7 | greatest petal thickness where it leaves the foot |
-| `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 21.5, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
+| `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 19.05, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
 
 **Base recipe**, in base-local coordinates (origin at the base centre):
 
 1. Hex prism, across flats A, z 0 to D.
 2. Subtract the cavity: hex prism across flats A − 2·WALL, z 0 to D − PLATE.
-3. In each of the six corners (PIN_SPOTS and their turns by 60°): add a boss, a cylinder BOSS_D, z D − PLATE − BOSS_H to D − PLATE. Add a post, a cylinder POST_D at (0, POST_Y) and its turns, z 0 to D − PLATE, and subtract a pilot hole PILOT_D in it, z 0 to PILOT_DEPTH.
-4. Subtract the six pin sockets: round, PIN_D + 2·`clearance` wide, z D − PLATE − BOSS_H to D. Subtract the LED hole: `ledHole` wide at the centre, through the plate.
+3. In each of the six corners (PIN_SPOTS and their turns by 60°): add a boss, a cylinder BOSS_D, z D − PLATE − BOSS_H to D − PLATE. In the top and bottom corners also add a post, a cylinder POST_D, z 0 to D − PLATE, and a 45° cone from the boss's underside narrowing to the post.
+4. Subtract the six pin sockets: round, PIN_D + 2·`clearance` wide. In the four side corners, z D − PLATE − BOSS_H to D. Over a post, z D − PIN_IN_BASE − 0.5 to D, then a 45° cone narrowing to the pilot hole PILOT_D, which runs on to z = 0. Subtract the LED hole: `ledHole` wide at the centre, through the plate.
 5. On every face: subtract a BOLT_D hole along the normal, through the wall, at each bolt height, and the nut pocket, NUT_DEPTH deep from the inside wall surface, around it. Subtract the cone socket (the frustum grown by `clearance` in radius and in height) from the outside at u = +7, and add the cone frustum on the outside at u = −7.
 6. Numbers (numbers on), LABEL_H tall, recessed RECESS into the plate underside, mirrored in X so they read from behind: the base number at (0, BASE_NUM_Y), top toward +Y; for each face with a neighbour, that neighbour's number LABEL_R from the centre along the face normal, top toward the face.
 7. Up mark (numbers on): triangle recessed RECESS into the plate underside at (0, −BASE_NUM_Y).
@@ -422,7 +422,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 
 **Cleat.** Uses row r = 0, which has n bases. Length `Lc = n·A − 10`, centred on the row.
 
-- Panel strip section in (y, z), with y measured from the row centre and z = 0 the back of the bases: `(25, 0), (25, −11), (0, −11), (11, 0)`. Screw holes at each base's x and y = 16.5: BOLT_D through, with a 6.2 counterbore from z = −11 to z = −4.
+- Panel strip section in (y, z), with y measured from the row centre and z = 0 the back of the bases: `(25, 0), (25, −11), (0, −11), (11, 0)`. Screw holes at each base's x and y = 16.5: BOLT_D through, with a 6.2 counterbore from z = −11 to z = −4. (Since 1.0.5 these are slots along the strip, 16 mm of travel, at y = CLEAT_Y.)
 - Wall strip section: `(−20, −11), (−0.5, −11), (10.5, 0), (−20, 0)`. Holes 4.5 through at y = −10: one 15 mm from each end of each segment, plus evenly spaced extras so no gap exceeds 100 mm. Each hole is counterbored from the front, 10 mm wide and 5 mm deep, because the front face lies flat against the bases and a proud screw head would stop the panel hanging.
 - If `Lc > CLEAT_MAX_LEN`, cut both strips into `ceil(n / floor(200 / A))` segments holding as equal a number of bases as possible (larger group first), cutting on base boundaries with a 0.5 mm gap. One segment is named `cleat_panel.stl`; several are `cleat_panel_1.stl`, `cleat_panel_2.stl`; likewise for the wall strip.
 - `cleat_wall.dxf`: DXF R12 text. Per wall segment, four `LINE` entities for its outline (segment length × 30.5, y from −20 to 10.5) and one `CIRCLE` per hole; then `TEXT` entities giving the bevel, the stock thickness and the counterbore.

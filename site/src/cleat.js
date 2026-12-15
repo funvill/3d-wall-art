@@ -7,6 +7,9 @@ const T = CLEAT_T, OVER = 1, GAP = 0.5;
 const PANEL = [[28, 0], [11, 0], [0, -T], [28, -T]];
 const WALL_STRIP = [[-20, -T], [-0.5, -T], [10.5, 0], [-20, 0]];
 const HEAD_D = 6.2, HEAD_Z = -4;
+// Each screw into a base goes through a slot along the strip, so the strip can sit up to
+// SLOT_TRAVEL / 2 either side of the post's middle.
+export const SLOT_TRAVEL = 16;
 // Screw heads sink below the front face, which lies flat against the bases.
 const WALL_HEAD_D = 10, WALL_HEAD_DEPTH = 5;
 const WALL_HOLE_D = 4.5, WALL_HOLE_Y = -10, END_INSET = 15, MAX_PITCH = 100;
@@ -42,6 +45,8 @@ const strip = (wasm, section, x0, x1) =>
 
 const hole = (wasm, d, x, y, z0, z1) =>
   wasm.Manifold.cylinder(z1 - z0, d / 2, d / 2, 32).translate([x, y, z0]);
+const slot = (wasm, d, x, y, z0, z1) =>
+  wasm.Manifold.hull([hole(wasm, d, x - SLOT_TRAVEL / 2, y, z0, z1), hole(wasm, d, x + SLOT_TRAVEL / 2, y, z0, z1)]);
 
 function dxfText(list) {
   const entity = (type, pairs) => [[0, type], [8, 'CLEAT'], ...pairs];
@@ -67,8 +72,8 @@ export function buildCleat(wasm, params, lay) {
   const { Manifold } = wasm;
   const flat = (solid, cuts) => solid.subtract(Manifold.union(cuts)).translate([0, 0, T]);
   const panel = list.map(s => flat(strip(wasm, PANEL, s.x0, s.x1), s.bases.flatMap(b => [
-    hole(wasm, BOLT_D, b.x, CLEAT_Y, -T - OVER, OVER),
-    hole(wasm, HEAD_D, b.x, CLEAT_Y, -T - OVER, HEAD_Z),
+    slot(wasm, BOLT_D, b.x, CLEAT_Y, -T - OVER, OVER),
+    slot(wasm, HEAD_D, b.x, CLEAT_Y, -T - OVER, HEAD_Z),
   ])));
   const wall = list.map(s => flat(strip(wasm, WALL_STRIP, s.x0, s.x1),
     wallHoles(s).flatMap(x => [

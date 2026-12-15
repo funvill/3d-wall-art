@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { loadKernel, checkSolid } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
-import { buildCleat } from '../site/src/cleat.js';
+import { buildCleat, SLOT_TRAVEL } from '../site/src/cleat.js';
+import { CLEAT_Y } from '../site/src/constants.js';
 
 const cleat = async over => {
   const p = { ...defaults(), ...over };
@@ -16,7 +17,7 @@ test('default cleat', async () => {
   assert.equal(length, 140); assert.equal(panel.length, 1); assert.equal(wall.length, 1);
   const c = checkSolid(panel[0]), w = checkSolid(wall[0]);
   assert.equal(c.ok, true); assert.equal(c.genus, 3);
-  assert.ok(c.volume > 33700 && c.volume < 34100, `volume ${c.volume}`);
+  assert.ok(c.volume > 30500 && c.volume < 31800, `volume ${c.volume}`);
   [140, 28, 11].forEach((v, i) => assert.ok(Math.abs(size(c)[i] - v) < 0.01));
   assert.ok(Math.abs(c.min[2]) < 0.001);
   assert.equal(w.ok, true); assert.equal(w.genus, 3); assert.ok(Math.abs(w.min[2]) < 0.001);
@@ -53,4 +54,14 @@ test('wall screw heads sit below the face, so the panel can hang', async () => {
       assert.ok(strip.intersect(at(9, 2, 5)).volume() > 50, `nothing under the head at ${x}`);
     }
   }
+});
+test('the panel strip has a slot at each base, so it can sit anywhere along it', async () => {
+  const wasm = await loadKernel(), p = defaults(), { panel } = await cleat({});
+  for (const b of layout(p).bases.filter(b => b.r === 0)) for (const dx of [-SLOT_TRAVEL / 2, 0, SLOT_TRAVEL / 2]) {
+    const screw = wasm.Manifold.cylinder(12, 1.5, 1.5, 32).translate([b.x + dx, CLEAT_Y, -0.5]);
+    const head = wasm.Manifold.cylinder(4, 2.9, 2.9, 32).translate([b.x + dx, CLEAT_Y, -0.5]);
+    assert.ok(panel[0].intersect(screw).volume() < 0.001, `screw at ${b.x + dx}`);
+    assert.ok(panel[0].intersect(head).volume() < 0.001, `head at ${b.x + dx}`);
+  }
+  assert.equal(checkSolid(panel[0]).genus, 3); // still one strip
 });

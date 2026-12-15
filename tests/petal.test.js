@@ -4,7 +4,7 @@ import { loadKernel, checkSolid, toTriangles } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
 import { petalPlan } from '../site/src/pose.js';
-import { buildPin, pinsInPlace } from '../site/src/pin.js';
+import { pinsInPlace } from '../site/src/pin.js';
 import { buildPiece } from '../site/src/petal.js';
 import { buildBase, baseEnvelope } from '../site/src/base.js';
 import { ledInPlace } from '../site/src/led.js';
@@ -17,10 +17,10 @@ const setup = async over => {
   return { wasm, p, plans: petalPlan(p, layout(p)) };
 };
 
-test('one pin fits every petal', async () => {
-  const c = checkSolid(buildPin(await loadKernel()));
-  assert.equal(c.ok, true); assert.equal(c.genus, 0);
-  near(c.min[2], 0, 0.001); near(Math.max(...c.max.map((m, i) => m - c.min[i])), 8.7, 0.01);
+test('three filament pins hold every petal', async () => {
+  const pins = pinsInPlace(await loadKernel()), c = checkSolid(pins);
+  assert.equal(c.ok, true); assert.equal(pins.decompose().length, 3);
+  near(c.max[0] - c.min[0], 33 + 1.75, 0.02); near(c.max[2] - c.min[2], 9, 0.001); // 9 mm of 1.75 mm filament each
 });
 for (const shape of SHAPES)
   test(`${shape}: grows out of its hex foot, with no stem or gap`, async () => {

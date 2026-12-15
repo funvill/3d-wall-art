@@ -1,10 +1,10 @@
-// A small set of parts to print first: joints, petals, pin fit and text.
+// A small set of parts to print first: joints, petals, filament pin fit and text.
 import { PLATE, RECESS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { buildBase, baseToPrint } from './base.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
-import { buildPin, pinCutter } from './pin.js';
+import { pinCutter } from './pin.js';
 import { digitsSection } from './digits.js';
 import { solidToStl, two } from './exporters.js';
 
@@ -52,9 +52,8 @@ export function buildTestPack(wasm, params) {
   const plans = petalPlan(p, lay); // only the shape in use: printing one of each would take a day
   add(`tp_petal_${p.shape}.stl`, buildPiece(wasm, p, plans[2]).print, `${p.shape} petal; its hex foot fits any base. Checks tip, strength and look`);
   add('tp_petal_centre.stl', buildPiece(wasm, p, plans[0]).print, 'the centre tile, over the middle LED');
-  add('tp_pin.stl', buildPin(wasm), 'print two per petal; hidden between foot and base. Checks fit');
   add('tp_ladder.stl', buildLadder(wasm),
-    `pin sockets 1 to 5 with clearance ${LADDER.map(c => c.toFixed(2)).join(', ')} mm; use the best fit as Fit clearance`);
+    `holes 1 to 5 for a 1.75 mm filament pin, with clearance ${LADDER.map(c => c.toFixed(2)).join(', ')} mm; push a cut piece of filament into each and use the best snug fit as Fit clearance`);
   add('tp_led_gauge.stl', buildLedGauge(wasm),
     `LED holes 1 to 4, ${LED_HOLES.map(d => d.toFixed(1)).join(', ')} mm wide; push the LED in from either side and use the best grip as LED hole`);
   add('tp_text.stl', buildTextSample(wasm), 'digits 4, 5 and 6 mm tall; the numbers inside a base use 5 mm');

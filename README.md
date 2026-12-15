@@ -14,8 +14,8 @@ npm run serve
 Open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
 petal shape, and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
-**Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin
-fit, the LED hole, the joints and the numbers inside the bases on your
+**Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the
+filament pin fit, the LED hole, the joints and the numbers inside the bases on your
 printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything. `assembly_map.svg` is the petal map: print it at 100% to see where every petal goes, by its ID, and which way it grows.
 
 The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the
@@ -32,7 +32,7 @@ sets whether everything leans out from the centre, in toward it (full-tile shape
 
 ## Print it faster
 
-Use the files in `plates/`: petals, bases and pins laid out for a 250 x 210 mm bed. A petal printed alone spends up to
+Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. A petal printed alone spends up to
 half its time waiting for thin layers to cool. Estimates from PrusaSlicer for an MK3.5 with generic PLA and the 0.20 mm SPEED
 profile, for the default design:
 

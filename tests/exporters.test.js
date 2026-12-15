@@ -12,7 +12,7 @@ const run = async over => {
 const numbered = (stem, n) => Array.from({ length: n }, (_, i) => `${stem}_${String(i + 1).padStart(2, '0')}.stl`);
 const expected = () => [
   ...numbered('petal', 7),
-  'pin.stl', 'plates/petals_01.stl', 'plates/bases_01.stl', 'plates/pins_01.stl',
+  'plates/petals_01.stl', 'plates/bases_01.stl',
   'cleat_panel.stl', 'cleat_wall.stl', 'cleat_wall.dxf', 'assembly_map.svg', 'assembly_order.txt', 'preset.json',
 ];
 
@@ -37,7 +37,7 @@ test('default file set', async () => {
   assert.equal(svg.match(/goes in \d of 7/g).length, 7);
   assert.match(svg, /width="190\.00mm"/); // 1:1, never narrower than its key
   const order = files.get('assembly_order.txt');
-  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /14 pins/);
+  assert.ok(order.includes('Row 2: 6-1, 1-3')); assert.match(order, /21 pins, 9 mm long/); assert.match(order, /1\.75 mm filament/);
   assert.deepEqual(fromPreset(files.get('preset.json')), p);
   const zip = zipFiles(files);
   assert.deepEqual([...zip.slice(0, 2)], [0x50, 0x4B]);

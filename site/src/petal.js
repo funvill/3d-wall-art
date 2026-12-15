@@ -1,5 +1,5 @@
 // A petal piece: one or more petals growing straight out of a hex foot. The foot
-// lies flat on the front of its base, held by two short hidden pins, and has a hole
+// lies flat on the front of its base, held by three short hidden pins, and has a hole
 // in the middle for the LED. Petals grow around that hole, never over it.
 import { FOOT_T, FOOT_GAP, LED_CLEAR, LED_LENS_D, LED_WELL_D, PIN_IN_PETAL, ROOT_T } from './constants.js';
 import { buildPetalBody, petalMesh } from './petalShape.js';

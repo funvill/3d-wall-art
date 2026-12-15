@@ -7,12 +7,11 @@ import { layout, rows } from './hexgrid.js';
 import { buildBase, baseToPrint, boltHeights } from './base.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
-import { buildPin } from './pin.js';
 import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
 import { buildCleat } from './cleat.js';
 import { checkPrint, printingLines } from './printcheck.js';
 import { toPreset } from './params.js';
-import { FOOT_GAP, LED_WELL_D, MARK_Y, NUM_X, PIN_D, PIN_SPOTS, UP_SIZE, UP_X } from './constants.js';
+import { FOOT_GAP, LED_WELL_D, MARK_Y, NUM_X, PIN_D, PIN_LEN, PIN_SPOTS, UP_SIZE, UP_X } from './constants.js';
 
 export const two = n => String(n).padStart(2, '0');
 
@@ -41,12 +40,12 @@ export const solidToStl = solid => stlBinary(toTriangles(solid));
 
 /** Everything that is printed besides the petals. `base` is one plain base: numbers only change its recesses. */
 export function buildFrame(wasm, params, lay) {
-  const base = buildBase(wasm, params, null), pin = buildPin(wasm), cleat = buildCleat(wasm, params, lay);
+  const base = buildBase(wasm, params, null), cleat = buildCleat(wasm, params, lay);
   const printed = [
-    ['bases', baseToPrint(base, params.depth)], ['pins', pin],
+    ['bases', baseToPrint(base, params.depth)],
     ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
   ];
-  return { base, pin, cleat, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
+  return { base, cleat, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
 }
 export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall) });
 
@@ -60,9 +59,9 @@ export function generate(wasm, settings) {
   if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
   const pieces = plans.map(p => buildPiece(wasm, params, p));
-  const { base, pin, cleat, printing } = buildFrame(wasm, params, lay);
+  const { base, cleat, printing } = buildFrame(wasm, params, lay);
   return {
-    error: null, params, lay, plans, pieces, base, pin, cleat,
+    error: null, params, lay, plans, pieces, base, cleat,
     checks: {
       clashes: findClashes(wasm, params, lay, plans, pieces),
       insertion: orderOf(plans, pieces),
@@ -86,7 +85,7 @@ export function problemLines({ clashes, insertion, thin, printing }) {
 const mapKey = numbers => [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
   `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
-  'Dashed: the triangle and number under the foot (triangle points up the wall) and its two pins.',
+  'Dashed: the triangle and number under the foot (triangle points up the wall) and its three pins.',
 ];
 
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
@@ -141,7 +140,7 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   return [
     'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
     'PRINT',
-    `   ${lay.bases.length} bases, ${plans.length} petal pieces, ${2 * plans.length} pins (pin.stl) and the cleat.`,
+    `   ${lay.bases.length} bases, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`,
     '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
     '   one takes about twice as long, because each thin layer has to cool before the next.',
     '   Petals print standing on their hex foot, the way the files are turned.',
@@ -153,6 +152,7 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     ...(bolts ? [`   ${bolts} x M3 x 8 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
       '   (turn them with a 2.5 mm ball-end hex key)'] : []),
     `   ${grid[middle].length} x M3 x 10 mm self-tapping screw, for the cleat on the panel`,
+    `   About ${Math.ceil(3 * plans.length * PIN_LEN / 100) / 10} m of 1.75 mm filament, for ${3 * plans.length} pins (PLA or PETG; any you print with)`,
     `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
     'BUILD',
     '1. Bolt the bases together, working from behind. Any side of a base fits any side of another,',
@@ -173,7 +173,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   Each screw goes through a slot, so the strip can sit a little to either side.',
     '   Its sloped edge faces down and its wider face faces the wall.',
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
-    '4. Glue two pins into each petal, then press the petals in, in this order.',
+    `4. Cut 1.75 mm filament into ${3 * plans.length} pins, ${PIN_LEN} mm long (anything from 8 to 10 mm works),`,
+    '   and glue three into the holes under each petal\'s foot. Then press the petals in, in this order.',
     '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
     '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
     '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',
@@ -189,12 +190,11 @@ const PETALS_PER_PLATE = 6; // about; more saves no more time, and a failed prin
 export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
-  const { params, lay, plans, pieces, pin, cleat, checks } = model;
+  const { params, lay, plans, pieces, cleat, checks } = model;
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
   plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print))));
-  files.set('pin.stl', solidToStl(pin));
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
@@ -204,7 +204,6 @@ export function buildFiles(wasm, model) {
     platesOf(stls, about).forEach((plate, i) => files.set(`plates/${name}_${two(i + 1)}.stl`, plate));
   addPlates('petals', all('petal_'), PETALS_PER_PLATE);
   addPlates('bases', params.numbers ? all('base_') : times(lay.bases.length, files.get('base.stl')));
-  addPlates('pins', times(2 * plans.length, files.get('pin.stl')));
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
   files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));

@@ -24,7 +24,6 @@ for (const over of designs)
     const solids = [
       ...model.lay.bases.map(b => [`base ${b.n}`, buildBase(wasm, p, b)]),
       ...model.pieces.map((x, i) => [`petal ${i + 1}`, x.print]),
-      ['pin', model.pin],
       ...Object.entries(buildCleat(wasm, p, model.lay)).filter(([, v]) => Array.isArray(v))
         .flatMap(([k, v]) => v.map((s, i) => [`cleat ${k} ${i + 1}`, s])),
     ];

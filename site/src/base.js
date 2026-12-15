@@ -105,17 +105,18 @@ function plainBase(wasm, params) {
     ...corner.map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
     // Under a pin socket, so nothing overhangs it: the boss narrows into the post by a 45° cone.
     ...posts.flatMap(([x, y]) => [post(wasm, C.POST_D, x, y, 0, under),
-      taper(wasm, x, y, under - C.BOSS_H, C.BOSS_D / 2, C.POST_D / 2)]),
+      ...(C.BOSS_D > C.POST_D ? [taper(wasm, x, y, under - C.BOSS_H, C.BOSS_D / 2, C.POST_D / 2)] : [])]),
     ...[0, 1, 2, 3, 4, 5].map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
   ];
-  // Round sockets, so the D-shaped pins go into any two corners a third of a turn apart. Over a
-  // post the socket stops past the pin's end and narrows by a 45° cone into the screw's pilot hole.
-  const sr = C.PIN_D / 2 + clearance, floor = D - C.PIN_IN_BASE - SOCKET_SPARE;
+  // A pin hole in every corner, so a petal's pins go in turned any of six ways. None has a floor:
+  // a pin cut long just goes further in. Over a post the hole runs on into the screw's pilot
+  // hole; if the pin hole is the wider, it narrows into it by a 45° cone, so nothing overhangs.
+  const sr = C.PIN_D / 2 + clearance, floor = D - C.PIN_IN_BASE - SOCKET_SPARE, pr = C.PILOT_D / 2;
   const socket = ([x, y]) => post(wasm, 2 * sr, x, y, under - C.BOSS_H - OVER, D + OVER);
   const postSocket = ([x, y]) => Manifold.union([
     post(wasm, 2 * sr, x, y, floor, D + OVER),
-    taper(wasm, x, y, floor, sr, C.PILOT_D / 2),
-    post(wasm, C.PILOT_D, x, y, -OVER, floor - (sr - C.PILOT_D / 2) + 0.01),
+    ...(sr > pr ? [taper(wasm, x, y, floor, sr, pr)] : []),
+    post(wasm, C.PILOT_D, x, y, -OVER, floor - Math.max(0, sr - pr) + 0.01),
   ]);
   const cuts = [
     ...corner.map((c, k) => (POST_CORNERS.includes(k) ? postSocket(c) : socket(c))),

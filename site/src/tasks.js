@@ -5,7 +5,7 @@ import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
 import { buildLed } from './led.js';
-import { buildPin, pinsInPlace } from './pin.js';
+import { pinsInPlace } from './pin.js';
 import { buildCleat } from './cleat.js';
 import { findClashes } from './checks.js';
 import { buildFrame, buildFiles, orderOf, reportOn, zipFiles } from './exporters.js';
@@ -59,7 +59,7 @@ export const TASKS = {
     const lay = layout(params);
     return [...buildFiles(wasm, {
       error: null, params, lay, plans: petalPlan(params, lay), pieces: meshes.map(mesh => ({ mesh })),
-      pin: buildPin(wasm), cleat: buildCleat(wasm, params, lay), checks,
+      cleat: buildCleat(wasm, params, lay), checks,
     })];
   },
   zip: (wasm, { files }) => zipFiles(new Map(files)),

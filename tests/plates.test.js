@@ -20,13 +20,13 @@ test('parts on a plate stay on the bed and apart', () => {
     assert.deepEqual(arrange(Array(n).fill([50, 50]), 6).map(p => p.length), counts);
   assert.deepEqual(arrange([[300, 10], [10, 10]]), [[{ index: 1, x: 5, y: 5 }]]); // too big: left out
 });
-test('plates hold every petal, base and pin', async () => {
+test('plates hold every petal and base', async () => {
   const wasm = await loadKernel();
   for (const numbers of [true, false]) {
     const files = buildFiles(wasm, generate(wasm, { ...defaults(), numbers }));
     const faces = start => [...files].filter(([n]) => n.startsWith(start)).reduce((sum, [, stl]) => sum + (stl.length - 84) / 50, 0);
     assert.equal(faces('plates/petals_'), faces('petal_'));
     assert.equal(faces('plates/bases_'), faces('base') * (numbers ? 1 : 7));
-    assert.equal(faces('plates/pins_'), faces('pin.stl') * 14);
+    assert.ok(![...files.keys()].some(n => n.includes('pin')), 'pins are cut from filament, not printed');
   }
 });

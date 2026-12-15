@@ -3,7 +3,7 @@
 import { PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 
 /** Round pin section, grown by `grow` all round for a hole. */
-export const pinSection = (wasm, grow = 0) => wasm.CrossSection.circle(PIN_D / 2 + grow, 32);
+const pinSection = (wasm, grow = 0) => wasm.CrossSection.circle(PIN_D / 2 + grow, 32);
 
 /** Upright at the origin. */
 export const pinCutter = (wasm, z0, z1, clearance) =>

@@ -9,7 +9,7 @@ import { buildPiece } from '../site/src/petal.js';
 import { buildBase, baseEnvelope } from '../site/src/base.js';
 import { ledInPlace } from '../site/src/led.js';
 import { SHAPES } from '../site/src/petalShape.js';
-import { FOOT_T } from '../site/src/constants.js';
+import { FOOT_T, PIN_SPOTS } from '../site/src/constants.js';
 
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} vs ${b}`);
 const setup = async over => {
@@ -20,7 +20,7 @@ const setup = async over => {
 test('three filament pins hold every petal', async () => {
   const pins = pinsInPlace(await loadKernel()), c = checkSolid(pins);
   assert.equal(c.ok, true); assert.equal(pins.decompose().length, 3);
-  near(c.max[0] - c.min[0], 33 + 1.75, 0.02); near(c.max[2] - c.min[2], 9, 0.001); // 9 mm of 1.75 mm filament each
+  near(c.max[0] - c.min[0], 2 * PIN_SPOTS[0][0] + 1.75, 0.001); near(c.max[2] - c.min[2], 9, 0.001); // 9 mm of 1.75 mm filament each
 });
 for (const shape of SHAPES)
   test(`${shape}: grows out of its hex foot, with no stem or gap`, async () => {

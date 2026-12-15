@@ -368,7 +368,7 @@ function showStatus() {
   const { supports } = printingLines(model.checks.printing);
   const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
   $('status').replaceChildren(
-    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${3 * model.plans.length} pins, ${model.plans.length} LEDs` }),
+    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${PIN_SPOTS.length * model.plans.length} pins, ${model.plans.length} LEDs` }),
     ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
     ...(lines.length ? [note('bad', title, lines)] : []),
     supports.length ? note('warn', 'Needs supports to print', supports)

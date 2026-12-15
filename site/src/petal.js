@@ -106,7 +106,7 @@ function ledFunnel(wasm, hollow) {
 }
 
 /** How much wider the LED's hole through a foot gets per mm up: 45°, a floor that faces up, so it prints without supports. */
-export const FOOT_FUNNEL_SPREAD = 1;
+const FOOT_FUNNEL_SPREAD = 1;
 
 /**
  * The LED's hole through a leaf petal's foot, as a cone: LED_WELL_D at the back, wider at the top, so more light
@@ -120,7 +120,7 @@ function footFunnel(wasm, petals) {
 
 export function buildPiece(wasm, params, plan) {
   const { keepOut, foot } = shared(wasm, params);
-  const marked = () => foot.subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n)));
+  const marked = (...more) => foot.subtract(wasm.Manifold.union([...plateMarks(wasm, 0, plan.n), ...more]));
   const inPlace = print => ({ print, world: print.translate([plan.x, plan.y, params.depth]) });
   if (isHorn(params.shape)) {
     const { Manifold } = wasm, { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));
@@ -131,5 +131,5 @@ export function buildPiece(wasm, params, plan) {
   const [main] = plan.members; // only the main petal of a piece can stand behind the LED, and then it is alone there
   const cut = main.front ? keepOut : keepOut.add(overhangBehind(wasm, params, main));
   const kept = petals.subtract(cut);
-  return inPlace(kept.add(marked().subtract(footFunnel(wasm, kept))));
+  return inPlace(kept.add(marked(footFunnel(wasm, kept))));
 }

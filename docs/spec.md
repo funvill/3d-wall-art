@@ -276,11 +276,11 @@ export function mulberry32(a) {
 | `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | petal number under its foot, centred at (−16.5, −9.5) |
 | `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle 4 mm, under a foot at (16.5, −9.5), point toward +Y |
 | `PIN_D`, `PIN_LEN` | 1.75, 9 | pins are 1.75 mm filament cut 9 mm long (5 mm D-section pins until 1.0.7) |
-| `PIN_SPOTS` | (±16.5, 9.5), (0, −19.05) | the three pins of every petal; a base has holes at these and their turns by 60° |
+| `PIN_R`, `PIN_SPOTS` | 19.04, corners 0, 2 and 4 at PIN_R (≈ (±16.49, 9.52) and (0, −19.04)) | the three pins of every petal (until 1.0.8 the upper two were at (±16.5, 9.5), 0.02 mm off the corner line); a base has holes at these and their turns by 60° |
 | `BOSS_D`, `BOSS_H` | 6, 3 | socket bosses under the plate; each socket goes right through plate and boss |
 | `FOOT_T`, `FOOT_GAP` | 6, 0.3 | petal foot thickness, and its set-back on each side |
 | `PIN_IN_BASE`, `PIN_IN_PETAL` | 5, 4 | pin engagement |
-| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 19.05, 2.7, 8 | cleat posts at (0, ±19.05), under the pin sockets there, from z = 0 to the plate (21.5, beside the socket, until 1.0.5) |
+| `POST_D`, `POST_Y`, `PILOT_D` | 7, 19.05 (`PIN_R`), 2.7 | cleat posts at (0, ±19.05), under the pin holes there, from z = 0 to the plate (21.5, beside the socket, until 1.0.5); the pilot hole runs from the back up into the pin hole (8 mm deep until 1.0.8) |
 | `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at u = 0 |
 | `LED_*` | see `constants.js` | the LED: box 22 × 20 × 10, neck 11, tabs 12 (2.5–6.5 above the box), lens 8, top 13 above the box. Ears and tab heights were read off photos |
 | `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot, at its back (it widens by 1 mm per mm up in leaf petals); air kept between lens and petals |

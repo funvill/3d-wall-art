@@ -11,7 +11,7 @@ import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks
 import { buildCleat } from './cleat.js';
 import { checkPrint, printingLines } from './printcheck.js';
 import { toPreset } from './params.js';
-import { FOOT_GAP, LED_WELL_D, MARK_Y, NUM_X, PIN_D, PIN_LEN, PIN_SPOTS, UP_SIZE, UP_X } from './constants.js';
+import { FOOT_GAP, LED_WELL_D, MARK_Y, NUM_X, PIN_D, PIN_LEN, PIN_LEN_RANGE, PIN_SPOTS, UP_SIZE, UP_X, hexCorner } from './constants.js';
 
 export const two = n => String(n).padStart(2, '0');
 
@@ -85,7 +85,7 @@ export function problemLines({ clashes, insertion, thin, printing }) {
 const mapKey = numbers => [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
   `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
-  'Dashed: the triangle and number under the foot (triangle points up the wall) and its three pins.',
+  `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`,
   'Insert #: when the petal goes in. Press them in in that order, or one may block another.',
 ];
 
@@ -96,9 +96,9 @@ export function assemblyMapSvg(params, lay, plans, order) {
   const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
   const w = Math.max(Math.max(...xs) + params.hexSize / 2 + pad - x0, 190), h = Math.max(...ys) + R + pad - y0;
   const f = n => n.toFixed(2);
-  const hexAt = (x, y, r) => [0, 1, 2, 3, 4, 5].map(i => {
-    const a = (30 + 60 * i) * Math.PI / 180;
-    return `${f(x + r * Math.cos(a))},${f(y + r * Math.sin(a))}`;
+  const hexAt = (x, y, r) => [0, 1, 2, 3, 4, 5].map(k => {
+    const [cx, cy] = hexCorner(k, r);
+    return `${f(x + cx)},${f(y + cy)}`;
   }).join(' ');
   const byN = new Map(plans.map(p => [p.n, p]));
   const cells = lay.bases.map(b => {
@@ -132,6 +132,7 @@ export function assemblyMapSvg(params, lay, plans, order) {
 }
 
 export function orderText({ params, lay, plans, checks, cleat }) {
+  const pins = PIN_SPOTS.length * plans.length;
   const { supports } = printingLines(checks.printing);
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
   const bolts = joints * boltHeights(params.depth).length;
@@ -153,7 +154,7 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     ...(bolts ? [`   ${bolts} x M3 x 8 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
       '   (turn them with a 2.5 mm ball-end hex key)'] : []),
     `   ${grid[middle].length} x M3 x 10 mm self-tapping screw, for the cleat on the panel`,
-    `   About ${Math.ceil(3 * plans.length * PIN_LEN / 100) / 10} m of 1.75 mm filament, for ${3 * plans.length} pins (PLA or PETG; any you print with)`,
+    `   About ${Math.ceil(pins * PIN_LEN / 100) / 10} m of ${PIN_D} mm filament, for ${pins} pins (PLA or PETG; any you print with)`,
     `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
     'BUILD',
     '1. Bolt the bases together, working from behind. Any side of a base fits any side of another,',
@@ -174,8 +175,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   Each screw goes through a slot, so the strip can sit a little to either side.',
     '   Its sloped edge faces down and its wider face faces the wall.',
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
-    `4. Cut 1.75 mm filament into ${3 * plans.length} pins, ${PIN_LEN} mm long (anything from 8 to 10 mm works),`,
-    '   and glue three into the holes under each petal\'s foot. Then press the petals in, in this order.',
+    `4. Cut ${PIN_D} mm filament into ${pins} pins, ${PIN_LEN} mm long (anything from ${PIN_LEN_RANGE[0]} to ${PIN_LEN_RANGE[1]} mm works),`,
+    `   and glue ${PIN_SPOTS.length} into the holes under each petal's foot. Then press the petals in, in this order.`,
     '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
     '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
     '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',

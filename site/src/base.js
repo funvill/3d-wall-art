@@ -2,17 +2,14 @@
 // Its shape is the same turned any of six ways; only the numbers on its plate say which way it goes.
 import * as C from './constants.js';
 import { digitsSection } from './digits.js';
+import { pinCutter } from './pin.js';
 
 const OVER = 1; // how far cutters run past the surface they open
 
-function hexSection(wasm, acrossFlats, phase = 30) {
-  const r = acrossFlats / Math.sqrt(3);
-  const pts = [0, 1, 2, 3, 4, 5].map(i => {
-    const a = (phase + 60 * i) * Math.PI / 180;
-    return [r * Math.cos(a), r * Math.sin(a)];
-  });
-  return new wasm.CrossSection([pts]);
-}
+const SIX = [0, 1, 2, 3, 4, 5];
+
+const hexSection = (wasm, acrossFlats) =>
+  new wasm.CrossSection([SIX.map(k => C.hexCorner(k, acrossFlats / Math.sqrt(3)))]);
 
 export const hexPrism = (wasm, acrossFlats, z0, z1) =>
   hexSection(wasm, acrossFlats).extrude(z1 - z0).translate([0, 0, z0]);
@@ -55,42 +52,33 @@ function faceCuts(wasm, params, k) {
   return cuts.map(c => toFace(c, k));
 }
 
-const digitsAt = (wasm, under, number, x, y, turn = 0) =>
-  digitsSection(wasm, String(number), C.LABEL_H, true).extrude(C.RECESS + OVER)
+// Marks recessed upward into a face at z = under, read from below (from behind the wall).
+const digitsAt = (wasm, under, number, height, x, y, turn = 0) =>
+  digitsSection(wasm, String(number), height, true).extrude(C.RECESS + OVER)
     .rotate([0, 0, turn]).translate([x, y, under - OVER]);
+const upMark = (wasm, under, x, y) => {
+  const s = C.UP_SIZE / 2;
+  return new wasm.CrossSection([[[-s, -s], [s, -s], [0, s]]]).extrude(C.RECESS + OVER).translate([x, y, under - OVER]);
+};
 
 /** The numbers on the underside of a base's plate, read from behind: its own below the LED,
  *  an up mark above it, and by each face the number of the base that face meets, top toward it. */
 function baseMarks(wasm, under, base) {
-  const s = C.UP_SIZE / 2;
-  const up = new wasm.CrossSection([[[-s, -s], [s, -s], [0, s]]]).extrude(C.RECESS + OVER).translate([0, -C.BASE_NUM_Y, under - OVER]);
-  return [up, digitsAt(wasm, under, base.n, 0, C.BASE_NUM_Y),
+  return [upMark(wasm, under, 0, -C.BASE_NUM_Y), digitsAt(wasm, under, base.n, C.LABEL_H, 0, C.BASE_NUM_Y),
     ...base.neighbours.flatMap((n, k) => {
       if (n === null) return [];
       const a = 60 * k * Math.PI / 180;
-      return [digitsAt(wasm, under, n, C.LABEL_R * Math.cos(a), C.LABEL_R * Math.sin(a), 60 * k - 90)];
+      return [digitsAt(wasm, under, n, C.LABEL_H, C.LABEL_R * Math.cos(a), C.LABEL_R * Math.sin(a), 60 * k - 90)];
     })];
 }
 
-/** Cutters for the up triangle and the number under a petal's foot, sunk upward into a face at z = under. */
-export function plateMarks(wasm, under, number) {
-  const h = C.RECESS + OVER;
-  const s = C.UP_SIZE / 2;
-  const up = new wasm.CrossSection([[[-s, -s], [s, -s], [0, s]]]).extrude(h).translate([C.UP_X, C.MARK_Y, under - OVER]);
-  if (number === null) return [up];
-  const text = digitsSection(wasm, String(number), C.NUM_H, true).extrude(h);
-  return [up, text.translate([C.NUM_X, C.MARK_Y, under - OVER])];
-}
+/** Cutters for the up triangle and the number under a petal's foot, sunk upward into its underside at z = under. */
+export const plateMarks = (wasm, under, number) =>
+  [upMark(wasm, under, C.UP_X, C.MARK_Y), digitsAt(wasm, under, number, C.NUM_H, C.NUM_X, C.MARK_Y)];
 
-/** The six corners, turned copies of where a petal's pins go. */
-const corners = r => [0, 1, 2, 3, 4, 5].map(k => [r * Math.cos((30 + 60 * k) * Math.PI / 180), r * Math.sin((30 + 60 * k) * Math.PI / 180)]);
-const PIN_R = Math.hypot(...C.PIN_SPOTS[0]);
-// Cleat posts only in the top and bottom corners: a base in the cleat row has one of them on top.
-const POST_CORNERS = [1, 4];
+/** Every corner holds a pin hole; the top and bottom ones also a cleat post under it. */
+const CORNERS = SIX.map(k => ({ at: C.hexCorner(k, C.PIN_R), post: k === C.CORNER.TOP || k === C.CORNER.BOTTOM }));
 const SOCKET_SPARE = 0.5; // room past the end of a pin
-/** A 45° cone from radius r0 at z0, narrowing downward (toward the back) to radius r1. */
-const taper = (wasm, x, y, z0, r0, r1) =>
-  wasm.Manifold.cylinder(r0 - r1, r1, r0, 48).translate([x, y, z0 - (r0 - r1)]);
 
 const kept = new WeakMap(); // kernel -> the plain base of the design it is building
 
@@ -99,29 +87,22 @@ function plainBase(wasm, params) {
   const { hexSize: A, depth: D, clearance, ledHole } = params, key = [A, D, clearance, ledHole].join();
   if (kept.get(wasm)?.key === key) return kept.get(wasm).solid;
   const { Manifold } = wasm, under = D - C.PLATE;
-  const corner = corners(PIN_R), posts = POST_CORNERS.map(k => corner[k]);
   const solids = [
     hexPrism(wasm, A, 0, D).subtract(hexPrism(wasm, A - 2 * C.WALL, -OVER, under)),
-    ...corner.map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
-    // Under a pin socket, so nothing overhangs it: the boss narrows into the post by a 45° cone.
-    ...posts.flatMap(([x, y]) => [post(wasm, C.POST_D, x, y, 0, under),
-      ...(C.BOSS_D > C.POST_D ? [taper(wasm, x, y, under - C.BOSS_H, C.BOSS_D / 2, C.POST_D / 2)] : [])]),
-    ...[0, 1, 2, 3, 4, 5].map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
+    ...CORNERS.flatMap(({ at: [x, y], post: withPost }) => [post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under),
+      ...(withPost ? [post(wasm, C.POST_D, x, y, 0, under)] : [])]),
+    ...SIX.map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
   ];
   // A pin hole in every corner, so a petal's pins go in turned any of six ways. None has a floor:
-  // a pin cut long just goes further in. Over a post the hole runs on into the screw's pilot
-  // hole; if the pin hole is the wider, it narrows into it by a 45° cone, so nothing overhangs.
-  const sr = C.PIN_D / 2 + clearance, floor = D - C.PIN_IN_BASE - SOCKET_SPARE, pr = C.PILOT_D / 2;
-  const socket = ([x, y]) => post(wasm, 2 * sr, x, y, under - C.BOSS_H - OVER, D + OVER);
-  const postSocket = ([x, y]) => Manifold.union([
-    post(wasm, 2 * sr, x, y, floor, D + OVER),
-    ...(sr > pr ? [taper(wasm, x, y, floor, sr, pr)] : []),
-    post(wasm, C.PILOT_D, x, y, -OVER, floor - Math.max(0, sr - pr) + 0.01),
-  ]);
+  // a pin cut long just goes further in. Over a post the hole opens into the wider pilot hole for the
+  // cleat screw, a step that faces up when the base prints plate-down, so nothing overhangs.
+  const floor = D - C.PIN_IN_BASE - SOCKET_SPARE;
   const cuts = [
-    ...corner.map((c, k) => (POST_CORNERS.includes(k) ? postSocket(c) : socket(c))),
+    ...CORNERS.flatMap(({ at: [x, y], post: withPost }) => withPost
+      ? [pinCutter(wasm, floor, D + OVER, clearance).translate([x, y, 0]), post(wasm, C.PILOT_D, x, y, -OVER, floor + 0.01)]
+      : [pinCutter(wasm, under - C.BOSS_H - OVER, D + OVER, clearance).translate([x, y, 0])]),
     Manifold.cylinder(C.PLATE + 2 * OVER, ledHole / 2, ledHole / 2, 96).translate([0, 0, under - OVER]),
-    ...[0, 1, 2, 3, 4, 5].flatMap(k => faceCuts(wasm, params, k)),
+    ...SIX.flatMap(k => faceCuts(wasm, params, k)),
   ];
   const solid = Manifold.union(solids).subtract(Manifold.union(cuts));
   solid.numTri(); // work it out now, once

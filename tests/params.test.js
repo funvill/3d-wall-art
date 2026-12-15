@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SHAPES } from '../site/src/petalShape.js';
 import { LOOKS, applyLook } from '../site/src/looks.js';
-import { defaults, encodeHash, decodeHash, toPreset, fromPreset } from '../site/src/params.js';
+import { defaults, encodeHash, decodeHash, toPreset, fromPreset, linkVersion } from '../site/src/params.js';
+import { VERSION } from '../site/src/version.js';
 import { mulberry32 } from '../site/src/rng.js';
 
 test('defaults', () => {
@@ -11,7 +12,7 @@ test('defaults', () => {
   assert.equal(p.reach, 1.6); assert.equal(p.minWall, 1.2); assert.equal(p.clearance, 0.15);
 });
 test('hash round trip keeps only changes', () => {
-  assert.equal(encodeHash(defaults()), '#');
+  assert.equal(encodeHash(defaults()), `#v=${VERSION}`); // links name the version that made them
   const p = { ...defaults(), rings: 3, shape: 'quill', numbers: false };
   assert.deepEqual(decodeHash(encodeHash(p)), p);
 });
@@ -59,4 +60,9 @@ test('the version is the same in the page and in package.json, and goes into pre
   const { readFile } = await import('node:fs/promises');
   assert.equal(JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version, VERSION);
   assert.equal(JSON.parse(toPreset(defaults())).generator, VERSION);
+});
+test('a link names its version, and old links without one still open', () => {
+  assert.equal(linkVersion(encodeHash({ ...defaults(), shape: 'flame' })), VERSION);
+  assert.equal(linkVersion('#shape=flame'), null);
+  assert.equal(decodeHash('#shape=flame').shape, 'flame');
 });

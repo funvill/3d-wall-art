@@ -26,6 +26,9 @@ for (const shape of HORNS) {
     for (const { print } of pieces) {
       const solidAt = (x, y, z) => print.intersect(Manifold.cube([0.2, 0.2, 0.2], true).translate([x, y, z])).volume() > 0;
       for (const [x, y] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) assert.ok(!solidAt(x, y, FOOT_T + 2), `${x} ${y}`);
+      // The LED's hole opens into a cone in the foot, wider than the hole itself, so light reaches the whole chamber.
+      for (const [x, y] of [[8.5, 0], [-8.5, 0], [0, 8.5], [0, -8.5]]) assert.ok(!solidAt(x, y, FOOT_T - 1.5), `cone at ${x} ${y}`);
+      assert.ok(solidAt(8.5, 0, 1), 'the foot is whole below the cone');
       // Nothing but the LED's own hole lets light out: fill that, and the hollow is sealed in.
       const plug = Manifold.cylinder(FOOT_T, 8, 8, 64);
       assert.ok(print.add(plug).decompose().length === 1);

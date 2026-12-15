@@ -66,6 +66,7 @@ button:disabled { opacity: .5; cursor: default; }
 .counts { margin: 0 0 8px; color: var(--muted); }
 .note { border: 1px solid; border-radius: 6px; padding: 8px 12px; }
 .note + .note { margin-top: 8px; }
+#old-link:empty { display: none; }
 .note p { margin: 0; font-weight: 600; }
 .note ul { margin: 6px 0 0; padding-left: 18px; max-height: 180px; overflow-y: auto; }
 .note.good { background: var(--good-bg); border-color: var(--good-line); color: var(--good-ink); }

@@ -91,13 +91,28 @@ function shared(wasm, { hexSize, clearance }) {
 }
 
 /** print: standing on its foot, ready for the bed. world: in place on its base. */
+/** Where the funnel from the LED's hole starts to open, above the back of the foot (mm), and how fast it opens. */
+const FUNNEL_FROM = 1, FUNNEL_SPREAD = 1.5; // mm wider per mm up: a floor that faces up, so it prints without supports
+
+/**
+ * A cone from the LED's hole up into the hollow of a full-tile shape, so the light spreads into the whole
+ * chamber instead of shining up a straight tube. It stays inside the hollow's footprint, clear of the pins.
+ */
+function ledFunnel(wasm, hollow) {
+  const { Manifold, CrossSection } = wasm, well = LED_WELL_D / 2, rise = FOOT_T - FUNNEL_FROM;
+  const footprint = hollow.slice(FOOT_T + 0.05).add(CrossSection.circle(well, 96));
+  return Manifold.cylinder(rise + 0.05, well, well + FUNNEL_SPREAD * (rise + 0.05), 96).translate([0, 0, FUNNEL_FROM])
+    .intersect(footprint.extrude(rise + 0.1).translate([0, 0, FUNNEL_FROM - 0.05]));
+}
+
 export function buildPiece(wasm, params, plan) {
   const { keepOut, foot } = shared(wasm, params);
   const marked = () => foot.subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n)));
   const inPlace = print => ({ print, world: print.translate([plan.x, plan.y, params.depth]) });
   if (isHorn(params.shape)) {
-    const { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));
-    return inPlace(body.subtract(hollow.add(ledRoomPointed(wasm, FOOT_T))).add(marked()));
+    const { Manifold } = wasm, { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));
+    const air = Manifold.union([hollow, ledRoomPointed(wasm, FOOT_T), ledFunnel(wasm, hollow)]);
+    return inPlace(body.add(marked()).subtract(air));
   }
   const petals = wasm.Manifold.union(plan.members.map(m => petalOnFoot(wasm, params, m)));
   const [main] = plan.members; // only the main petal of a piece can stand behind the LED, and then it is alone there

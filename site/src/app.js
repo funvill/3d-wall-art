@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { createPool } from './pool.js';
-import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
+import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
 import { closeIn, isHorn } from './hornShape.js';
 import { shapePicker } from './shapePicker.js';
@@ -526,6 +526,12 @@ function setParams(next) {
 const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => { params.shape = shape; showUseful(); changed(); });
 showUseful();
 $('version').textContent = `Version ${VERSION}`;
+{ // a link from another version may come out differently here: say so
+  const made = linkVersion(location.hash);
+  if (made && made !== VERSION)
+    $('old-link').replaceChildren(note('warn', `This link was made with version ${made}`,
+      [`This is version ${VERSION}, so the parts may not match what the link showed then.`]));
+}
 $('about-version').textContent = VERSION;
 $('about-open').onclick = () => $('about').showModal();
 $('about').addEventListener('click', e => { if (e.target === $('about')) $('about').close(); }); // a click outside the box

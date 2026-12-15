@@ -389,11 +389,12 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - The middle line starts upright, leans, and bends up toward the tip (`tipCurl` plus 0.45 for `horn`, 0.35 for `sprout`) or droops. No ring leans out more than 0.93 mm per mm up past the one below, so the outside always prints without supports. `tentacle` also waves sideways.
 - The hollow keeps at least `max(minWall + 0.1, 0.7·thickness)` from the outside, measured in 3D, and no ring of it starts further out than the ring above can reach at 0.93 mm per mm, so its roof prints too. It ends in a point. The LED's room is cut with a 45° point on top instead of a dome.
 - Width (`widthRatio`) sets how far up the body stays full; tip sharpness sets the tip; ridge or cup sets the ridges of `horn` and `tentacle`.
+- The LED's hole through the foot opens into a cone 1 mm above the back of the foot, 1.5 mm wider for every 1 mm up (an upward-facing slope that needs no supports), so the light spreads into the whole chamber rather than up a straight tube. The cone stays inside the hollow's footprint and clear of the pins (Dec 14, 2026, version 1.0.2).
 - Pose: the same as leaves, with half the random variation, tilt 45–88°, and the centre tile upright (88°) unless sweeping. Leaning in (not shells), a tile's lean is held to 0.4 of its distance from the middle (0.25 for `crystal`, 0.15 for `lotus`), so the tips close up evenly without meeting.
 
 **LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
 
-**Version.** `site/src/version.js` holds the generator's version, the same as `package.json`. It is shown on the page and in the About box (a dialog on the same page, with links to the source and to abluestar.com), and written into `preset.json` and `assembly_order.txt`.
+**Version.** `site/src/version.js` holds the generator's version, the same as `package.json`. Every change asked for raises the last number. Links start with `v=` and the version that made them; a link from another version opens with a note saying so. It is shown on the page and in the About box (a dialog on the same page, with links to the source and to abluestar.com), and written into `preset.json` and `assembly_order.txt`.
 
 **Shape picker.** The Shape control opens a grid of pictures, one tile in each shape, drawn once from the drafts the first time it opens.
 

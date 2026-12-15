@@ -56,11 +56,15 @@ export function sanitize(obj) {
   return Object.fromEntries(PARAM_DEFS.map(d => [d.key, cleanValue(d, src[d.key])]));
 }
 
+/** A link to a design. It starts with the version that made it, so feedback on a link names its version. */
 export function encodeHash(params) {
-  const q = new URLSearchParams();
+  const q = new URLSearchParams({ v: VERSION });
   for (const d of PARAM_DEFS) if (params[d.key] !== d.def) q.set(d.key, String(params[d.key]));
   return `#${q}`;
 }
+
+/** The version a link was made with, or null for a link from before links carried one. */
+export const linkVersion = str => new URLSearchParams(str.replace(/^#/, '')).get('v');
 
 export function decodeHash(str) {
   return sanitize(Object.fromEntries(new URLSearchParams(str.replace(/^#/, ''))));

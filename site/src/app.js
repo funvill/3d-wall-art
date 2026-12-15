@@ -8,7 +8,7 @@ import { LOOKS, applyLook } from './looks.js';
 import { closeIn, isHorn } from './hornShape.js';
 import { shapePicker } from './shapePicker.js';
 import { VERSION } from './version.js';
-import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
+import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
 import { draftPetals } from './petal.js';
@@ -169,10 +169,13 @@ const meshGeometry = ({ positions, indices }) => {
   geometry.computeVertexNormals();
   return geometry;
 };
-function hexGeometry(across, height) { // standing on z = 0, corners pointing up and down the wall
-  const geometry = new THREE.CylinderGeometry(across / Math.sqrt(3), across / Math.sqrt(3), height, 6)
-    .rotateX(Math.PI / 2).translate(0, 0, height / 2).toNonIndexed();
-  geometry.computeVertexNormals(); // flat sides
+/** A hex standing on z = 0, corners up and down the wall, with the LED's round hole through it. */
+function holedHexGeometry(across, height, hole) {
+  const r = across / Math.sqrt(3), shape = new THREE.Shape();
+  for (let k = 0; k <= 6; k++) shape[k ? 'lineTo' : 'moveTo'](r * Math.cos(Math.PI / 2 + k * Math.PI / 3), r * Math.sin(Math.PI / 2 + k * Math.PI / 3));
+  shape.holes.push(new THREE.Path().absarc(0, 0, hole / 2, 0, 2 * Math.PI, true));
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: 48 }).toNonIndexed();
+  geometry.computeVertexNormals();
   return geometry;
 }
 
@@ -328,7 +331,7 @@ function showDraft() {
   clearParts(lay);
   if (!lay.error) {
     const { hexSize: A, depth } = params;
-    const baseShape = hexGeometry(A - 0.2, depth), footShape = hexGeometry(A - 2 * FOOT_GAP, FOOT_T);
+    const baseShape = holedHexGeometry(A - 0.2, depth, params.ledHole), footShape = holedHexGeometry(A - 2 * FOOT_GAP, FOOT_T, LED_WELL_D);
     const pinShape = new THREE.CylinderGeometry(PIN_D / 2, PIN_D / 2, PIN_IN_BASE + PIN_IN_PETAL, 24)
       .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
     petalPlan(params, lay).forEach((plan, i) => {
@@ -526,12 +529,13 @@ function setParams(next) {
 const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => { params.shape = shape; showUseful(); changed(); });
 showUseful();
 $('version').textContent = `Version ${VERSION}`;
-{ // a link from another version may come out differently here: say so
+/** A link from another version may come out differently here: say so. */
+function showLinkVersion() {
   const made = linkVersion(location.hash);
-  if (made && made !== VERSION)
-    $('old-link').replaceChildren(note('warn', `This link was made with version ${made}`,
-      [`This is version ${VERSION}, so the parts may not match what the link showed then.`]));
+  $('old-link').replaceChildren(...(made && made !== VERSION ? [note('warn', `This link was made with version ${made}`,
+    [`This is version ${VERSION}, so the parts may not match what the link showed then.`])] : []));
 }
+showLinkVersion();
 $('about-version').textContent = VERSION;
 $('about-open').onclick = () => $('about').showModal();
 $('about').addEventListener('click', e => { if (e.target === $('about')) $('about').close(); }); // a click outside the box
@@ -601,7 +605,7 @@ $('link').onclick = async () => {
   }
   setTimeout(() => { $('link').textContent = 'Copy link'; }, 2000);
 };
-addEventListener('hashchange', () => setParams(decodeHash(location.hash)));
+addEventListener('hashchange', () => { showLinkVersion(); setParams(decodeHash(location.hash)); });
 
 showDraft(); // something to look at while the first build runs
 regenerate();

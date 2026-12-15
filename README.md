@@ -55,7 +55,8 @@ off then, because they can take most of a minute on a big panel.
 ## Versions
 
 The page shows its version next to the title, and **About** opens a box with links to this repository. `preset.json` and
-`assembly_order.txt` record the version that made them. Every change raises the last number by one, so
+`assembly_order.txt` record the version that made them. **Copy link** gives a link that starts with the version, and a link from another version opens with a note saying so.
+Every change raises the last number by one, so
 feedback can name the version it is about. Change `site/src/version.js` and `package.json` together.
 
 ## Publish it

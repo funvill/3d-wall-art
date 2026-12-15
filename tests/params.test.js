@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { SHAPES } from '../site/src/petalShape.js';
+import { LOOKS, applyLook } from '../site/src/looks.js';
 import { defaults, encodeHash, decodeHash, toPreset, fromPreset } from '../site/src/params.js';
 import { mulberry32 } from '../site/src/rng.js';
 
@@ -35,4 +37,16 @@ test('preset round trip and bad preset', () => {
 test('mulberry32 is repeatable', () => {
   const a = mulberry32(1), b = mulberry32(1), c = mulberry32(2);
   const x = a(); assert.equal(x, b()); assert.notEqual(x, c()); assert.ok(x >= 0 && x < 1);
+});
+test('every shape and look survives a link and a preset file', () => {
+  for (const p of [...SHAPES.map(shape => ({ ...defaults(), shape })), ...Object.keys(LOOKS).map(n => applyLook(defaults(), n))]) {
+    assert.deepEqual(decodeHash(encodeHash(p)), p);
+    assert.deepEqual(fromPreset(toPreset(p)), p);
+  }
+});
+test('a look keeps the sizes tuned to the printer and the LEDs', () => {
+  const mine = { ...defaults(), ledHole: 12.5, clearance: 0.2, hexSize: 60, depth: 20, seed: 7, twist: 40 };
+  const p = applyLook(mine, 'Ocean swell');
+  assert.equal(p.shape, 'horn'); assert.equal(p.twist, 0);
+  for (const k of ['ledHole', 'clearance', 'hexSize', 'depth', 'seed']) assert.equal(p[k], mine[k]);
 });

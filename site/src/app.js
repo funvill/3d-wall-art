@@ -4,6 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { createPool } from './pool.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
+import { LOOKS, applyLook } from './looks.js';
+import { isHorn } from './hornShape.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
@@ -18,22 +20,30 @@ import { problemLines } from './exporters.js';
 const $ = id => document.getElementById(id);
 
 const FOLDERS = {
-  Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)' },
+  Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)' },
   Base: { hexSize: 'Hex size (mm)', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
   Petals: {
     shape: 'Shape', reach: 'Reach (x hex size)', widthRatio: 'Width (x length)', tipSharpness: 'Tip sharpness',
     ridgeCup: 'Ridge or cup depth', tipCurl: 'Tip curl', thickness: 'Thickness (mm)',
   },
   Layout: {
-    twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
+    lean: 'Leaning', twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
     ringCount: 'Petals on inner bases', extraReach: 'Inner rings', seed: 'Seed',
   },
   Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
 };
 const STEPS = {
-  diameter: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
+  diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
   thickness: 0.1, blendSize: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
+
+const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile shapes)': 'in', 'Sweep across': 'sweep' };
+const SHAPE_NAMES = {
+  'Agave leaf': 'agave', 'Echeveria spoon': 'echeveria', 'Dahlia quill': 'quill', Teardrop: 'teardrop', 'Faceted blade': 'faceted',
+  'Pinecone scale': 'pinecone', 'Lotus, two layers': 'lotus', 'Scallop shell': 'shell', Flame: 'flame',
+  'Horn, full tile': 'horn', 'Sprout, full tile': 'sprout', 'Tentacle, full tile': 'tentacle', 'Crystal, full tile': 'crystal',
+};
+const CHOICES = { lean: LEANS, shape: SHAPE_NAMES };
 
 const params = decodeHash(location.hash);
 const pool = createPool();
@@ -477,28 +487,38 @@ lightFolder.add(lights, 'room', 0, 1, 0.05).name('Room light');
 lightFolder.add(lights, 'shadows').name('Shadows');
 applyLights();
 
+const look = { name: '' };
+const lookControl = gui.add(look, 'name', { 'Choose…': '', ...Object.fromEntries(Object.keys(LOOKS).map(n => [n, n])) })
+  .name('Start from a look').onChange(name => name && setParams(applyLook(params, name)));
 const controls = new Map();
 for (const [folderName, labels] of Object.entries(FOLDERS)) {
   const folder = gui.addFolder(folderName);
   for (const [key, label] of Object.entries(labels)) {
     const def = PARAM_DEFS.find(d => d.key === key);
-    const control = def.type === 'choice' ? folder.add(params, key, def.choices)
+    const control = def.type === 'choice' ? folder.add(params, key, CHOICES[key] ?? def.choices)
       : def.type === 'bool' ? folder.add(params, key)
         : folder.add(params, key, def.min, def.max, STEPS[key] ?? 1);
-    controls.set(key, control.name(label).onChange(() => { showOutlineSize(); changed(); }));
+    controls.set(key, control.name(label).onChange(() => { showUseful(); changed(); }));
   }
 }
-function showOutlineSize() {
+/** Only the settings that do something for this outline and shape. */
+function showUseful() {
+  const horn = isHorn(params.shape);
+  look.name = ''; // a look is a starting point, not a setting
+  lookControl.updateDisplay();
   controls.get('rings').show(params.outline === 'hex');
   controls.get('diameter').show(params.outline === 'round');
+  for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
+  for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn && params.shape !== 'lotus');
+  controls.get('tiltCentre').show(!(horn && params.lean === 'in'));
 }
 function setParams(next) {
   Object.assign(params, next);
   for (const c of controls.values()) c.updateDisplay();
-  showOutlineSize();
+  showUseful();
   changed();
 }
-showOutlineSize();
+showUseful();
 
 // ---------- buttons ----------
 function save(name, data, type = 'application/octet-stream') {

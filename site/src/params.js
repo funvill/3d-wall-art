@@ -1,15 +1,19 @@
 // The user-facing settings, and their coding as a link and as a preset file.
+import { SHAPES } from './petalShape.js';
+
 const num = (key, def, min, max) => ({ key, type: 'number', def, min, max });
 const int = (key, def, min, max) => ({ key, type: 'int', def, min, max });
 const choice = (key, def, choices) => ({ key, type: 'choice', def, choices });
 
 export const PARAM_DEFS = [
-  choice('outline', 'hex', ['hex', 'round']),
+  choice('outline', 'hex', ['hex', 'round', 'rectangle']),
   int('rings', 1, 1, 5),
   num('diameter', 150, 80, 480),
+  num('panelWidth', 300, 100, 440),
+  num('panelHeight', 200, 100, 440),
   num('hexSize', 50, 50, 100),
   num('depth', 16, 16, 40),
-  choice('shape', 'agave', ['agave', 'echeveria', 'quill', 'teardrop', 'faceted', 'pinecone']),
+  choice('shape', 'agave', SHAPES),
   num('reach', 1.6, 0.8, 2.5),
   num('widthRatio', 0.6, 0.2, 0.8),
   num('tipSharpness', 0.6, 0, 1),
@@ -19,6 +23,7 @@ export const PARAM_DEFS = [
   num('blendSize', 0.8, 0.3, 1),
   num('tiltCentre', 65, 35, 75),
   num('tiltRim', 50, 35, 75),
+  choice('lean', 'out', ['out', 'in', 'sweep']),
   num('twist', 0, -90, 90),
   int('ringCount', 2, 1, 3),
   int('extraReach', 1, 0, 3),

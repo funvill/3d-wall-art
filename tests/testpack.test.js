@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadKernel, checkSolid } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
-import { SHAPES } from '../site/src/petalShape.js';
 import { buildLadder, buildLedGauge, buildTextSample, buildTestPack } from '../site/src/testpack.js';
 
 test('ladder and text sample are valid', async () => {
@@ -17,7 +16,7 @@ test('test pack contents do not depend on the current outline', async () => {
   const wasm = await loadKernel();
   for (const over of [{}, { outline: 'round', diameter: 480, numbers: false, depth: 20 }]) {
     const files = buildTestPack(wasm, { ...defaults(), ...over });
-    for (const name of ['tp_base_01.stl', 'tp_base_02.stl', 'tp_base_03.stl', ...SHAPES.map(s => `tp_petal_${s}.stl`),
+    for (const name of ['tp_base_01.stl', 'tp_base_02.stl', 'tp_base_03.stl', 'tp_petal_agave.stl',
       'tp_petal_centre.stl', 'tp_led_gauge.stl', 'tp_ladder.stl', 'tp_text.stl', 'tp_readme.txt']) assert.ok(files.has(name), name);
     const stls = [...files].filter(([n]) => n.endsWith('.stl'));
     assert.ok(files.has('tp_pin.stl'));

@@ -6,7 +6,6 @@ import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
 import { buildPin, pinCutter } from './pin.js';
 import { digitsSection } from './digits.js';
-import { SHAPES } from './petalShape.js';
 import { solidToStl, two } from './exporters.js';
 
 const OVER = 1;
@@ -50,11 +49,9 @@ export function buildTestPack(wasm, params) {
   for (const b of lay.bases.slice(0, 3))
     add(`tp_base_${two(b.n)}.stl`, baseToPrint(buildBase(wasm, p, b), p.depth),
       'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and labels. Then snap an LED into each and run its cable through the wall gaps');
-  for (const shape of SHAPES) {
-    const q = { ...p, shape }, plan = petalPlan(q, lay)[2];
-    add(`tp_petal_${shape}.stl`, buildPiece(wasm, q, plan).print, `${shape} petal; its hex foot fits any base. Checks tip, strength and look`);
-  }
-  add('tp_petal_centre.stl', buildPiece(wasm, p, petalPlan(p, lay)[0]).print, 'the centre tile: six petals round the LED');
+  const plans = petalPlan(p, lay); // only the shape in use: printing one of each would take a day
+  add(`tp_petal_${p.shape}.stl`, buildPiece(wasm, p, plans[2]).print, `${p.shape} petal; its hex foot fits any base. Checks tip, strength and look`);
+  add('tp_petal_centre.stl', buildPiece(wasm, p, plans[0]).print, 'the centre tile, over the middle LED');
   add('tp_pin.stl', buildPin(wasm), 'print two per petal; hidden between foot and base. Checks fit');
   add('tp_ladder.stl', buildLadder(wasm),
     `pin sockets 1 to 5 with clearance ${LADDER.map(c => c.toFixed(2)).join(', ')} mm; use the best fit as Fit clearance`);

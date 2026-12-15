@@ -41,3 +41,9 @@ export function ledRoom(wasm, footT) {
     .add(Manifold.cylinder(1.2 * well, well, 0, 96).translate([0, 0, footT]))
     .add(Manifold.cylinder(dome, r, r, 64)).add(Manifold.sphere(r, 32).translate([0, 0, dome]));
 }
+
+/** The same, with a point on top: inside a horn the round end would be a ceiling too flat to print. */
+export function ledRoomPointed(wasm, footT) {
+  const r = (C.LED_LENS_D / 2 + C.LED_CLEAR) / Math.SQRT2, dome = LED_Z + C.LED_LENS_TOP - C.LED_LENS_D / 2;
+  return ledRoom(wasm, footT).add(wasm.Manifold.cylinder(r, r, 0, 64).translate([0, 0, dome + r]));
+}

@@ -14,13 +14,15 @@ function* ringCells(ring) {
 
 export function layout(params) {
   const A = params.hexSize;
-  const round = params.outline === 'round';
+  const R = params.diameter / 2 + 1e-9, [w, h] = [params.panelWidth / 2 + 1e-9, params.panelHeight / 2 + 1e-9];
+  // Outlines cut from an endless grid keep every base whose middle is inside.
+  const inside = { round: (x, y) => Math.hypot(x, y) <= R, rectangle: (x, y) => Math.abs(x) <= w && Math.abs(y) <= h }[params.outline];
   const bases = [];
-  for (let ring = 0; round || ring <= params.rings; ring++) {
+  for (let ring = 0; inside || ring <= params.rings; ring++) {
     const before = bases.length;
     for (const [q, r] of ringCells(ring)) {
       const x = A * (q + r / 2), y = A * (Math.sqrt(3) / 2) * r;
-      if (round && Math.hypot(x, y) > params.diameter / 2 + 1e-9) continue;
+      if (inside && !inside(x, y)) continue;
       bases.push({ n: bases.length + 1, q, r, x, y, ring, neighbours: [] });
     }
     if (bases.length > MAX_BASES)

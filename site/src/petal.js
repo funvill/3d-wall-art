@@ -3,8 +3,9 @@
 // in the middle for the LED. Petals grow around that hole, never over it.
 import { FOOT_T, FOOT_GAP, LED_CLEAR, LED_LENS_D, LED_WELL_D, PIN_IN_PETAL, ROOT_T } from './constants.js';
 import { buildPetalBody, petalMesh } from './petalShape.js';
+import { buildHorn, hornMesh, isHorn } from './hornShape.js';
 import { hexPrism, plateMarks } from './base.js';
-import { ledRoom } from './led.js';
+import { ledRoom, ledRoomPointed } from './led.js';
 import { pinCutters } from './pin.js';
 
 const SOCKET_END_GAP = 0.3;
@@ -22,6 +23,11 @@ function bodyOf(params, m) {
     thickness: params.thickness, minWall: params.minWall,
   };
 }
+
+/** Sizes of a horn, which stands in the middle of its foot. */
+const hornOf = (params, m) => ({
+  ...params, across: params.hexSize - 2 * FOOT_GAP, z0: FOOT_T, length: m.length, width: m.width, tilt: m.tilt, yaw: m.yaw,
+});
 
 /** How far from the middle of the foot, along its yaw, a petal grows: past the LED, or behind it and leaning over. */
 function offsetOf(m, rootT) {
@@ -50,6 +56,7 @@ function overhangBehind(wasm, { hexSize }, { yaw }) {
 
 /** Petal surfaces in print position without any solid modelling: quick to draw, not fit to print. */
 export function draftPetals(params, plan) {
+  if (isHorn(params.shape)) return plan.members.map(m => hornMesh(params.shape, hornOf(params, m)));
   return plan.members.map(m => {
     const o = bodyOf(params, m), { positions: v, indices } = petalMesh(params.shape, o);
     const offset = offsetOf(m, o.rootT);
@@ -86,9 +93,14 @@ function shared(wasm, { hexSize, clearance }) {
 /** print: standing on its foot, ready for the bed. world: in place on its base. */
 export function buildPiece(wasm, params, plan) {
   const { keepOut, foot } = shared(wasm, params);
+  const marked = () => foot.subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n)));
+  const inPlace = print => ({ print, world: print.translate([plan.x, plan.y, params.depth]) });
+  if (isHorn(params.shape)) {
+    const { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));
+    return inPlace(body.subtract(hollow.add(ledRoomPointed(wasm, FOOT_T))).add(marked()));
+  }
   const petals = wasm.Manifold.union(plan.members.map(m => petalOnFoot(wasm, params, m)));
   const [main] = plan.members; // only the main petal of a piece can stand behind the LED, and then it is alone there
   const cut = main.front ? keepOut : keepOut.add(overhangBehind(wasm, params, main));
-  const print = petals.subtract(cut).add(foot.subtract(wasm.Manifold.union(plateMarks(wasm, 0, plan.n))));
-  return { print, world: print.translate([plan.x, plan.y, params.depth]) };
+  return inPlace(petals.subtract(cut).add(marked()));
 }

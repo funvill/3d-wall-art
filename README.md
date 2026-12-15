@@ -11,16 +11,25 @@ npm install
 npm run serve
 ```
 
-Open http://localhost:8080. Pick an outline and a petal shape, press **New variation** until you like it. That shows a
+Open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
+petal shape, and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
 **Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin
 fit, the LED hole, the joints and the face labels on your
-printer. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
+printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
 
 The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the
 picture: the link, presets and files do not include them. Shadows fill in a few seconds after **Apply**.
 
 The address bar always holds the full design, so copying it shares the design.
+
+## Shapes
+
+Leaves (agave, echeveria, quill, teardrop, faceted, pinecone, lotus, scallop shell, flame) lean over the LED from
+beside it. The lotus always comes as two layers with the light between them. Full-tile shapes (horn, sprout, tentacle,
+crystal) fill the whole hexagon and stand over the LED as a hollow shell that glows from inside; they look best in a
+translucent filament and use about 35–50 g of plastic each, against 20–30 g for a leaf. Under **Layout**, **Leaning**
+sets whether everything leans out from the centre, in toward it (full-tile shapes only) or sweeps across the panel.
 
 ## Print it faster
 

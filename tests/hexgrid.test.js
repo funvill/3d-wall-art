@@ -28,3 +28,12 @@ test('faces and rows', () => {
   assert.deepEqual([0,1,2,3,4,5].map(faceIsPeg), [true,false,true,false,true,false]);
   assert.deepEqual(rows(layout(defaults()).bases).map(r => r.map(b => b.n)), [[7, 2], [6, 1, 3], [5, 4]]);
 });
+test('rectangle outline: centred, even on both sides, never too many bases', () => {
+  const size = (panelWidth, panelHeight) => layout({ ...defaults(), outline: 'rectangle', panelWidth, panelHeight });
+  const { bases } = size(300, 200);
+  assert.ok(bases.every(b => Math.abs(b.x) <= 150 && Math.abs(b.y) <= 100));
+  for (const b of bases) assert.ok(bases.some(o => near(o.x, -b.x) && near(o.y, -b.y)));
+  assert.deepEqual(rows(bases).map(r => r.length), [7, 6, 7, 6, 7]);
+  assert.equal(size(440, 100).error, null); assert.equal(size(100, 440).error, null);
+  assert.equal(size(440, 440).error, null);
+});

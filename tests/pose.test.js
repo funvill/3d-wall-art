@@ -37,3 +37,23 @@ test('a single base still gets a plan', () => {
   assert.equal(plans.length, 1);
   assert.ok(plans[0].members.every(m => [m.length, m.width, m.tilt, m.yaw].every(Number.isFinite)));
 });
+test('horns stand alone on every tile, the middle one upright', () => {
+  for (const shape of ['horn', 'sprout', 'tentacle', 'crystal']) for (const lean of ['out', 'in', 'sweep']) {
+    const plans = plansFor({ shape, lean, rings: 2 });
+    assert.ok(plans.every(p => p.members.length === 1));
+    if (lean !== 'sweep') assert.equal(plans[0].members[0].tilt, 88);
+  }
+});
+test('lotus tiles carry a small leaf in front of a big one', () => {
+  const [main, small] = plansFor({ shape: 'lotus', rings: 2 })[12].members;
+  assert.ok(small.front && !main.front && small.yaw === main.yaw && small.length < main.length);
+});
+test('lean: inward points to the middle, sweep splits the panel in two, leaves never lean in', () => {
+  const off = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  for (const p of plansFor({ shape: 'horn', lean: 'in', rings: 2 }).slice(1))
+    assert.ok(off(p.members[0].yaw, Math.atan2(-p.y, -p.x) * 180 / Math.PI) < 9);
+  const sweep = plansFor({ lean: 'sweep', rings: 2 });
+  assert.ok(sweep[0].members.length < 6); // no flower in the middle
+  for (const p of sweep) if (Math.abs(p.y) > 60) assert.ok(off(p.members[0].yaw, p.y > 0 ? 115 : 295) < 9);
+  assert.deepEqual(plansFor({ lean: 'in' }), plansFor({}));
+});

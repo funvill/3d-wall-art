@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadKernel, checkSolid } from '../site/src/kernel.js';
-import { SHAPES, buildPetalBody } from '../site/src/petalShape.js';
+import { LEAVES, buildPetalBody } from '../site/src/petalShape.js';
 
 const std = { length: 64, width: 38, rootHalf: 9, rootT: 7, sink: 5, tipSharpness: 0.6, ridgeCup: 0.35, tipCurl: 0, thickness: 2.5, minWall: 1.2 };
 const widthAt = (wasm, solid, x) => {
@@ -9,7 +9,7 @@ const widthAt = (wasm, solid, x) => {
   return max[1] - min[1];
 };
 
-for (const shape of SHAPES) {
+for (const shape of LEAVES) {
   test(`${shape}: standard body`, async () => {
     const wasm = await loadKernel();
     const c = checkSolid(buildPetalBody(wasm, shape, std));

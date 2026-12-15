@@ -4,14 +4,25 @@ A web page that designs a 3D-printed petal wall sculpture and exports every part
 growing out of its own hex foot, sit on identical hex bases that bolt together and hang on a French cleat. Each base
 holds one 12 mm LED pixel, hidden under its petal. Everything runs in the browser; there is no server.
 
+**Try it: https://funvill.github.io/3d-wall-art/**
+
+![A two-ring wall of 19 agave-leaf petals, lit from inside, with shadows](docs/images/wall-together.png)
+
+![The same wall exploded: petals, filament pins, bases, LEDs and the French cleat, one layer behind another](docs/images/wall-exploded.png)
+
+Both pictures are [this design](https://funvill.github.io/3d-wall-art/#v=1.0.8&rings=2&tipCurl=0.3&extraReach=0&numbers=false&seed=0)
+(two rings, 19 petals): put together with shadows on, and exploded with shadows off.
+
 ## Use it
+
+Open https://funvill.github.io/3d-wall-art/, or run it on your own computer:
 
 ```
 npm install
 npm run serve
 ```
 
-Open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
+and open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
 petal shape, and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
 **Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the
@@ -61,8 +72,9 @@ feedback can name the version it is about. Change `site/src/version.js` and `pac
 
 ## Publish it
 
-Upload the contents of `site/` to any static host. Nothing needs building. The page does not work when opened
-straight from disk (`file://`), because browsers block modules, workers and WebAssembly there.
+Every push to `main` publishes `site/` to GitHub Pages, once `npm test` passes: see `.github/workflows/pages.yml`.
+To host it somewhere else, upload the contents of `site/` to any static host. Nothing needs building. The page does not
+work when opened straight from disk (`file://`), because browsers block modules, workers and WebAssembly there.
 
 ## Work on it
 

@@ -2,14 +2,15 @@
 // Plain numbers only: lightView.js turns them into a picture.
 import { thicknessBetween } from './rays.js';
 
-const SOAK = 1.1; // mm of white plastic that cuts the light to about a third
+// mm of plastic that cuts the light to about a third: white, and translucent (or natural) filament.
+export const FILAMENTS = { White: 1.1, 'Translucent or natural': 4.5 };
 
 /**
  * For each point, the share of each LED's light that arrives: 1 in the open, next to
  * nothing behind a petal, in between where the plastic is thin. `leds` are [x, y, z];
  * `blockers` are { tree, x, y }, all in the frame of the points. Points under `floor` stay dark.
  */
-export function lightArriving({ points, stride, count, leds, range, floor, blockers }) {
+export function lightArriving({ points, stride, count, leds, range, floor, blockers, soak = FILAMENTS.White }) {
   const slots = leds.length, out = new Float32Array(count * slots);
   for (let i = 0; i < count; i++) {
     const x = points[stride * i], y = points[stride * i + 1], z = points[stride * i + 2];
@@ -21,9 +22,9 @@ export function lightArriving({ points, stride, count, leds, range, floor, block
       let solid = 0;
       for (const { tree, x: ox, y: oy } of blockers) {
         solid += thicknessBetween(tree, x - ox, y - oy, z, lx - ox, ly - oy, lz);
-        if (solid > 6 * SOAK) break;
+        if (solid > 6 * soak) break;
       }
-      out[slots * i + k] = Math.exp(-solid / SOAK);
+      out[slots * i + k] = Math.exp(-solid / soak);
     }
   }
   return out;

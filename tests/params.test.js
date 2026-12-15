@@ -50,3 +50,13 @@ test('a look keeps the sizes tuned to the printer and the LEDs', () => {
   assert.equal(p.shape, 'horn'); assert.equal(p.twist, 0);
   for (const k of ['ledHole', 'clearance', 'hexSize', 'depth', 'seed']) assert.equal(p[k], mine[k]);
 });
+test('every base is 50 mm, whatever a link or preset asks for, so any petal fits any base', () => {
+  assert.equal(decodeHash('#hexSize=100').hexSize, 50);
+  assert.equal(fromPreset(JSON.stringify({ params: { hexSize: 70 } })).hexSize, 50);
+});
+test('the version is the same in the page and in package.json, and goes into presets', async () => {
+  const { VERSION } = await import('../site/src/version.js');
+  const { readFile } = await import('node:fs/promises');
+  assert.equal(JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version, VERSION);
+  assert.equal(JSON.parse(toPreset(defaults())).generator, VERSION);
+});

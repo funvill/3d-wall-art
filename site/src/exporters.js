@@ -1,4 +1,5 @@
 // Turns a design into downloadable files.
+import { VERSION } from './version.js';
 import { platesOf } from './plates.js';
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
@@ -113,7 +114,7 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   const { order, stuck } = checks.insertion;
   const problems = problemLines(checks);
   return [
-    'ASSEMBLY ORDER', '',
+    'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
     'PRINT',
     `   ${lay.bases.length} bases, ${plans.length} petal pieces, ${2 * plans.length} pins (pin.stl) and the cleat.`,
     '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',

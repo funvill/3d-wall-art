@@ -24,6 +24,22 @@ aside header {
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 h1 { font-size: 18px; margin: 0; }
+.title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.title p { margin: 0; font-size: 12px; color: var(--muted); }
+a { color: var(--accent); }
+
+#controls .shape-button { height: var(--widget-height); color: var(--ink); width: 100%; padding: 2px 8px; text-align: left; background: var(--field); border: 0; border-radius: 3px; }
+.shape-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 6px; background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.shape-grid[hidden] { display: none; }
+#controls .shape-grid .shape-card { height: auto; min-height: 0; margin: 0; overflow: visible; white-space: normal; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 4px;
+  display: grid; justify-items: center; gap: 2px; padding: 4px; font-size: 11px; line-height: 1.2; text-align: center; }
+#controls .shape-card img { display: block; width: 100%; aspect-ratio: 1; }
+#controls .shape-card[aria-selected="true"] { background: var(--good-bg); border-color: var(--accent); font-weight: 600; }
+
+body.page { display: block; height: auto; background: #fff; }
+body.page main { max-width: 640px; margin: 40px auto; padding: 0 20px; font-size: 16px; }
+body.page h1 { font-size: 24px; margin-bottom: 4px; }
+.version { color: var(--muted); margin-top: 0; }
 h2 { font-size: 14px; margin: 0 0 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 button {

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About the petal wall generator</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="page">
+<main>
+  <p><a href="./">← Back to the generator</a></p>
+  <h1>Petal wall generator</h1>
+  <p class="version">Version <span id="version"></span></p>
+  <p>A web page that designs a 3D-printed petal wall sculpture lit by LEDs, and exports every part ready to print:
+    petals in thirteen shapes, hex bases that bolt together, pins and a French cleat. It runs entirely in your browser.</p>
+  <p>Made by Steven Smethurst. More of his work is at <a href="https://abluestar.com">abluestar.com</a>.</p>
+  <p>The source code is on GitHub: <a href="https://github.com/funvill/3d-wall-art">github.com/funvill/3d-wall-art</a>.</p>
+  <p>Inspired by the wall sculptures of <a href="https://herschelshapiro.com/">Herschel Shapiro</a>.</p>
+</main>
+<script type="module">
+import { VERSION } from './src/version.js';
+document.getElementById('version').textContent = VERSION;
+</script>
+</body>
+</html>

@@ -43,8 +43,8 @@ vec3 lampLight() {
 `;
 
 export function createLightView({ draw, room, pool }) {
-  let parts = [], lenses = [], retired = [], pieces = null, leds = [], range = 1, work = 0;
-  let state = { on: false, effect: 'solid', brightness: 1, a: [1, 1, 1], b: [1, 1, 1], room: 0.2, shadows: true }, apart = 0;
+  let parts = [], lenses = [], retired = [], pieces = null, shown = null, leds = [], range = 1, work = 0;
+  let state = { on: false, effect: 'solid', brightness: 1, a: [1, 1, 1], b: [1, 1, 1], room: 0.2, shadows: true, soak: 1.1 }, apart = 0;
 
   const halo = (() => { // a soft round spot, drawn over each LED
     const canvas = Object.assign(document.createElement('canvas'), { width: 64, height: 64 });
@@ -64,7 +64,7 @@ export function createLightView({ draw, room, pool }) {
     // Kept for one more round: while one of them lives, the graphics card need not prepare the same look again.
     for (const material of retired) material.dispose();
     retired = [...parts, ...lenses].flatMap(p => [p.material, ...(p.sprite ? [p.sprite.material] : [])]);
-    parts = []; lenses = []; pieces = null;
+    parts = []; lenses = []; pieces = null; shown = null;
     leds = next;
     range = REACH * hexSize;
   }
@@ -105,7 +105,7 @@ export function createLightView({ draw, room, pool }) {
 
   /** The finished petals, so their shadows can be worked out: { geometry, material, mesh, x, y }. */
   function setPieces(next) {
-    pieces = next;
+    pieces = shown = next;
     castShadows();
   }
 
@@ -120,7 +120,7 @@ export function createLightView({ draw, room, pool }) {
     all.forEach(async ({ geometry, material }, index) => {
       const part = parts.find(p => p.material === material);
       const { a, b } = await pool.run('shade', 'shade', {
-        index, vertices: geometry.getAttribute('position').data.array, leds: part.near.map(n => n.at.toArray()), range, floor: FOOT_T - 0.01,
+        index, vertices: geometry.getAttribute('position').data.array, leds: part.near.map(n => n.at.toArray()), range, floor: FOOT_T - 0.01, soak: state.soak,
       });
       if (turn !== work) return;
       geometry.setAttribute('arrivingA', new THREE.BufferAttribute(a, 4, true));
@@ -173,7 +173,12 @@ export function createLightView({ draw, room, pool }) {
 
   return {
     reset, lit, lens, setPieces, refresh,
-    set(next) { state = { ...state, ...next }; castShadows(); refresh(); },
+    set(next) {
+      if (next.soak !== undefined && next.soak !== state.soak) pieces = shown; // light gets through differently: work it out again
+      state = { ...state, ...next };
+      castShadows();
+      refresh();
+    },
     setApart(value) { apart = value; refresh(); },
     showPetals(value) { petalsShown = value; refresh(); },
   };

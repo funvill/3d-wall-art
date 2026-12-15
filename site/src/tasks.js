@@ -70,7 +70,7 @@ export const TASKS = {
     scene = { pieces, trees: [] };
   },
   /** Light of up to 8 LEDs on one piece, as two sets of four shares per corner, 0 to 255. */
-  shade(wasm, { index, vertices, leds, range, floor }) {
+  shade(wasm, { index, vertices, leds, range, floor, soak }) {
     const me = scene.pieces[index], count = vertices.length / 6;
     const lo = [...me.min], hi = [...me.max];
     for (const led of leds) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], led[k]); hi[k] = Math.max(hi[k], led[k]); }
@@ -80,7 +80,7 @@ export const TASKS = {
       if (!at.every((d, k) => p.min[k] + d < hi[k] && p.max[k] + d > lo[k])) return [];
       return [{ tree: scene.trees[i] ??= boxTree(p.mesh), x: at[0], y: at[1] }];
     });
-    const found = lightArriving({ points: vertices, stride: 6, count, leds, range, floor, blockers });
+    const found = lightArriving({ points: vertices, stride: 6, count, leds, range, floor, blockers, soak });
     const a = new Uint8Array(4 * count), b = new Uint8Array(4 * count), slots = leds.length;
     for (let v = 0; v < count; v++)
       for (let k = 0; k < slots; k++) (k < 4 ? a : b)[4 * v + k % 4] = Math.round(255 * found[slots * v + k]);

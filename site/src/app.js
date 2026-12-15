@@ -6,6 +6,8 @@ import { createPool } from './pool.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
 import { isHorn } from './hornShape.js';
+import { shapePicker } from './shapePicker.js';
+import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
@@ -13,7 +15,7 @@ import { draftPetals } from './petal.js';
 import { LED_Z } from './led.js';
 import { thinWallReport } from './checks.js';
 import { printingLines } from './printcheck.js';
-import { EFFECTS } from './glow.js';
+import { FILAMENTS, EFFECTS } from './glow.js';
 import { createLightView, LAMP_Z } from './lightView.js';
 import { problemLines } from './exporters.js';
 
@@ -21,7 +23,7 @@ const $ = id => document.getElementById(id);
 
 const FOLDERS = {
   Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)' },
-  Base: { hexSize: 'Hex size (mm)', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
+  Base: { depth: 'Depth (mm)', numbers: 'Numbers on bases' },
   Petals: {
     shape: 'Shape', reach: 'Reach (x hex size)', widthRatio: 'Width (x length)', tipSharpness: 'Tip sharpness',
     ridgeCup: 'Ridge or cup depth', tipCurl: 'Tip curl', thickness: 'Thickness (mm)',
@@ -139,7 +141,7 @@ function setRoom(level) {
   scene.background.copy(ROOM.backdrop).multiplyScalar(level);
 }
 const lightView = createLightView({ draw: drawMoving, room: setRoom, pool });
-const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: !noGraphicsCard };
+const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: !noGraphicsCard, soak: FILAMENTS.White };
 orbit.addEventListener('change', drawMoving);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $('view');
@@ -469,11 +471,11 @@ const gui = new GUI({ container: $('controls'), title: 'Settings' });
 // The lights only change the picture, so they are not part of the design, its link or its files.
 const linear = colour => new THREE.Color(colour).toArray();
 function applyLights() {
-  const { on, effect, colour, second, brightness, room, shadows } = lights;
+  const { on, effect, colour, second, brightness, room, shadows, soak } = lights;
   secondColour.show(['blend', 'ripple', 'twinkle'].includes(effect));
   firstColour.show(effect !== 'rainbow');
   sun.castShadow = shadows;
-  lightView.set({ on, effect, brightness, room, shadows, a: linear(colour), b: linear(second) });
+  lightView.set({ on, effect, brightness, room, shadows, soak, a: linear(colour), b: linear(second) });
   $('lights').setAttribute('aria-pressed', String(on));
   $('lights').textContent = on ? 'Turn lights off' : 'Turn lights on';
   redraw();
@@ -485,6 +487,7 @@ const secondColour = lightFolder.addColor(lights, 'second').name('Second colour'
 lightFolder.add(lights, 'brightness', 0.1, 3, 0.1).name('LED brightness');
 lightFolder.add(lights, 'room', 0, 1, 0.05).name('Room light');
 lightFolder.add(lights, 'shadows').name('Shadows');
+lightFolder.add(lights, 'soak', FILAMENTS).name('Filament');
 applyLights();
 
 const look = { name: '' };
@@ -504,6 +507,7 @@ for (const [folderName, labels] of Object.entries(FOLDERS)) {
 /** Only the settings that do something for this outline and shape. */
 function showUseful() {
   const horn = isHorn(params.shape);
+  picker?.update();
   look.name = ''; // a look is a starting point, not a setting
   lookControl.updateDisplay();
   controls.get('rings').show(params.outline === 'hex');
@@ -518,7 +522,9 @@ function setParams(next) {
   showUseful();
   changed();
 }
+const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => { params.shape = shape; showUseful(); changed(); });
 showUseful();
+$('version').textContent = `Version ${VERSION}`;
 
 // ---------- buttons ----------
 function save(name, data, type = 'application/octet-stream') {

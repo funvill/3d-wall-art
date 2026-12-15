@@ -1,5 +1,6 @@
 // The user-facing settings, and their coding as a link and as a preset file.
 import { SHAPES } from './petalShape.js';
+import { VERSION } from './version.js';
 
 const num = (key, def, min, max) => ({ key, type: 'number', def, min, max });
 const int = (key, def, min, max) => ({ key, type: 'int', def, min, max });
@@ -11,7 +12,7 @@ export const PARAM_DEFS = [
   num('diameter', 150, 80, 480),
   num('panelWidth', 300, 100, 440),
   num('panelHeight', 200, 100, 440),
-  num('hexSize', 50, 50, 100),
+  num('hexSize', 50, 50, 50), // one size for every base, so any petal fits any base,
   num('depth', 16, 16, 40),
   choice('shape', 'agave', SHAPES),
   num('reach', 1.6, 0.8, 2.5),
@@ -65,7 +66,7 @@ export function decodeHash(str) {
   return sanitize(Object.fromEntries(new URLSearchParams(str.replace(/^#/, ''))));
 }
 
-export const toPreset = params => JSON.stringify({ version: 1, params }, null, 2);
+export const toPreset = params => JSON.stringify({ version: 1, generator: VERSION, params }, null, 2);
 
 export function fromPreset(str) {
   try {

@@ -65,7 +65,7 @@ Thirteen shapes in two kinds, all driven by the same sliders, so any shape can b
 
 Every base has the same shape: a hollow hex cup, open at the back, that bolts to its neighbours to form the backplate.
 
-- **Size:** 5 cm across the flats by default (each face \~29 mm wide), adjustable 5–10 cm to scale the whole piece. 5 cm is the minimum: the LED box, its ears, the pins, the cleat post and the screw ends fill a cup of that size (was 4 cm before the LED).
+- **Size:** 5 cm across the flats (each face \~29 mm wide), the same for every design, so petals of any shape from any design fit any base. It was adjustable to 10 cm until Dec 14, 2026. 5 cm is the minimum: the LED box, its ears, the pins, the cleat post and the screw ends fill a cup of that size (was 4 cm before the LED).
 - **Depth:** 16 mm by default and at least, adjustable to 40 mm. That holds the plate, the 10 mm LED box and 4 mm behind it, and stacks a 6 mm label above the 6 mm wire gap. At 20 mm and up, each face gets two bolt holes, one above the other.
 - **Alignment cones:** faces alternate a cone peg and a cone socket around the hex, so opposite faces are always peg and socket and any two neighbours mate. Because a peg face always meets a socket face, the cone and bolt positions on socket faces are the mirror image of those on peg faces. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
 - **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. The nut trap is on socket faces and the screw head seats flat on peg faces (proposed). The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
@@ -310,7 +310,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `rings` | 1 | 1–5, integer |
 | `diameter` | 150 | 80–480 |
 | `panelWidth`, `panelHeight` | 300, 200 | 100–440 |
-| `hexSize` | 50 | 50–100 |
+| `hexSize` | 50 | fixed at 50 since Dec 14, 2026, so every base is the same and any petal of any shape fits any base |
 | `depth` | 16 | 16–40 |
 | `shape` | `'agave'` | `agave`, `echeveria`, `quill`, `teardrop`, `faceted`, `pinecone`, `lotus`, `shell`, `flame`, `horn`, `sprout`, `tentacle`, `crystal` |
 | `reach` | 1.6 | 0.8–2.5 |
@@ -391,7 +391,11 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 
 **LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
 
-**LED light (preview only).** `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. The Shadows switch turns all shadows off. Brightness is chosen to look right, not measured. Light settings are not part of the design.
+**Version.** `site/src/version.js` holds the generator's version, the same as `package.json`. It is shown on the page and the About page (`site/about.html`, with links to the source and to abluestar.com), and written into `preset.json` and `assembly_order.txt`.
+
+**Shape picker.** The Shape control opens a grid of pictures, one tile in each shape, drawn once from the drafts the first time it opens.
+
+**LED light (preview only).** A Filament choice sets how far light soaks through: 1.1 mm for white, 4.5 mm for translucent or natural filament, which is what full-tile shapes are made for. `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. The Shadows switch turns all shadows off. Brightness is chosen to look right, not measured. Light settings are not part of the design.
 
 **Checks.**
 

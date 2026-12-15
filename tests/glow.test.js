@@ -50,3 +50,14 @@ test('every effect gives each LED a colour between 0 and 1', () => {
   assert.deepEqual(ledColours('solid', [{ x: 0, y: 0 }], 0, a, b), [a]);
   assert.deepEqual(ledColours('solid', [], 0, a, b), []);
 });
+test('more light gets through translucent filament than white', async () => {
+  const { lightArriving: arriving, FILAMENTS } = await import('../site/src/glow.js');
+  const { boxTree: tree } = await import('../site/src/rays.js');
+  // A 2 mm wall between the point and the LED.
+  const wall = { positions: new Float32Array([-50, -50, 5, 50, -50, 5, 50, 50, 5, -50, 50, 5, -50, -50, 7, 50, -50, 7, 50, 50, 7, -50, 50, 7]),
+    indices: new Uint32Array([0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]) };
+  const shine = soak => arriving({ points: [0, 0, 10], stride: 3, count: 1, leds: [[0, 0, 0]], range: 100, floor: -1,
+    blockers: [{ tree: tree(wall), x: 0, y: 0 }], soak })[0];
+  assert.ok(Math.abs(shine(FILAMENTS.White) - Math.exp(-2 / 1.1)) < 0.01);
+  assert.ok(shine(FILAMENTS['Translucent or natural']) > 3 * shine(FILAMENTS.White));
+});

@@ -92,7 +92,7 @@ The cones point along the face normals, in the plane of the panel, so a base can
 
 **Petal to base:** every petal grows straight out of its own hex foot, as one printed part with no stem, like the carved petals of the original (decided Dec 14, 2026, from photos of the original; it replaces the pins of several lengths and the petal root block). The foot lies flat on the front of its base and covers it. Two short pins, hidden between the two, set the direction: one end of each is glued into the foot, the other press-fits into the base. A drop of glue between foot and base holds it for good. Petals are not meant to come out in v1.
 
-- The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub. A 13.5 mm hole in the middle lets the LED through; its lens stands 5 mm above the foot.
+- The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub. A 13.5 mm hole in the middle lets the LED through; its lens stands 5 mm above the foot. Since 1.0.6 the hole in a leaf petal's foot is a 45° cone, 13.5 mm at the back and 25.5 mm at the top, so more light gets out sideways; under the root of a petal the foot stays solid, so no petal sits over air. Full-tile shapes open into their hollow by the funnel cone added in 1.0.2.
 - A single petal grows from the side of the foot nearest the middle of the panel and leans out over the LED like a hood, so the light washes over the petals and the LED is mostly hidden. In the centre cluster, and for the extra petals of an inner base, the root stands on the outer side of the LED.
 - All pins are the same: a 5 mm round with a flat (D-section), 8.7 mm long. Both sit above the LED in the petal's foot. The base has a round socket in each of its six corners, so a petal goes onto it turned any of six ways (since 1.0.3; before, it fitted one way only). Bases printed before the LED change do not fit.
 - The petal's rotation and tilt are built into where it leaves the foot, so identical bases and pins still give a different angle at every spot. The triangle under the foot points up the wall.
@@ -284,7 +284,7 @@ export function mulberry32(a) {
 | `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 19.05, 2.7, 8 | cleat posts at (0, ±19.05), under the pin sockets there, from z = 0 to the plate (21.5, beside the socket, until 1.0.5) |
 | `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at u = 0 |
 | `LED_*` | see `constants.js` | the LED: box 22 × 20 × 10, neck 11, tabs 12 (2.5–6.5 above the box), lens 8, top 13 above the box. Ears and tab heights were read off photos |
-| `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot; air kept between lens and petals |
+| `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot, at its back (it widens by 1 mm per mm up in leaf petals); air kept between lens and petals |
 | `ROOT_T` | 7 | greatest petal thickness where it leaves the foot |
 | `CLEAT_T`, `CLEAT_Y`, `CLEAT_MAX_LEN` | 11, 19.05, 200 | cleat thickness (the stand-off), screw line above the row centre, longest segment |
 
@@ -370,6 +370,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - Union of the petals, with everything lower than FOOT_T + 1 trimmed to this foot's hexagon, so a shallow petal cannot hit the neighbouring feet. Behind the LED, a petal is also cut flush with the hexagon all the way up, so petals can go in one after another.
 - Plus the foot: a hex prism, `A − 2·FOOT_GAP` across flats and FOOT_T tall.
 - Minus the LED's room: a LED_WELL_D hole through the foot that closes to a cone above it, and LED_CLEAR of air round the lens.
+- (1.0.6) Minus, from the foot only, a cone from LED_WELL_D at z = 0 widening 1 mm per mm up to the top of the foot, less the footprint of the petals where they sit in the foot.
 - Minus the two pin sockets: the pin section grown by `clearance`, flat toward +Y, from below up to z = PIN_IN_PETAL + 0.3.
 - Minus the base's number and up mark, sunk RECESS into the underside, so a foot matches its base. Petals are numbered whether or not base numbers are on.
 - In the panel it moves to (p.x, p.y, D).

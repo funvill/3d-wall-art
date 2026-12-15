@@ -63,3 +63,14 @@ test('pin, petal and base fit together without overlap', async () => {
     }
   }
 });
+test('the LED hole through a foot opens into a cone, except under the petal', async () => {
+  const { wasm, p, plans } = await setup({});
+  const piece = buildPiece(wasm, p, plans[2]).print;
+  const spot = (deg, r, z) => wasm.Manifold.cylinder(0.2, 0.3, 0.3, 16).translate([r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180), z]);
+  const turns = Array.from({ length: 12 }, (_, k) => 30 * k);
+  // 1 mm under the top of the foot the hole reaches 11.75 mm out, wherever no petal stands on it ...
+  const open = turns.filter(d => piece.intersect(spot(d, 11, FOOT_T - 1)).volume() < 1e-9).length;
+  assert.ok(open >= 6, `open in ${open} of 12 directions`);
+  // ... and at the back it is still 13.5 mm across, all round.
+  for (const d of turns) assert.ok(piece.intersect(spot(d, 8, 0.3)).volume() > 0, `solid at ${d}°`);
+});

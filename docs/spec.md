@@ -27,7 +27,7 @@ Petals sit on a regular hex grid of bases. The spiral look comes from how each p
 - **Leaning:** outward from the centre (the default), inward toward it (full-tile shapes only, as leaves would meet over the middle; *Ocean's Pull II*), or a sweep: the panel splits along a line at 25° and each half leans away from it, more the further from the line (*Sweepy Sprouts*). With a sweep there is no flower in the middle.
 - **Spiral look:** each petal points outward from the centre, plus a spiral twist (golden-angle based) and per-petal variation from the seed.
 - **Centre-to-edge blend:** petals are small and steep at the centre, then larger and flatter toward the rim, so the piece swells into a dome.
-- **Petals per base:** usually 1. The centre hex always carries a cluster of six, one leaning out over each edge, round its LED (decided Dec 14, 2026; it replaces the spiral bud). The first rings can carry 2–3 per base, with a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base.
+- **Petals per base:** usually 1. The centre hex always carries a cluster of six, one leaning out over each edge, round its LED (decided Dec 14, 2026; it replaces the spiral bud). The first rings can carry 2–3 per base, with a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base. Exceptions (Dec 14, 2026): a lotus tile always carries two layers; a full-tile shape is always one per base, the centre included; leaning in or sweeping drops the centre cluster.
 
 ## Petals
 

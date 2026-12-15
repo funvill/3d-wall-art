@@ -55,9 +55,9 @@ const KINDS = {
 
 /**
  * o: { across (of the foot), z0 (top of the foot), length, width, tilt, yaw, tipSharpness, ridgeCup, tipCurl,
- * thickness, minWall }. Gives the rings of the outside and of the hollow: { z, x, y, r[] }.
+ * thickness, minWall }. Gives the rings of the outside: { z, x, y, r[] }.
  */
-export function hornRings(shape, o) {
+export function outsideRings(shape, o) {
   const kind = KINDS[shape], half = o.across / 2 - 0.05, yaw = o.yaw * RAD;
   const high = Math.max(MIN_HEIGHT, o.length * Math.sin(o.tilt * RAD)), lean = o.length * Math.cos(o.tilt * RAD);
   const tipR = Math.max(o.minWall + 0.3, half * lerp(0.24, 0.09, o.tipSharpness)), tip = tipR / half;
@@ -93,7 +93,13 @@ export function hornRings(shape, o) {
     b.x = a.x + go * along[0] + side * across[0];
     b.y = a.y + go * along[1] + side * across[1];
   }
-  return { outside: rings, hollow: hollowOf(rings.slice(1), o) };
+  return rings;
+}
+
+/** The outside and the hollow. The hollow takes most of the time, and a draft does not need it. */
+export function hornRings(shape, o) {
+  const outside = outsideRings(shape, o);
+  return { outside, hollow: hollowOf(outside.slice(1), o) };
 }
 
 /** Points round a ring, with extra ones between its corners. */
@@ -166,7 +172,7 @@ function skin(rings, point) {
   return { positions: v, indices: new Uint32Array(tris) };
 }
 
-export const hornMesh = (shape, o) => skin(hornRings(shape, o).outside, false);
+export const hornMesh = (shape, o) => skin(outsideRings(shape, o), false);
 
 export function buildHorn(wasm, shape, o) {
   const { outside, hollow } = hornRings(shape, o);

@@ -11,7 +11,7 @@ import { generate, buildFiles } from '../site/src/exporters.js';
 const designs = [
   {}, ...SHAPES.map(shape => ({ shape, rings: 2 })),
   { rings: 2, ringCount: 3, extraReach: 2 }, { ledHole: 13 }, { depth: 20 }, { depth: 40 },
-  { outline: 'round', diameter: 200 }, { hexSize: 100 },
+  { outline: 'round', diameter: 200 }, { outline: 'rectangle', panelWidth: 220, panelHeight: 180, lean: 'sweep', shape: 'sprout' }, { hexSize: 100 },
   { clearance: 0 }, { clearance: 0.4 },
   { tiltCentre: 75, tiltRim: 75 }, { tiltCentre: 35, tiltRim: 35 },
   { numbers: false },

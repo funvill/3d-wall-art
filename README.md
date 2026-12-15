@@ -62,7 +62,7 @@ straight from disk (`file://`), because browsers block modules, workers and WebA
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | runs all tests; takes about a minute, as it builds whole designs and checks that every STL is watertight |
+| `npm test` | runs all tests; takes two to three minutes, as it builds whole designs and checks that every STL is watertight |
 | `npm run vendor` | copies the pinned libraries into `site/vendor/` after a version change |
 
 `site/src/` holds the code. Everything except `app.js` is plain geometry with no browser dependencies, so the tests

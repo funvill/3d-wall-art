@@ -21,8 +21,8 @@ test('a draft petal is where the real one will be', async () => {
     }
   }
 });
-test('a draft of the biggest design is quick', () => {
-  const p = { ...defaults(), rings: 5 }, plans = petalPlan(p, layout(p));
+for (const shape of ['agave', 'lotus', 'horn', 'sprout', 'tentacle', 'crystal']) test(`${shape}: a draft of the biggest design is quick`, () => {
+  const p = { ...defaults(), rings: 5, shape }, plans = petalPlan(p, layout(p));
   plans.forEach(plan => draftPetals(p, plan)); // warm up
   const start = performance.now();
   plans.forEach(plan => draftPetals(p, plan));

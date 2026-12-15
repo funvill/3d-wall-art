@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { loadKernel, checkSolid, toTriangles } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
-import { buildBase, baseToPrint, baseEnvelope } from '../site/src/base.js';
+import { buildBase, baseToPrint, baseEnvelope, boltHeights } from '../site/src/base.js';
 import { pinsInPlace } from '../site/src/pin.js';
-import { BOLT_Z1, PLATE } from '../site/src/constants.js';
+import { BOLT_Z1, NOTCH_H, NUT_AF, PLATE } from '../site/src/constants.js';
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} vs ${b}`);
 
 test('default base 1', async () => {
@@ -81,13 +81,24 @@ test("a petal's pins go into a base turned any of six ways", async () => {
     near(pinsInPlace(wasm).rotate([0, 0, 60 * k]).translate([0, 0, p.depth]).intersect(plain).volume(), 0, 0.001, `turned ${60 * k}`);
 });
 test('the numbers are on the underside of the plate, the neighbours by their faces', async () => {
-  const wasm = await loadKernel(), p = defaults(), base = layout(p).bases[0];
-  const cut = buildBase(wasm, p, null).subtract(buildBase(wasm, p, base)), under = p.depth - PLATE;
+  const wasm = await loadKernel(), p = defaults();
+  for (const base of [layout(p).bases[0], layout({ ...p, rings: 3 }).bases[36]]) { // base 1, and base 37 with two-digit numbers
+    const cut = buildBase(wasm, p, null).subtract(buildBase(wasm, p, base)), under = p.depth - PLATE;
   const c = checkSolid(cut);
   near(c.min[2], under, 0.01); near(c.max[2], under + 0.6, 0.01); // nothing cut into the walls or posts
   // base 1 meets base k + 1... on face k; each number sits out toward its face
   base.neighbours.forEach((n, k) => {
     const a = 60 * k * Math.PI / 180, spot = wasm.Manifold.cylinder(1, 4.5, 4.5, 32).translate([17 * Math.cos(a), 17 * Math.sin(a), under]);
-    assert.ok(cut.intersect(spot).volume() > 1, `face ${k} names base ${n}`);
+    if (n !== null) assert.ok(cut.intersect(spot).volume() > 1, `base ${base.n}: face ${k} names base ${n}`);
   });
+  }
+});
+test('a socket-head screw sits in a nut pocket, and pockets keep a wall between them', () => {
+  assert.ok(NUT_AF >= 5.5 + 0.4); // M3 socket head is 5.5 mm across
+  for (const depth of [16, 25, 26, 40]) {
+    const zs = boltHeights(depth), half = NUT_AF / Math.sqrt(3); // corner toward +Z
+    assert.ok(zs[0] - half >= NOTCH_H + 1, 'clear of the wire gap');
+    assert.ok(zs.at(-1) + half <= depth - PLATE, `depth ${depth}: under the plate`);
+    if (zs.length > 1) assert.ok(zs[1] - zs[0] - 2 * half >= 1.2, `depth ${depth}: wall between pockets`);
+  }
 });

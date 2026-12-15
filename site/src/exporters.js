@@ -125,7 +125,7 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   print fine without, and supports inside the nut pockets are hard to remove.', '',
     'BUY',
     `   ${lay.bases.length} x LED: 12 mm pixel in a 22 x 20 x 10 mm box, on a three-wire string`,
-    ...(bolts ? [`   ${bolts} x M3 x 10 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
+    ...(bolts ? [`   ${bolts} x M3 x 8 mm socket-head screw and ${bolts} x M3 nut, to join the bases`,
       '   (turn them with a 2.5 mm ball-end hex key)'] : []),
     `   ${grid[middle].length} x M3 x 10 mm self-tapping screw, for the cleat on the panel`,
     `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',

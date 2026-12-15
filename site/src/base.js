@@ -27,7 +27,7 @@ const toFace = (solid, k) => solid.rotate([0, 0, 60 * k]);
 
 // A second bolt only fits above the first once the cup is deep enough.
 export const boltHeights = depth =>
-  depth >= 26 ? [C.BOLT_Z1, depth - 8] : [C.BOLT_Z1];
+  depth >= 26 ? [C.BOLT_Z1, depth - 7] : [C.BOLT_Z1];
 
 function cone(wasm, outer, grow) {
   const r0 = C.CONE_BASE_D / 2 + grow, r1 = C.CONE_TIP_D / 2 + grow, h = C.CONE_H + grow;

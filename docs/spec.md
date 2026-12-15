@@ -71,13 +71,13 @@ Every base has the same shape: a hollow hex cup, open at the back, that bolts to
 - **Depth:** 16 mm by default and at least, adjustable to 40 mm. That holds the plate, the 10 mm LED box and 4 mm behind it, and stacks the bolt above the 6 mm wire gap. At 26 mm and up, each face gets two bolt holes, one above the other.
 - **Any way round (1.0.3, Dec 14, 2026):** the base has the same shape turned any of six ways, so any side fits any side and a plain base fits any spot. Before 1.0.3 faces alternated peg and socket and only the triangle mark said which way was up; 1.0.3 bases do not join earlier ones.
 - **Alignment cones:** every face has a cone peg at u = −7 and a cone socket at u = +7, so the peg of one face lands in the socket of whichever face it meets. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
-- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. Every face has a nut trap; the screw head sits in the trap of one wall and the nut in the other's. The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
+- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 8 socket-head screws (M3 × 10 until 1.0.3). Every face has a nut trap, 5.9 mm across flats (5.7 until 1.0.3) so a 5.5 mm screw head fits it: the head sits in the trap of one wall and the nut in the other's. The screw end then stands 3.5 mm into the cup. The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
 - **Numbers:** all on the underside of the top plate, inside the cup, readable from behind, 5 mm tall: the base's own number below the LED hole, an up triangle above it, and beside each side the number of the neighbour that side meets, its top toward that side (base 7's side toward base 12 reads "12"); outer sides are blank. The numbers are what turn a base the right way. Until 1.0.3 the neighbour numbers were on the outside of each face. A toggle turns numbers off to produce a single plain base STL.
 - **Cleat post:** a post in every corner of the cup, so one is always in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
 - **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs go through a 12.2 mm hole in the 2 mm plate (hole 4 of the printed LED gauge; it was 11.4 mm before that test). The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
 - **Wire gaps:** 6 × 6 mm, in the middle of the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
 - **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
-- **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 10 screw must span two walls, less the nut-trap recess, plus a 2.4 mm nut.
+- **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 8 screw must span two walls, less both nut-trap recesses, plus a 2.4 mm nut.
 
 ### Joining the bases
 
@@ -159,7 +159,7 @@ Every value below is a control on the page; these are the starting values.
 | Wall / top plate | 3 mm / 2 mm (proposed) | tuned after the test print |
 | Minimum wall | 1.2 mm | adjustable |
 | Fit clearance (pin, cones) | 0.15 mm | adjustable |
-| Base-to-base bolts | M3 × 10 socket head + nut | fixed in v1 |
+| Base-to-base bolts | M3 × 8 socket head + nut | fixed in v1 |
 | Number height inside a base | 5 mm | fixed in v1 |
 | Cleat bevel / stand-off | 45° / 10–12 mm | fixed in v1 |
 | Material | White filament | — |
@@ -268,8 +268,8 @@ export function mulberry32(a) {
 | `WALL` | 3 | wall thickness |
 | `PLATE` | 2 | top plate thickness |
 | `BOLT_D` | 3.4 | bolt clearance hole, at u = 0 |
-| `BOLT_Z1` | 10.5 | bolt height, above the wire gap; a second bolt at D − 8 when D ≥ 26 |
-| `NUT_AF`, `NUT_DEPTH` | 5.7, 1.5 | hex pocket in the inside of every face, one corner toward +Z |
+| `BOLT_Z1` | 10.5 | bolt height, above the wire gap; a second bolt at D − 7 when D ≥ 26, leaving at least 1.6 mm between the nut pockets |
+| `NUT_AF`, `NUT_DEPTH` | 5.9, 1.5 | hex pocket in the inside of every face, one corner toward +Z |
 | `CONE_BASE_D`, `CONE_TIP_D`, `CONE_H` | 5, 2, 1.5 | 45° frustum |
 | `CONE_U`, `CONE_Z` | −7, 4 | peg at u = −7, socket at u = +7, on every face |
 | `LABEL_H`, `LABEL_R`, `BASE_NUM_Y` | 5, 17, −9.5 | numbers under a base's plate: neighbours LABEL_R out toward their face, its own at (0, −9.5), the up triangle at (0, 9.5) |

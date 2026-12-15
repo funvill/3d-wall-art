@@ -69,11 +69,11 @@ test('files come from the settings the model was made with', async () => {
 test('order sheet lists fasteners and how to hang it', async () => {
   const sheet = async over => (await run(over)).files.get('assembly_order.txt');
   const one = await sheet({});
-  assert.match(one, /12 x M3 x 10 mm socket-head screw/); assert.match(one, /12 x M3 nut/);
+  assert.match(one, /12 x M3 x 8 mm socket-head screw/); assert.match(one, /12 x M3 nut/);
   assert.match(one, /3 x M3 x 10 mm self-tapping screw/); assert.match(one, /3 x wood screw/);
   assert.match(one, /7 x LED/); assert.match(one, /Push an LED into every base/);
   assert.match(one, /screw the panel strip to the top post of each base in row 2/);
-  assert.match(await sheet({ depth: 26 }), /24 x M3 x 10 mm socket-head screw/);
+  assert.match(await sheet({ depth: 26 }), /24 x M3 x 8 mm socket-head screw/);
 });
 test('default design has no clashes and no problems', async () => {
   const { model } = await run({});

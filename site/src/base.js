@@ -1,8 +1,7 @@
 // The hex base: a cup open at the back, with cones, bolts, marks, pin sockets and the LED hole.
+// Its shape is the same turned any of six ways; only the numbers on its plate say which way it goes.
 import * as C from './constants.js';
-import { faceIsPeg } from './hexgrid.js';
 import { digitsSection } from './digits.js';
-import { pinCutters } from './pin.js';
 
 const OVER = 1; // how far cutters run past the surface they open
 
@@ -26,8 +25,9 @@ const post = (wasm, d, x, y, z0, z1) =>
 const onFace = (solid, x0, u, z) => solid.transform([0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, x0, u, z, 1]);
 const toFace = (solid, k) => solid.rotate([0, 0, 60 * k]);
 
+// A second bolt only fits above the first once the cup is deep enough.
 export const boltHeights = depth =>
-  depth >= 20 ? [C.BOLT_Z1, Math.min(depth - 8, 14)] : [C.BOLT_Z1];
+  depth >= 26 ? [C.BOLT_Z1, depth - 8] : [C.BOLT_Z1];
 
 function cone(wasm, outer, grow) {
   const r0 = C.CONE_BASE_D / 2 + grow, r1 = C.CONE_TIP_D / 2 + grow, h = C.CONE_H + grow;
@@ -37,33 +37,42 @@ function cone(wasm, outer, grow) {
     .rotate([outer ? 0 : 180, 0, 0]);
 }
 
-// A label's place along its face; the wire gap below it shares it.
-const labelU = k => (faceIsPeg(k) ? -C.LABEL_U : C.LABEL_U);
-
+// Every face is the same, so a base fits its neighbours turned any of six ways:
+// a cone socket at u = +7 takes the peg at u = −7 of whichever face it meets.
 function faceCuts(wasm, params, k) {
   const { Manifold } = wasm;
-  const outside = params.hexSize / 2, inside = outside - C.WALL;
-  const peg = faceIsPeg(k), cuts = [];
+  const outside = params.hexSize / 2, inside = outside - C.WALL, cuts = [];
   for (const z of boltHeights(params.depth)) {
     const r = C.BOLT_D / 2;
     cuts.push(onFace(Manifold.cylinder(C.WALL + 2 * OVER, r, r, 32), inside - OVER, 0, z));
-    if (!peg) // corners at 90 degrees: one corner points toward +Z
-      cuts.push(onFace(hexSection(wasm, C.NUT_AF).extrude(C.NUT_DEPTH + OVER), inside - OVER, 0, z));
+    // corners at 90 degrees: one corner points toward +Z
+    cuts.push(onFace(hexSection(wasm, C.NUT_AF).extrude(C.NUT_DEPTH + OVER), inside - OVER, 0, z));
   }
-  if (!peg) cuts.push(onFace(cone(wasm, false, params.clearance), outside, -C.CONE_U, C.CONE_Z));
-  // Wire gap, open at the back. Like the label it swaps sides between peg and socket
-  // faces, so the gaps of two joined bases always line up.
+  cuts.push(onFace(cone(wasm, false, params.clearance), outside, -C.CONE_U, C.CONE_Z));
+  // Wire gap, open at the back, in the middle of the face, so the gaps of two joined bases line up.
   cuts.push(Manifold.cube([C.WALL + 2 * OVER, C.NOTCH_W, C.NOTCH_H + OVER])
-    .translate([inside - OVER, labelU(k) - C.NOTCH_W / 2, -OVER]));
+    .translate([inside - OVER, -C.NOTCH_W / 2, -OVER]));
   return cuts.map(c => toFace(c, k));
 }
 
-function faceLabel(wasm, params, k, number) {
-  const text = digitsSection(wasm, String(number), C.LABEL_H).extrude(C.LABEL_RECESS + OVER);
-  return toFace(onFace(text, params.hexSize / 2 - C.LABEL_RECESS, labelU(k), C.LABEL_Z), k);
+const digitsAt = (wasm, under, number, x, y, turn = 0) =>
+  digitsSection(wasm, String(number), C.LABEL_H, true).extrude(C.RECESS + OVER)
+    .rotate([0, 0, turn]).translate([x, y, under - OVER]);
+
+/** The numbers on the underside of a base's plate, read from behind: its own below the LED,
+ *  an up mark above it, and by each face the number of the base that face meets, top toward it. */
+function baseMarks(wasm, under, base) {
+  const s = C.UP_SIZE / 2;
+  const up = new wasm.CrossSection([[[-s, -s], [s, -s], [0, s]]]).extrude(C.RECESS + OVER).translate([0, -C.BASE_NUM_Y, under - OVER]);
+  return [up, digitsAt(wasm, under, base.n, 0, C.BASE_NUM_Y),
+    ...base.neighbours.flatMap((n, k) => {
+      if (n === null) return [];
+      const a = 60 * k * Math.PI / 180;
+      return [digitsAt(wasm, under, n, C.LABEL_R * Math.cos(a), C.LABEL_R * Math.sin(a), 60 * k - 90)];
+    })];
 }
 
-/** Cutters for the up triangle and the number, sunk upward into a face at z = under. */
+/** Cutters for the up triangle and the number under a petal's foot, sunk upward into a face at z = under. */
 export function plateMarks(wasm, under, number) {
   const h = C.RECESS + OVER;
   const s = C.UP_SIZE / 2;
@@ -72,6 +81,10 @@ export function plateMarks(wasm, under, number) {
   const text = digitsSection(wasm, String(number), C.NUM_H, true).extrude(h);
   return [up, text.translate([C.NUM_X, C.MARK_Y, under - OVER])];
 }
+
+/** The six corners, turned copies of where a petal's pins go. */
+const corners = r => [0, 1, 2, 3, 4, 5].map(k => [r * Math.cos((30 + 60 * k) * Math.PI / 180), r * Math.sin((30 + 60 * k) * Math.PI / 180)]);
+const PIN_R = Math.hypot(...C.PIN_SPOTS[0]);
 
 const kept = new WeakMap(); // kernel -> the plain base of the design it is building
 
@@ -82,15 +95,16 @@ function plainBase(wasm, params) {
   const { Manifold } = wasm, under = D - C.PLATE;
   const solids = [
     hexPrism(wasm, A, 0, D).subtract(hexPrism(wasm, A - 2 * C.WALL, -OVER, under)),
-    ...C.PIN_SPOTS.map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
-    post(wasm, C.POST_D, 0, C.POST_Y, 0, under),
-    ...[0, 2, 4].map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
+    ...corners(PIN_R).map(([x, y]) => post(wasm, C.BOSS_D, x, y, under - C.BOSS_H, under)),
+    ...corners(C.POST_Y).map(([x, y]) => post(wasm, C.POST_D, x, y, 0, under)),
+    ...[0, 1, 2, 3, 4, 5].map(k => toFace(onFace(cone(wasm, true, 0), A / 2, C.CONE_U, C.CONE_Z), k)),
   ];
+  // Round sockets, so the D-shaped pins go into any two corners a third of a turn apart.
+  const socket = r => post(wasm, C.PIN_D + 2 * clearance, 0, 0, under - C.BOSS_H - OVER, D + OVER).translate([r[0], r[1], 0]);
   const cuts = [
-    ...pinCutters(wasm, under - C.BOSS_H - OVER, D + OVER, clearance),
+    ...corners(PIN_R).map(socket),
     Manifold.cylinder(C.PLATE + 2 * OVER, ledHole / 2, ledHole / 2, 96).translate([0, 0, under - OVER]),
-    post(wasm, C.PILOT_D, 0, C.POST_Y, -OVER, C.PILOT_DEPTH),
-    ...plateMarks(wasm, under, null),
+    ...corners(C.POST_Y).map(([x, y]) => post(wasm, C.PILOT_D, x, y, -OVER, C.PILOT_DEPTH)),
     ...[0, 1, 2, 3, 4, 5].flatMap(k => faceCuts(wasm, params, k)),
   ];
   const solid = Manifold.union(solids).subtract(Manifold.union(cuts));
@@ -102,10 +116,7 @@ function plainBase(wasm, params) {
 export function buildBase(wasm, params, base) {
   const plain = plainBase(wasm, params);
   if (base === null || !params.numbers) return plain;
-  return plain.subtract(wasm.Manifold.union([
-    ...plateMarks(wasm, params.depth - C.PLATE, base.n).slice(1),
-    ...base.neighbours.flatMap((n, k) => (n === null ? [] : [faceLabel(wasm, params, k, n)])),
-  ]));
+  return plain.subtract(wasm.Manifold.union(baseMarks(wasm, params.depth - C.PLATE, base)));
 }
 
 export const baseToPrint = (solid, depth) => solid.rotate([180, 0, 0]).translate([0, 0, depth]);

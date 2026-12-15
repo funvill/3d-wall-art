@@ -15,7 +15,7 @@ Open http://localhost:8080. Pick a look under **Start from a look**, or an outli
 petal shape, and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
 **Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin
-fit, the LED hole, the joints and the face labels on your
+fit, the LED hole, the joints and the numbers inside the bases on your
 printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
 
 The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the

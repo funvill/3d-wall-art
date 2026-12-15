@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults } from '../site/src/params.js';
-import { layout, faceIsPeg, rows } from '../site/src/hexgrid.js';
+import { layout, rows } from '../site/src/hexgrid.js';
 const near = (a, b) => Math.abs(a - b) < 1e-3;
 
 test('one ring: positions, numbers, neighbours', () => {
@@ -24,8 +24,7 @@ test('round outline', () => {
   const big = layout({ ...defaults(), outline: 'round', diameter: 480, hexSize: 40 });
   assert.equal(big.bases.length, 0); assert.equal(big.error, 'Too many bases (max 99)');
 });
-test('faces and rows', () => {
-  assert.deepEqual([0,1,2,3,4,5].map(faceIsPeg), [true,false,true,false,true,false]);
+test('rows', () => {
   assert.deepEqual(rows(layout(defaults()).bases).map(r => r.map(b => b.n)), [[7, 2], [6, 1, 3], [5, 4]]);
 });
 test('rectangle outline: centred, even on both sides, never too many bases', () => {

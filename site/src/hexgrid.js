@@ -3,8 +3,6 @@ const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]; // through fa
 const WALK = [[1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1], [1, 0]]; // clockwise round a ring
 const MAX_BASES = 99;
 
-export const faceIsPeg = k => k % 2 === 0;
-
 function* ringCells(ring) {
   if (ring === 0) { yield [0, 0]; return; }
   let q = 0, r = ring;

@@ -48,7 +48,7 @@ export function buildTestPack(wasm, params) {
 
   for (const b of lay.bases.slice(0, 3))
     add(`tp_base_${two(b.n)}.stl`, baseToPrint(buildBase(wasm, p, b), p.depth),
-      'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and labels. Then snap an LED into each and run its cable through the wall gaps');
+      'bolt bases 1, 2 and 3 together at a corner; checks cones, nut traps, key access and the numbers inside. Then snap an LED into each and run its cable through the wall gaps');
   const plans = petalPlan(p, lay); // only the shape in use: printing one of each would take a day
   add(`tp_petal_${p.shape}.stl`, buildPiece(wasm, p, plans[2]).print, `${p.shape} petal; its hex foot fits any base. Checks tip, strength and look`);
   add('tp_petal_centre.stl', buildPiece(wasm, p, plans[0]).print, 'the centre tile, over the middle LED');
@@ -57,7 +57,7 @@ export function buildTestPack(wasm, params) {
     `pin sockets 1 to 5 with clearance ${LADDER.map(c => c.toFixed(2)).join(', ')} mm; use the best fit as Fit clearance`);
   add('tp_led_gauge.stl', buildLedGauge(wasm),
     `LED holes 1 to 4, ${LED_HOLES.map(d => d.toFixed(1)).join(', ')} mm wide; push the LED in from either side and use the best grip as LED hole`);
-  add('tp_text.stl', buildTextSample(wasm), 'digits 4, 5 and 6 mm tall; face labels use 6 mm, cut a little deeper than here');
+  add('tp_text.stl', buildTextSample(wasm), 'digits 4, 5 and 6 mm tall; the numbers inside a base use 5 mm');
   files.set('tp_readme.txt', `TEST PACK\nPrint these before the full piece.\n\n${notes.join('\n')}\n`);
   return files;
 }

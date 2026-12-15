@@ -68,15 +68,14 @@ Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 
 Every base has the same shape: a hollow hex cup, open at the back, that bolts to its neighbours to form the backplate.
 
 - **Size:** 5 cm across the flats (each face \~29 mm wide), the same for every design, so petals of any shape from any design fit any base. It was adjustable to 10 cm until Dec 14, 2026. 5 cm is the minimum: the LED box, its ears, the pins, the cleat post and the screw ends fill a cup of that size (was 4 cm before the LED).
-- **Depth:** 16 mm by default and at least, adjustable to 40 mm. That holds the plate, the 10 mm LED box and 4 mm behind it, and stacks a 6 mm label above the 6 mm wire gap. At 20 mm and up, each face gets two bolt holes, one above the other.
-- **Alignment cones:** faces alternate a cone peg and a cone socket around the hex, so opposite faces are always peg and socket and any two neighbours mate. Because a peg face always meets a socket face, the cone and bolt positions on socket faces are the mirror image of those on peg faces. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
-- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. The nut trap is on socket faces and the screw head seats flat on peg faces (proposed). The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
-- **Base number:** recessed on the underside of the top plate, inside the cup, readable from behind. A toggle turns numbers off to produce a single plain base STL.
-- **Face labels:** each face carries the number of the neighbour it meets (base 7's face toward base 12 reads "12"). Recessed digits 6 mm tall and 0.8 mm deep (were 4 mm and 0.6 mm, which printed but were slightly hard to read), beside the cone and bolt hole; outer edge faces are blank.
-- **Up mark:** on the back, so every base goes into the grid the same way round.
-- **Cleat post:** one post inside every cup, in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
+- **Depth:** 16 mm by default and at least, adjustable to 40 mm. That holds the plate, the 10 mm LED box and 4 mm behind it, and stacks the bolt above the 6 mm wire gap. At 26 mm and up, each face gets two bolt holes, one above the other.
+- **Any way round (1.0.3, Dec 14, 2026):** the base has the same shape turned any of six ways, so any side fits any side and a plain base fits any spot. Before 1.0.3 faces alternated peg and socket and only the triangle mark said which way was up; 1.0.3 bases do not join earlier ones.
+- **Alignment cones:** every face has a cone peg at u = −7 and a cone socket at u = +7, so the peg of one face lands in the socket of whichever face it meets. Cones have a 45° half-angle (proposed): steep enough to print in a vertical wall without supports, and shallow enough to join rows (see "Joining the bases").
+- **Bolts:** an M3 clearance hole through each face, with a hex nut trap on the inside, set point-up so it prints without supports. Fastened with M3 × 10 socket-head screws. Every face has a nut trap; the screw head sits in the trap of one wall and the nut in the other's. The screw is turned from behind, at an angle, with a 2.5 mm ball-end hex key (proposed, was an L-key): the opposite wall is in the way of a straight key. Bolt the bases before fitting the LEDs. One or two bolts per joint is expected to be enough.
+- **Numbers:** all on the underside of the top plate, inside the cup, readable from behind, 5 mm tall: the base's own number below the LED hole, an up triangle above it, and beside each side the number of the neighbour that side meets, its top toward that side (base 7's side toward base 12 reads "12"); outer sides are blank. The numbers are what turn a base the right way. Until 1.0.3 the neighbour numbers were on the outside of each face. A toggle turns numbers off to produce a single plain base STL.
+- **Cleat post:** a post in every corner of the cup, so one is always in the top corner, with a pilot hole for a self-tapping M3 × 10 screw from behind (proposed), so the cleat strip can sit on any row.
 - **LED:** one 12 mm pixel in a clear 22 × 20 × 10 mm box, on a flat three-wire cable (decided Dec 14, 2026). It is pushed in from behind; its tabs go through a 12.2 mm hole in the 2 mm plate (hole 4 of the printed LED gauge; it was 11.4 mm before that test). The box lies against the plate with the wires left and right and its two screw ears up and down. The hole size is a setting, tuned with the LED gauge in the test pack.
-- **Wire gaps:** 6 × 6 mm, in the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
+- **Wire gaps:** 6 × 6 mm, in the middle of the back rim of all six faces, so a cable can enter or leave any base on any side. The gaps of joined bases line up.
 - **Print orientation:** top plate down on the bed, so the number inside prints as a floor.
 - **Wall and plate thickness (proposed starting values):** 3 mm walls, 2 mm top plate. The M3 × 10 screw must span two walls, less the nut-trap recess, plus a 2.4 mm nut.
 
@@ -95,8 +94,8 @@ The cones point along the face normals, in the plane of the panel, so a base can
 
 - The foot is 6 mm thick and set back 0.3 mm on every side, so neighbouring feet never rub. A 13.5 mm hole in the middle lets the LED through; its lens stands 5 mm above the foot.
 - A single petal grows from the side of the foot nearest the middle of the panel and leans out over the LED like a hood, so the light washes over the petals and the LED is mostly hidden. In the centre cluster, and for the extra petals of an inner base, the root stands on the outer side of the LED.
-- All pins are the same: a 5 mm round with a flat (D-section), 8.7 mm long. Both sit above the LED, so a petal fits one way only. Bases printed before the LED change do not fit.
-- The petal's rotation and tilt are built into where it leaves the foot, so identical bases and pins still give a different angle at every spot, and a petal cannot go in turned wrong.
+- All pins are the same: a 5 mm round with a flat (D-section), 8.7 mm long. Both sit above the LED in the petal's foot. The base has a round socket in each of its six corners, so a petal goes onto it turned any of six ways (since 1.0.3; before, it fitted one way only). Bases printed before the LED change do not fit.
+- The petal's rotation and tilt are built into where it leaves the foot, so identical bases and pins still give a different angle at every spot. The triangle under the foot points up the wall.
 - Petals print standing on their foot. Pins print lying down, so the layers run along the pin and it resists snapping.
 - Multi-petal pieces use the same two pins.
 - Fit clearance defaults to 0.15 mm and is one setting for the pin and the cones, tuned after the test print.
@@ -128,7 +127,7 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 
 | File | Count | Notes |
 | --- | --- | --- |
-| `base_##.stl` | one per base | same shape, each with its own number and face labels; one `base.stl` when numbers are off |
+| `base_##.stl` | one per base | same shape, each with its own number and its neighbours' numbers under the plate; one `base.stl` when numbers are off |
 | `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included |
 | `pin.stl` | 1 | print one per petal piece |
 | `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
@@ -161,7 +160,7 @@ Every value below is a control on the page; these are the starting values.
 | Minimum wall | 1.2 mm | adjustable |
 | Fit clearance (pin, cones) | 0.15 mm | adjustable |
 | Base-to-base bolts | M3 × 10 socket head + nut | fixed in v1 |
-| Face label height | \~4 mm | fixed in v1 |
+| Number height inside a base | 5 mm | fixed in v1 |
 | Cleat bevel / stand-off | 45° / 10–12 mm | fixed in v1 |
 | Material | White filament | — |
 | Reference printer | Prusa i3 MK3.5, 0.4 mm nozzle, 1.75 mm filament | not used by the generator |
@@ -180,7 +179,7 @@ The main unknowns are the press-fit tolerance, petal tips and pins, and getting 
 | Thin pointed tips curl or snap | Printing | Minimum wall (1.2 mm) enforced; thin-wall check flags them |
 | Pins break along layers | Printing | Pins print lying down; test pack checks strength |
 | Side cones and nut traps print rough in vertical walls | Printing | Nut traps point-up; cone shape chosen to print in a wall; checked in the test pack |
-| 4 mm face labels hard to read | Printing | Text sample in the test pack; size adjustable later |
+| Small numbers hard to read | Printing | Text sample in the test pack; size adjustable later |
 | Multi-petal centre pieces need supports and are fragile | Printing | Kept to the centre bases only |
 | Inner bolts hard to reach once neighbours are joined | Assembly | Ball-end key from behind; generator outputs a join order; checked in the test pack |
 | Petals block each other's sockets | Assembly | Generator outputs a petal insertion order |
@@ -199,7 +198,7 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 - [ ] Reaching the screws with a ball-end key from behind, at 16 mm and at 20 mm depth.
 - [x] Cones printing cleanly and registering (first print, 40 mm bases).
 - [ ] Nut traps printing cleanly in a vertical wall, and rows mating along the seam.
-- [ ] 6 mm face labels being easy to read (4 mm ones were slightly hard).
+- [ ] The 5 mm numbers under the plate being easy to read (4 mm face labels were slightly hard; they moved under the plate in 1.0.3).
 - [ ] The LED snapping into its hole and holding, and its cable passing the gaps.
 - [ ] The hex foot sitting flush on its base, and the centre cluster looking acceptable.
 - [ ] Self-tapping M3 screws holding in the cleat post.
@@ -207,6 +206,8 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 **Future (after v1):** an LED map and cable route export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
 
 ## Implementation plan
+
+"Conventions and design values" is kept up to date. The tasks (Task 1 onward) are the plan the first build followed and are not: later changes, such as the base that fits any way round (1.0.3), are in "Conventions and design values" and the sections above it.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Do the tasks in order. Do not redesign: every dimension and formula you need is in "Conventions and design values". If a test in this plan cannot pass as written, stop and report instead of changing the test.
 
@@ -245,7 +246,7 @@ All values are proposed and unprinted. Put the constants in `site/src/constants.
 
 **Numbering.** Base 1 is (0,0). For ring n = 1, 2, …: start at (0, n) and take n steps in each of these directions in turn: `[1,-1], [0,-1], [-1,0], [-1,1], [0,1], [1,0]`, numbering each cell as you leave it. For a round outline, walk the same rings and skip cells whose centre is farther than `diameter/2` from the origin; stop after the first ring in which every cell is skipped. More than 99 bases is an error.
 
-**Peg and socket faces.** Even k (0, 2, 4) are peg faces. Odd k are socket faces. Face k always meets the neighbour's face (k+3) mod 6.
+**Faces.** Face k always meets the neighbour's face (k+3) mod 6. All faces are the same.
 
 **Random numbers.** `mulberry32(seed)`, exactly:
 
@@ -267,22 +268,21 @@ export function mulberry32(a) {
 | `WALL` | 3 | wall thickness |
 | `PLATE` | 2 | top plate thickness |
 | `BOLT_D` | 3.4 | bolt clearance hole, at u = 0 |
-| `BOLT_Z1` | 4 | bolt height; a second bolt at `min(D − 8, 14)` when D ≥ 20 |
-| `NUT_AF`, `NUT_DEPTH` | 5.7, 1.5 | hex pocket in the inside of socket faces, one corner toward +Z |
+| `BOLT_Z1` | 10.5 | bolt height, above the wire gap; a second bolt at D − 8 when D ≥ 26 |
+| `NUT_AF`, `NUT_DEPTH` | 5.7, 1.5 | hex pocket in the inside of every face, one corner toward +Z |
 | `CONE_BASE_D`, `CONE_TIP_D`, `CONE_H` | 5, 2, 1.5 | 45° frustum |
-| `CONE_U`, `CONE_Z` | −7, 4 | cone at u = −7 on peg faces, u = +7 on socket faces |
-| `LABEL_H`, `LABEL_U`, `LABEL_Z` | 6, −7.5, 10.5 | face label centre: u = +7.5 on peg faces, −7.5 on socket faces |
-| `LABEL_RECESS` | 0.8 | depth of face labels |
-| `RECESS` | 0.6 | depth of the other recessed marks |
-| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | base number on the plate underside, centred at (−16.5, −9.5) |
-| `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle at (16.5, −9.5), point toward +Y |
+| `CONE_U`, `CONE_Z` | −7, 4 | peg at u = −7, socket at u = +7, on every face |
+| `LABEL_H`, `LABEL_R`, `BASE_NUM_Y` | 5, 17, −9.5 | numbers under a base's plate: neighbours LABEL_R out toward their face, its own at (0, −9.5), the up triangle at (0, 9.5) |
+| `RECESS` | 0.6 | depth of the recessed marks |
+| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | petal number under its foot, centred at (−16.5, −9.5) |
+| `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle 4 mm, under a foot at (16.5, −9.5), point toward +Y |
 | `PIN_D`, `PIN_FLAT` | 5, 1.9 | pin section: circle radius 2.5 cut by the line y = 1.9 |
-| `PIN_SPOTS` | (±16.5, 9.5) | the two pins of every base |
+| `PIN_SPOTS` | (±16.5, 9.5) | the two pins of every petal; a base has round sockets at these and their turns by 60° |
 | `BOSS_D`, `BOSS_H` | 9, 3 | socket bosses under the plate; each socket goes right through plate and boss |
 | `FOOT_T`, `FOOT_GAP` | 6, 0.3 | petal foot thickness, and its set-back on each side |
 | `PIN_IN_BASE`, `PIN_IN_PETAL` | 4.7, 4 | pin engagement |
-| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 21.5, 2.7, 8 | cleat post at (0, 21.5), from z = 0 to the plate |
-| `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at the label's u |
+| `POST_D`, `POST_Y`, `PILOT_D`, `PILOT_DEPTH` | 7, 21.5, 2.7, 8 | cleat posts at (0, 21.5) and its turns by 60°, from z = 0 to the plate |
+| `NOTCH_W`, `NOTCH_H` | 6, 6 | wire gap in the back rim of every face, at u = 0 |
 | `LED_*` | see `constants.js` | the LED: box 22 × 20 × 10, neck 11, tabs 12 (2.5–6.5 above the box), lens 8, top 13 above the box. Ears and tab heights were read off photos |
 | `LED_WELL_D`, `LED_CLEAR` | 13.5, 1.5 | hole through the foot; air kept between lens and petals |
 | `ROOT_T` | 7 | greatest petal thickness where it leaves the foot |
@@ -292,13 +292,12 @@ export function mulberry32(a) {
 
 1. Hex prism, across flats A, z 0 to D.
 2. Subtract the cavity: hex prism across flats A − 2·WALL, z 0 to D − PLATE.
-3. Add the bosses: cylinders BOSS_D at PIN_SPOTS, z D − PLATE − BOSS_H to D − PLATE. Add the post: a cylinder POST_D at (0, POST_Y), z 0 to D − PLATE. Subtract a pilot hole PILOT_D in it, z 0 to PILOT_DEPTH.
-4. Subtract both pin sockets: the pin section grown by `clearance`, z D − PLATE − BOSS_H to D. Subtract the LED hole: `ledHole` wide at the centre, through the plate.
-5. On every face: subtract a BOLT_D hole along the normal, through the wall, at each bolt height. On socket faces also subtract the nut pocket, NUT_DEPTH deep from the inside wall surface, around each bolt hole, and subtract the cone socket (the frustum grown by `clearance` in radius and in height) from the outside. On peg faces add the cone frustum on the outside.
-6. Face labels (numbers on, neighbour exists): the neighbour's number, LABEL_H tall, recessed LABEL_RECESS into the outside of the face. Text runs along +u with its top toward +Z.
-7. Base number (numbers on): NUM_H tall, recessed RECESS into the plate underside, mirrored in X so it reads from behind, top toward +Y.
-8. Up mark: triangle recessed RECESS into the plate underside.
-9. Wire gaps on all six faces: a box NOTCH_W along u, right through the wall, z 0 to NOTCH_H.
+3. In each of the six corners (PIN_SPOTS and their turns by 60°): add a boss, a cylinder BOSS_D, z D − PLATE − BOSS_H to D − PLATE. Add a post, a cylinder POST_D at (0, POST_Y) and its turns, z 0 to D − PLATE, and subtract a pilot hole PILOT_D in it, z 0 to PILOT_DEPTH.
+4. Subtract the six pin sockets: round, PIN_D + 2·`clearance` wide, z D − PLATE − BOSS_H to D. Subtract the LED hole: `ledHole` wide at the centre, through the plate.
+5. On every face: subtract a BOLT_D hole along the normal, through the wall, at each bolt height, and the nut pocket, NUT_DEPTH deep from the inside wall surface, around it. Subtract the cone socket (the frustum grown by `clearance` in radius and in height) from the outside at u = +7, and add the cone frustum on the outside at u = −7.
+6. Numbers (numbers on), LABEL_H tall, recessed RECESS into the plate underside, mirrored in X so they read from behind: the base number at (0, BASE_NUM_Y), top toward +Y; for each face with a neighbour, that neighbour's number LABEL_R from the centre along the face normal, top toward the face.
+7. Up mark (numbers on): triangle recessed RECESS into the plate underside at (0, −BASE_NUM_Y).
+8. Wire gaps on all six faces: a box NOTCH_W wide centred at u = 0, right through the wall, z 0 to NOTCH_H.
 
 Print orientation: rotate 180° about X, then lift by D, so the plate is on the bed.
 

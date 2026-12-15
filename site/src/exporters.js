@@ -12,6 +12,7 @@ import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks
 import { buildCleat } from './cleat.js';
 import { checkPrint, printingLines } from './printcheck.js';
 import { toPreset } from './params.js';
+import { FOOT_GAP, LED_WELL_D, MARK_Y, NUM_X, PIN_D, PIN_SPOTS, UP_SIZE, UP_X } from './constants.js';
 
 export const two = n => String(n).padStart(2, '0');
 
@@ -82,28 +83,52 @@ export function problemLines({ clashes, insertion, thin, printing }) {
   ];
 }
 
+const mapKey = numbers => [
+  'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
+  `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
+  'Dashed: the triangle and number under the foot (triangle points up the wall) and its two pins.',
+];
+
+/** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
 export function assemblyMapSvg(params, lay, plans, order) {
-  const R = params.hexSize / Math.sqrt(3), pad = 8;
+  const MAP_KEY = mapKey(params.numbers), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
   const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
-  const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad;
-  const w = Math.max(...xs) + params.hexSize / 2 + pad - x0, h = Math.max(...ys) + R + pad - y0;
+  const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
+  const w = Math.max(Math.max(...xs) + params.hexSize / 2 + pad - x0, 190), h = Math.max(...ys) + R + pad - y0;
   const f = n => n.toFixed(2);
+  const hexAt = (x, y, r) => [0, 1, 2, 3, 4, 5].map(i => {
+    const a = (30 + 60 * i) * Math.PI / 180;
+    return `${f(x + r * Math.cos(a))},${f(y + r * Math.sin(a))}`;
+  }).join(' ');
+  const byN = new Map(plans.map(p => [p.n, p]));
   const cells = lay.bases.map(b => {
-    const x = b.x, y = -b.y;
-    const corners = [0, 1, 2, 3, 4, 5].map(i => {
-      const a = (30 + 60 * i) * Math.PI / 180;
-      return `${f(x + R * Math.cos(a))},${f(y + R * Math.sin(a))}`;
-    }).join(' ');
-    const place = order.indexOf(b.n);
-    return `<g><polygon points="${corners}"/>`
-      + `<path d="M${f(x)} ${f(y - 8)}v-7m-2.5 3l2.5-3l2.5 3"/>`
-      + `<text x="${f(x)}" y="${f(y + 4)}" font-size="11">${b.n}</text>`
-      + `<text x="${f(x)}" y="${f(y + 12)}" font-size="3.5">${place < 0 ? 'petal is blocked' : `petal goes in: ${place + 1}`}</text></g>`;
+    const x = b.x, y = -b.y, plan = byN.get(b.n), place = order.indexOf(b.n);
+    const at = (dx, dy) => [x + dx, y - dy]; // foot coordinates (y up) to the page
+    const [tx, ty] = at(UP_X, MARK_Y), [nx, ny] = at(NUM_X, MARK_Y), s = UP_SIZE / 2;
+    const arrows = (plan?.members ?? []).map(m => {
+      const a = m.yaw * Math.PI / 180, c = Math.cos(a), sn = -Math.sin(a), r0 = LED_WELL_D / 2 + 1, r1 = LED_WELL_D / 2 + 8;
+      const [ex, ey] = [x + r1 * c, y + r1 * sn];
+      return `<path class="grow" d="M${f(x + r0 * c)} ${f(y + r0 * sn)}L${f(ex)} ${f(ey)}`
+        + `M${f(ex - 3 * c + 1.8 * sn)} ${f(ey - 3 * sn - 1.8 * c)}L${f(ex)} ${f(ey)}L${f(ex - 3 * c - 1.8 * sn)} ${f(ey - 3 * sn + 1.8 * c)}"/>`;
+    }).join('');
+    return `<g id="petal-${b.n}"><polygon points="${hexAt(x, y, R)}"/>`
+      + `<polygon class="foot" points="${hexAt(x, y, foot)}"/>`
+      + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(LED_WELL_D / 2)}"/>`
+      + PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
+      + `<path class="under" d="M${f(tx - s)} ${f(ty + s)}L${f(tx + s)} ${f(ty + s)}L${f(tx)} ${f(ty - s)}Z"/>`
+      + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${b.n}</text>`
+      + arrows
+      + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${b.n}</text>`
+      + `<text x="${f(x)}" y="${f(y + 21.5)}" font-size="3.2">${place < 0 ? 'blocked' : `goes in ${place + 1} of ${plans.length}`}</text></g>`;
   });
+  const keyLines = MAP_KEY.map((line, i) =>
+    `<text class="key" x="${f(x0 + pad)}" y="${f(y0 + pad + 5 * i)}" font-size="3.5">${line}</text>`).join('\n');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${f(w)}mm" height="${f(h)}mm" viewBox="${f(x0)} ${f(y0)} ${f(w)} ${f(h)}">\n`
-    + '<title>Assembly map, seen from the front. Print at 100%.</title>\n'
-    + '<style>polygon,path{fill:none;stroke:#222;stroke-width:.4}text{font-family:sans-serif;text-anchor:middle;fill:#222}</style>\n'
-    + `${cells.join('\n')}\n</svg>\n`;
+    + `<title>Petal map, seen from the front. Print at 100%. Petal wall generator ${VERSION}.</title>\n`
+    + '<style>polygon,path,circle{fill:none;stroke:#222;stroke-width:.4}.foot{stroke-width:.25}'
+    + '.under{stroke:#777;stroke-dasharray:1 .8}text.under{fill:#777;stroke:none}.grow{stroke-width:.8}'
+    + 'text{font-family:sans-serif;text-anchor:middle;fill:#222}text.key{text-anchor:start}</style>\n'
+    + `${keyLines}\n${cells.join('\n')}\n</svg>\n`;
 }
 
 export function orderText({ params, lay, plans, checks, cleat }) {
@@ -147,7 +172,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
     '4. Glue two pins into each petal, then press the petals in, in this order.',
     '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
-    '   and the petal number beside it matches the base.',
+    '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
+    '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',
     '   A drop of glue between foot and base holds it for good.',
     ...order.map((n, i) => `   ${i + 1}. petal ${n}`),
     ...(stuck.length ? ['   These block each other, so no order works:', ...stuck.map(n => `   - petal ${n}`)] : []), '',

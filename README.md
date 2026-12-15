@@ -16,7 +16,7 @@ petal shape, and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
 **Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the pin
 fit, the LED hole, the joints and the numbers inside the bases on your
-printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything.
+printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything. `assembly_map.svg` is the petal map: print it at 100% to see where every petal goes, by its ID, and which way it grows.
 
 The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the
 picture: the link, presets and files do not include them. Shadows fill in a few seconds after **Apply**.

@@ -134,7 +134,7 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | `plates/bases_##.stl`, `plates/pins_##.stl` | as many as needed | every base, and two pins per petal |
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
-| `assembly_map.svg` | 1 | print at 100% |
+| `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
 | `assembly_order.txt` | 1 | bolt join order and petal insertion order |
 | `preset.json` | 1 | all settings, reloadable |
 | `all_parts.zip` | 1 | every file above |

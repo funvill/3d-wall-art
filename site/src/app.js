@@ -5,7 +5,7 @@ import GUI from 'lil-gui';
 import { createPool } from './pool.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
-import { isHorn } from './hornShape.js';
+import { closeIn, isHorn } from './hornShape.js';
 import { shapePicker } from './shapePicker.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
@@ -515,7 +515,7 @@ function showUseful() {
   controls.get('diameter').show(params.outline === 'round');
   for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
   for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn);
-  controls.get('tiltCentre').show(!(horn && params.lean === 'in'));
+  controls.get('tiltCentre').show(!(closeIn(params.shape) && params.lean === 'in'));
 }
 function setParams(next) {
   Object.assign(params, next);

@@ -1,8 +1,13 @@
 // Bodies that fill the whole hexagon and stand over the LED like a lantern: a stack of
 // closed rings from the foot to the tip. They are hollow, so the LED lights them from inside.
 // Angles are those of the panel; heights start at the top of the foot.
-export const HORNS = ['horn', 'sprout', 'tentacle', 'crystal'];
+export const HORNS = ['horn', 'sprout', 'tentacle', 'crystal', 'lotus', 'shell', 'flame'];
 export const isHorn = shape => HORNS.includes(shape);
+/**
+ * Leaning in, how far a tip may move toward the middle, as a share of its distance from it: wide shapes less.
+ * 0 for shapes that cannot lean in: leaves would meet over the middle, and shells fan out into their neighbours.
+ */
+export const closeIn = shape => (!isHorn(shape) || shape === 'shell' ? 0 : ({ crystal: 0.25, lotus: 0.15 })[shape] ?? 0.4);
 
 const AROUND = 48, RINGS = 30, CAP = 6; // points per ring (so the hexagon's corners are among them), rings, rings in the rounded tip
 const STEEPEST = 0.93;  // sideways per mm up that still prints without supports
@@ -42,6 +47,28 @@ const KINDS = {
     flick: 0, wave: 0.05,
     profile: (s, tip, full) => tip + (1 - tip) * (1 - s) ** lerp(1.8, 0.9, full),
     section: (a, s, ridge) => { const g = 0.08 + 0.2 * ridge; return (1 + g * Math.cos(3 * (a - 2.6 * s))) / (1 + g); },
+  },
+  // A closed lotus bud: five folded petals that meet in a point.
+  lotus: {
+    flick: 0.3,
+    profile: (s, tip, full) => (s < 0.4 ? lerp(1, 0.92, s / 0.4) : lerp(0.92, tip, ((s - 0.4) / 0.6) ** lerp(2.2, 1.2, full))),
+    section: (a, s, ridge) => 1 - (0.08 + 0.14 * ridge) * (1 - Math.abs(Math.cos(2.5 * a))),
+  },
+  // A ribbed fan, flat across the way it leans, with a round top.
+  shell: {
+    flick: 0.25,
+    profile: (s, tip, full) => {
+      const edge = lerp(0.5, 0.8, full);
+      return s < edge ? 1 : Math.max(tip, Math.sqrt(Math.max(0, 1 - ((s - edge) / (1 - edge)) ** 2)));
+    },
+    section: (a, s, ridge) => (1 - (0.04 + 0.08 * ridge) * (1 - Math.abs(Math.cos(3.5 * a))))
+      / Math.sqrt((Math.cos(a) / 0.5) ** 2 + Math.sin(a) ** 2),
+  },
+  // A teardrop that turns as it rises and sways like a flame.
+  flame: {
+    flick: 0.2, wave: 0.07,
+    profile: (s, tip, full) => tip + (1 - tip) * (1 - s) ** lerp(1.6, 0.8, full),
+    section: (a, s, ridge) => (1 + (0.25 + 0.2 * ridge) * Math.cos(a - Math.PI - 1.8 * s)) / (1.25 + 0.2 * ridge),
   },
   // A six-sided shard with a bevelled point. It stays lined up with its hexagon.
   crystal: {

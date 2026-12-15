@@ -1,7 +1,7 @@
 // Decides, for every base, how many petals it carries and how each one is
 // sized, tilted and turned. Pure numbers: no solids are built here.
 import { mulberry32 } from './rng.js';
-import { isHorn } from './hornShape.js';
+import { closeIn, isHorn } from './hornShape.js';
 
 const MIN_TILT = 35, MAX_TILT = 75; // any flatter and a petal cannot clear the LED under it
 const HORN_MIN = 45, UPRIGHT = 88;   // horns stand over the LED, so they can be as steep as they like
@@ -10,12 +10,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const petalsOn = ({ shape, extraReach, ringCount }, ring, maxRing) => {
-  if (shape === 'lotus') return 2; // always a small leaf in front of a big one, with the LED in between
   return !isHorn(shape) && ring <= extraReach && ring < maxRing ? ringCount : 1;
 };
 
-/** Leaning in only works for horns: leaves would all meet over the middle. */
-const leanOf = params => (params.lean === 'in' && !isHorn(params.shape) ? 'out' : params.lean);
+/** Shapes that cannot lean in lean out instead. */
+const leanOf = params => (params.lean === 'in' && !closeIn(params.shape) ? 'out' : params.lean);
 
 /** Where a tile leans, before any variation, and how far it is along from the small petals to the big ones. */
 function leaning(params, { x, y, ring }, reach) {
@@ -57,7 +56,7 @@ export function petalPlan(params, lay) {
     let tilt = horn && ring === 0 && !sweep ? UPRIGHT
       : clamp(lerp(tiltMiddle, params.tiltRim, b) + 8 * (r2 - 0.5), horn ? HORN_MIN : MIN_TILT, horn ? UPRIGHT : MAX_TILT);
     if (lean === 'in') { // tips may close up only so far, or they would meet
-      const most = (params.shape === 'crystal' ? 0.25 : 0.4) * Math.hypot(x, y) / length;
+      const most = closeIn(params.shape) * Math.hypot(x, y) / length;
       if (most < 1) tilt = Math.max(tilt, Math.min(UPRIGHT, Math.acos(most) * 180 / Math.PI));
     }
     const yaw = theta + params.twist + 16 * (r3 - 0.5);
@@ -69,7 +68,6 @@ export function petalPlan(params, lay) {
     const members = ring === 0 && !horn && lean === 'out' ? cluster(params) : Array.from({ length: count }, (_, i) => {
       if (i === 0) return { length, width, tilt, yaw, front: false };
       const shrink = 0.85 - 0.15 * i; // smaller petals stand in front of the main one
-      if (params.shape === 'lotus') return { length: 0.62 * length, width: 0.62 * width, tilt, yaw, front: true };
       const turn = count === 2 ? 25 : 40 * (i === 1 ? 1 : -1);
       return { length: length * shrink, width: width * shrink, tilt, yaw: yaw + turn, front: true };
     });

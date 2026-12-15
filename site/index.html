@@ -22,7 +22,7 @@
 </main>
 <aside>
   <header>
-    <div class="title"><h1>Petal wall generator</h1><p><span id="version"></span> · <a href="about.html">About</a></p></div>
+    <div class="title"><h1>Petal wall generator</h1><p><span id="version"></span> · <button id="about-open" class="link">About</button></p></div>
     <div class="buttons">
       <button id="apply" class="primary" disabled>Apply</button>
       <button id="variation">New variation</button>
@@ -30,6 +30,7 @@
     <div class="buttons">
       <button id="explode" aria-pressed="false">Explode</button>
       <button id="hide" aria-pressed="false">Hide petals</button>
+      <button id="hide-leds" aria-pressed="false">Hide LEDs</button>
       <button id="lights" aria-pressed="true">Turn lights off</button>
       <button id="overhangs" aria-pressed="false" hidden>Show overhangs</button>
     </div>
@@ -58,6 +59,16 @@
     <input id="file" type="file" accept=".json,application/json" hidden>
   </section>
 </aside>
+<dialog id="about" aria-labelledby="about-title">
+  <h2 id="about-title">Petal wall generator</h2>
+  <p class="version">Version <span id="about-version"></span></p>
+  <p>Designs a 3D-printed petal wall sculpture lit by LEDs, and exports every part ready to print: petals in thirteen
+    shapes, hex bases that bolt together, pins and a French cleat. It runs entirely in your browser.</p>
+  <p>Made by Steven Smethurst. More of his work is at <a href="https://abluestar.com" target="_blank" rel="noopener">abluestar.com</a>.</p>
+  <p>The source code is on GitHub: <a href="https://github.com/funvill/3d-wall-art" target="_blank" rel="noopener">github.com/funvill/3d-wall-art</a>.</p>
+  <p>Inspired by the wall sculptures of <a href="https://herschelshapiro.com/" target="_blank" rel="noopener">Herschel Shapiro</a>.</p>
+  <form method="dialog"><button class="primary" autofocus>Close</button></form>
+</dialog>
 <script type="module" src="src/app.js"></script>
 </body>
 </html>

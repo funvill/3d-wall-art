@@ -24,14 +24,14 @@ Petals sit on a regular hex grid of bases. The spiral look comes from how each p
   - Hexagon is set by rings around the centre hex: 1 ring = 7 bases (\~15 cm across at 5 cm bases), 2 rings = 19, 3 rings = 37 (\~35 cm), 4 rings = 61 (\~45 cm).
   - Round is set by diameter. It keeps every hex whose centre falls inside the circle, giving a slightly stepped edge.
   - Rectangle is set by width and height, 100–440 mm each, and keeps every hex whose centre falls inside (added Dec 14, 2026, after *Retro Dimension II* and *Sweepy Sprouts*). The largest has 93 bases.
-- **Leaning:** outward from the centre (the default), inward toward it (full-tile shapes only, as leaves would meet over the middle; *Ocean's Pull II*), or a sweep: the panel splits along a line at 25° and each half leans away from it, more the further from the line (*Sweepy Sprouts*). With a sweep there is no flower in the middle.
+- **Leaning:** outward from the centre (the default), inward toward it (full-tile shapes only, as leaves would meet over the middle, and not the shell, which fans out into its neighbours; *Ocean's Pull II*), or a sweep: the panel splits along a line at 25° and each half leans away from it, more the further from the line (*Sweepy Sprouts*). With a sweep there is no flower in the middle.
 - **Spiral look:** each petal points outward from the centre, plus a spiral twist (golden-angle based) and per-petal variation from the seed.
 - **Centre-to-edge blend:** petals are small and steep at the centre, then larger and flatter toward the rim, so the piece swells into a dome.
-- **Petals per base:** usually 1. The centre hex always carries a cluster of six, one leaning out over each edge, round its LED (decided Dec 14, 2026; it replaces the spiral bud). The first rings can carry 2–3 per base, with a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base. Exceptions (Dec 14, 2026): a lotus tile always carries two layers; a full-tile shape is always one per base, the centre included; leaning in or sweeping drops the centre cluster.
+- **Petals per base:** usually 1. The centre hex always carries a cluster of six, one leaning out over each edge, round its LED (decided Dec 14, 2026; it replaces the spiral bud). The first rings can carry 2–3 per base, with a slider for how far out the extra petals reach. The outermost ring always carries 1 petal per base. Exceptions (Dec 14, 2026): a full-tile shape is always one per base, the centre included; leaning in or sweeping drops the centre cluster.
 
 ## Petals
 
-Thirteen shapes in two kinds, all driven by the same sliders, so any shape can be tuned without new controls. Leaves grow beside the LED and lean over it. Full-tile shapes (added Dec 14, 2026) fill their hexagon at the foot and rise over the LED as a hollow shell, so the light glows through their walls. A translucent filament suits them best.
+Thirteen shapes in two kinds (six leaves, seven full-tile), all driven by the same sliders, so any shape can be tuned without new controls. Leaves grow beside the LED and lean over it. Full-tile shapes (added Dec 14, 2026) fill their hexagon at the foot and rise over the LED as a hollow shell, so the light glows through their walls. A translucent filament suits them best.
 
 | Shape | Look | Print note |
 | --- | --- | --- |
@@ -41,15 +41,17 @@ Thirteen shapes in two kinds, all driven by the same sliders, so any shape can b
 | Teardrop | Soft dome, flat underside (current preview's petal) | Prints flat |
 | Faceted blade | Low-poly, flat facets, crystal-like | Prints flat |
 | Pinecone scale | Short, thick, diamond-shaped, tight overlap | Prints flat |
-| Lotus, two layers | Pointed boat-shaped leaf with a soft fold, and a smaller one in front of it, the LED between them (*Retro Dimension II*) | Standing, no supports above 48° tilt |
-| Scallop shell | A fan with seven ribs and a round end | Standing, no supports |
-| Flame | Narrow leaf with a sideways S and a ridge | Standing, no supports |
 | Horn (full tile) | Ridged horn that leans and flicks up at the tip (*Ocean's Pull II*) | Standing, no supports at any setting |
 | Sprout (full tile) | Bulb that draws out into a finger with a round end (*Sweepy Sprouts*) | Standing, no supports at any setting |
 | Tentacle (full tile) | Three lobes winding up a wavy arm | Standing, no supports at any setting |
 | Crystal (full tile) | Six-sided shard with a bevelled point, lined up with its hexagon | Standing, no supports at any setting |
+| Lotus bud (full tile) | Five folded petals closing to a point (after *Retro Dimension II*) | Standing, no supports at any setting |
+| Scallop shell (full tile) | A ribbed fan, flat across its lean, with a round top | Standing, no supports at any setting |
+| Flame (full tile) | A teardrop that turns as it rises and sways | Standing, no supports at any setting |
 
-**Looks:** "Start from a look" sets every design setting for a whole piece at once (Succulent, Ocean swell, Layered leaves, Sweeping sprouts, Crystal burst, Tentacles, Flame flower, Scallop shells). It keeps the hex size, depth, numbers, printing fits and seed, which belong to the printer and the parts. Each look comes out with no problems and no supports.
+Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 2026 they became full-tile shapes, so every new shape houses its LED.
+
+**Looks:** "Start from a look" sets every design setting for a whole piece at once (Succulent, Ocean swell, Lotus buds, Sweeping sprouts, Crystal burst, Tentacles, Flame flower, Scallop shells). It keeps the hex size, depth, numbers, printing fits and seed, which belong to the printer and the parts. Each look comes out with no problems and no supports.
 
 "Prints flat" holds because the pin that joins a petal to its base is a separate part (see "Petal fit and wall mount"). The petal only has a socket in its underside, so flat-bottomed shapes sit straight on the bed.
 
@@ -387,13 +389,15 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - The middle line starts upright, leans, and bends up toward the tip (`tipCurl` plus 0.45 for `horn`, 0.35 for `sprout`) or droops. No ring leans out more than 0.93 mm per mm up past the one below, so the outside always prints without supports. `tentacle` also waves sideways.
 - The hollow keeps at least `max(minWall + 0.1, 0.7·thickness)` from the outside, measured in 3D, and no ring of it starts further out than the ring above can reach at 0.93 mm per mm, so its roof prints too. It ends in a point. The LED's room is cut with a 45° point on top instead of a dome.
 - Width (`widthRatio`) sets how far up the body stays full; tip sharpness sets the tip; ridge or cup sets the ridges of `horn` and `tentacle`.
-- Pose: the same as leaves, with half the random variation, tilt 45–88°, and the centre tile upright (88°) unless sweeping. Leaning in, a tile's lean is held to 0.4 of its distance from the middle (0.25 for `crystal`), so the tips close up evenly without meeting.
+- Pose: the same as leaves, with half the random variation, tilt 45–88°, and the centre tile upright (88°) unless sweeping. Leaning in (not shells), a tile's lean is held to 0.4 of its distance from the middle (0.25 for `crystal`, 0.15 for `lotus`), so the tips close up evenly without meeting.
 
 **LED.** `site/src/led.js` models it as a body and a lens. It is drawn in the 3D view, added to every base in the clash check, and never exported.
 
-**Version.** `site/src/version.js` holds the generator's version, the same as `package.json`. It is shown on the page and the About page (`site/about.html`, with links to the source and to abluestar.com), and written into `preset.json` and `assembly_order.txt`.
+**Version.** `site/src/version.js` holds the generator's version, the same as `package.json`. It is shown on the page and in the About box (a dialog on the same page, with links to the source and to abluestar.com), and written into `preset.json` and `assembly_order.txt`.
 
 **Shape picker.** The Shape control opens a grid of pictures, one tile in each shape, drawn once from the drafts the first time it opens.
+
+**Hide LEDs** hides the LED models in the 3D view, so the bases and the inside of the petals can be seen; the light stays on. **Turn lights off** switches the light off and leaves the LEDs in view. While the page is building, a note with a spinner shows the progress at the top left of the 3D view.
 
 **LED light (preview only).** A Filament choice sets how far light soaks through: 1.1 mm for white, 4.5 mm for translucent or natural filament, which is what full-tile shapes are made for. `site/src/glow.js` follows a straight line from each point of a petal to each of the 8 nearest LEDs within 2·A and adds up the plastic in the way; `exp(−thickness/1.1 mm)` of the light gets through. `site/src/lightView.js` does this in the background after Apply and shades the petals with it, plus an even fill for light bouncing between petals. Drafts are lit without shadows, and the wall is not lit. The Shadows switch turns all shadows off. Brightness is chosen to look right, not measured. Light settings are not part of the design.
 
@@ -436,7 +440,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `site/src/hexgrid.js` | layout, numbering, neighbours, rows |
 | `site/src/digits.js` | seven-segment outlines |
 | `site/src/base.js` | base solid, base envelope |
-| `site/src/petalShape.js` | leaf body mesh for nine shapes |
+| `site/src/petalShape.js` | leaf body mesh for six shapes |
 | `site/src/hornShape.js` | full-tile shapes: outside and hollow as stacks of rings |
 | `site/src/looks.js` | whole designs to start from |
 | `site/src/pose.js` | per-base petal plan (no solids) |

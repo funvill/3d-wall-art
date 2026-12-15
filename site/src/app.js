@@ -39,11 +39,12 @@ const STEPS = {
   thickness: 0.1, blendSize: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
 
-const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile shapes)': 'in', 'Sweep across': 'sweep' };
+const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile, not shell)': 'in', 'Sweep across': 'sweep' };
 const SHAPE_NAMES = {
   'Agave leaf': 'agave', 'Echeveria spoon': 'echeveria', 'Dahlia quill': 'quill', Teardrop: 'teardrop', 'Faceted blade': 'faceted',
-  'Pinecone scale': 'pinecone', 'Lotus, two layers': 'lotus', 'Scallop shell': 'shell', Flame: 'flame',
+  'Pinecone scale': 'pinecone',
   'Horn, full tile': 'horn', 'Sprout, full tile': 'sprout', 'Tentacle, full tile': 'tentacle', 'Crystal, full tile': 'crystal',
+  'Lotus bud, full tile': 'lotus', 'Scallop shell, full tile': 'shell', 'Flame, full tile': 'flame',
 };
 const CHOICES = { lean: LEANS, shape: SHAPE_NAMES };
 
@@ -95,7 +96,7 @@ const sketch = new THREE.MeshStandardMaterial({ color: '#dfe8f2', roughness: 0.9
 const resin = new THREE.MeshStandardMaterial({ color: '#8fb8a0', roughness: 0.3 });
 const glow = new THREE.MeshStandardMaterial({ color: '#fff3d0', emissive: '#000000' });
 const orange = new THREE.MeshBasicMaterial({ color: '#e8730c', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-const parts = new THREE.Group(), petals = new THREE.Group(), steep = new THREE.Group();
+const parts = new THREE.Group(), petals = new THREE.Group(), steep = new THREE.Group(), leds = new THREE.Group();
 steep.visible = false;
 scene.add(parts);
 
@@ -176,11 +177,11 @@ function hexGeometry(across, height) { // standing on z = 0, corners pointing up
 }
 
 function clearParts(lay) {
-  for (const group of [parts, petals, steep]) {
+  for (const group of [parts, petals, steep, leds]) {
     group.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
     group.clear();
   }
-  parts.add(petals, steep);
+  parts.add(petals, steep, leds);
   lightView.reset(lay.bases.map(({ x, y }) => ({ x, y })), params.hexSize);
 }
 
@@ -210,7 +211,7 @@ function setAmount(value) {
   amount = value;
   showPins();
   lightView.setApart(amount);
-  for (const group of [parts, petals, steep])
+  for (const group of [parts, petals, steep, leds])
     for (const { position, userData: { home, away } } of group.children)
       if (home) position.copy(home).addScaledVector(away, amount);
   wall.position.z = -CLEAT_T + amount * LIFT.wall * params.hexSize;
@@ -277,9 +278,9 @@ function placeLed(x, y, depth, index) {
   if (!ledShape) return;
   const away = awayFrom('led', x, y, params.hexSize), { material, sprite } = lightView.lens(glow, index);
   for (const [geometry, look] of [[ledShape.body, resin], [ledShape.lens, material]])
-    place(parts, geometry.clone(), look, [x, y, depth + LED_Z], away);
+    place(leds, geometry.clone(), look, [x, y, depth + LED_Z], away);
   sprite.userData = { home: new THREE.Vector3(x, y, depth + LAMP_Z), away: new THREE.Vector3(...away) };
-  parts.add(sprite);
+  leds.add(sprite);
 }
 
 /** The finished solids, exactly as they will print. */
@@ -513,7 +514,7 @@ function showUseful() {
   controls.get('rings').show(params.outline === 'hex');
   controls.get('diameter').show(params.outline === 'round');
   for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
-  for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn && params.shape !== 'lotus');
+  for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn);
   controls.get('tiltCentre').show(!(horn && params.lean === 'in'));
 }
 function setParams(next) {
@@ -525,6 +526,9 @@ function setParams(next) {
 const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => { params.shape = shape; showUseful(); changed(); });
 showUseful();
 $('version').textContent = `Version ${VERSION}`;
+$('about-version').textContent = VERSION;
+$('about-open').onclick = () => $('about').showModal();
+$('about').addEventListener('click', e => { if (e.target === $('about')) $('about').close(); }); // a click outside the box
 
 // ---------- buttons ----------
 function save(name, data, type = 'application/octet-stream') {
@@ -547,6 +551,12 @@ $('overhangs').onclick = () => {
 };
 $('lights').onclick = () => { lights.on = !lights.on; applyLights(); };
 $('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000000) });
+$('hide-leds').onclick = () => {
+  leds.visible = !leds.visible;
+  $('hide-leds').setAttribute('aria-pressed', String(!leds.visible));
+  $('hide-leds').textContent = leds.visible ? 'Hide LEDs' : 'Show LEDs';
+  redraw();
+};
 $('hide').onclick = () => {
   petals.visible = !petals.visible;
   lightView.showPetals(petals.visible);

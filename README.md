@@ -25,11 +25,10 @@ The address bar always holds the full design, so copying it shares the design.
 
 ## Shapes
 
-Leaves (agave, echeveria, quill, teardrop, faceted, pinecone, lotus, scallop shell, flame) lean over the LED from
-beside it. The lotus always comes as two layers with the light between them. Full-tile shapes (horn, sprout, tentacle,
-crystal) fill the whole hexagon and stand over the LED as a hollow shell that glows from inside; they look best in a
+Leaves (agave, echeveria, quill, teardrop, faceted, pinecone) lean over the LED from beside it. Full-tile shapes
+(horn, sprout, tentacle, crystal, lotus bud, scallop shell, flame) fill the whole hexagon and stand over the LED as a hollow shell that glows from inside; they look best in a
 translucent filament (choose **Filament** under **Lights** to preview it) and use about 35–50 g of plastic each, against 20–30 g for a leaf. Under **Layout**, **Leaning**
-sets whether everything leans out from the centre, in toward it (full-tile shapes only) or sweeps across the panel.
+sets whether everything leans out from the centre, in toward it (full-tile shapes except the shell) or sweeps across the panel.
 
 ## Print it faster
 
@@ -55,7 +54,7 @@ off then, because they can take most of a minute on a big panel.
 
 ## Versions
 
-The page shows its version next to the title, and **About** links to this repository. `preset.json` and
+The page shows its version next to the title, and **About** opens a box with links to this repository. `preset.json` and
 `assembly_order.txt` record the version that made them. Raise the number in `site/src/version.js` and `package.json`
 together.
 

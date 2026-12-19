@@ -77,7 +77,8 @@ export const olderThan = (made, than) => {
 };
 /** Settings whose default changed: links and presets from before the change left them out, meaning the old one. */
 const OLD_DEFAULTS = [{ key: 'variation', until: '1.0.10', value: 1 }];
-function withOldDefaults(raw, made) {
+// A design with settings but no version is from before versions were recorded (1.0.4), so it is old too.
+function withOldDefaults(raw, made = Object.keys(raw).length ? '0' : null) {
   if (!made) return raw;
   const out = { ...raw };
   for (const { key, until, value } of OLD_DEFAULTS) if (!(key in out) && olderThan(made, until)) out[key] = value;
@@ -86,7 +87,7 @@ function withOldDefaults(raw, made) {
 
 export function decodeHash(str) {
   const raw = Object.fromEntries(new URLSearchParams(str.replace(/^#/, '')));
-  return sanitize(withOldDefaults(raw, raw.v));
+  return sanitize(withOldDefaults(raw, raw.v ?? undefined));
 }
 
 export const toPreset = params => JSON.stringify({ version: 1, generator: VERSION, params }, null, 2);

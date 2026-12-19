@@ -165,7 +165,8 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   const parts = basePartsOf(params, lay), inPieces = joinedBases(parts);
   const pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i])));
   const bolted = (a, b) => pieceOf.get(a) !== pieceOf.get(b);
-  const baseWords = inPieces ? `${lay.bases.length} bases in ${parts.length} pieces` : `${lay.bases.length} bases`;
+  const onePiece = parts.length === 1 && lay.bases.length > 1;
+  const baseWords = !inPieces ? `${lay.bases.length} bases` : onePiece ? `${lay.bases.length} bases in one piece` : `${lay.bases.length} bases in ${parts.length} pieces`;
   const typeAt = new Map(plans.map((p, i) => [p.n, typeName(of[i].type)]));
   const { supports } = printingLines(checks.printing);
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n && bolted(b.n, x)).length, 0);
@@ -197,7 +198,10 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     `   About ${Math.ceil(pins * PIN_LEN / 100) / 10} m of ${PIN_D} mm filament, for ${pins} pins (PLA or PETG; any you print with)`,
     `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
     'BUILD',
-    ...(inPieces ? [
+    ...(onePiece ? [
+      '1. The bases are one piece, already joined, so there is nothing to bolt.',
+      '   Every base still has a screw post in its top and bottom corner, for the cleat.', '',
+    ] : inPieces ? [
       `1. The bases come in ${parts.length} pieces; inside a piece they are already joined. The bases in each:`,
       ...parts.map((p, i) => `   base_piece_${two(i + 1)}: bases ${p.members.map(b => b.n).join(', ')}`),
       '   The petal map shows which piece each petal sits on. Bolt the pieces together, working from behind.',
@@ -211,9 +215,10 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     ] : ['   and a plain base can go anywhere, turned any way. In row ' + (middle + 1) + ', turn each so one of its',
       '   two screw posts is in the top corner, for the cleat.']),
     ]),
-    '   Finish each row first, then join row to row.',
-    '   Row 1 is the top row. Each list runs left to right, seen from the front.',
-    ...joinOrder(lay, bolted).slice(0, -1).map(l => `   ${l}`), '',
+    ...(onePiece ? [] : [
+      '   Finish each row first, then join row to row.',
+      '   Row 1 is the top row. Each list runs left to right, seen from the front.',
+      ...joinOrder(lay, bolted).slice(0, -1).map(l => `   ${l}`), '']),
     '2. Push an LED into every base from behind until its tabs snap through the hole in the plate.',
     '   Its box goes inside the cup, with the wires to the left and right and the ears up and down.',
     '   The arrow on the box shows which way the signal runs. Lay the wires in the gaps in the walls;',

@@ -761,7 +761,7 @@ test('default base 1', async () => {
 
 - [ ] **Step 1:** Write the failing tests:
   - `stlBinary` of a unit cube is `84 + 50·12` bytes long, and the little-endian uint32 at byte 80 is 12.
-  - With defaults, the keys of `buildFiles` are exactly: `base_01.stl` to `base_07.stl`, `petal_01.stl` to `petal_07.stl`, one `pin_L##.stl` for each distinct `lift` in the plans, `cleat_panel.stl`, `cleat_wall.stl`, `cleat_wall.dxf`, `assembly_map.svg`, `assembly_order.txt`, `preset.json`.
+  - With defaults and Variation 1 (the default before 1.0.10; at 0 the petals are `petal_A.stl` and `petal_b.stl`), the keys of `buildFiles` are exactly: `base_01.stl` to `base_07.stl`, `petal_01.stl` to `petal_07.stl`, one `pin_L##.stl` for each distinct `lift` in the plans, `cleat_panel.stl`, `cleat_wall.stl`, `cleat_wall.dxf`, `assembly_map.svg`, `assembly_order.txt`, `preset.json`.
   - With `numbers: false`: `base.stl` is a key, `base_01.stl` is not, and every other key is unchanged.
   - The SVG contains 7 occurrences of `<polygon` and the text `>7<`.
   - `assembly_order.txt` contains `Row 2: 6-1, 1-3` and a line starting `Pins:`.

@@ -141,3 +141,10 @@ test('joined plates: each plate is one object holding every part', async () => {
   assert.ok(petals > parts && petals < parts * 1.01, 'every petal is on a plate, plus a little for the tabs');
   assert.match(files.get('assembly_order.txt'), /joined by thin tabs/);
 });
+test('one cluster: the order sheet has nothing to bolt', async () => {
+  const { files } = await run({ basePieces: 'clusters' });
+  const order = files.get('assembly_order.txt');
+  assert.match(order, /7 bases in one piece/); assert.match(order, /nothing to bolt/);
+  assert.ok(!/socket-head|Row 1:|pieces/.test(order), 'no bolts, joints or pieces');
+  assert.deepEqual([...files.keys()].filter(n => n.startsWith('base')), ['base_piece_01.stl']);
+});

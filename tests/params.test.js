@@ -22,18 +22,18 @@ test('bad link values fall back or clamp', () => {
   assert.equal(p.seed, 8); assert.equal(p.reach, 2.5); assert.equal('zzz' in p, false);
 });
 test('links from before the LED still load', () => {
-  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35 });
+  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35, variation: 1 }); // no version: older than 1.0.10
 });
 test('empty and malformed link values keep the defaults', () => {
   assert.deepEqual(decodeHash(''), defaults());
-  assert.deepEqual(decodeHash('#twist=&depth=%E0%A4%A&numbers=maybe'), defaults());
+  assert.deepEqual(decodeHash('#v=1.0.10&twist=&depth=%E0%A4%A&numbers=maybe'), defaults());
 });
 test('preset round trip and bad preset', () => {
   const p = { ...defaults(), twist: -40 };
   assert.deepEqual(fromPreset(toPreset(p)), p);
   assert.deepEqual(fromPreset('not json'), defaults());
   assert.deepEqual(fromPreset('null'), defaults());
-  assert.deepEqual(fromPreset('{"version":1,"params":{"twist":null,"depth":[20]}}'), defaults());
+  assert.deepEqual(fromPreset('{"version":1,"generator":"1.0.10","params":{"twist":null,"depth":[20]}}'), defaults());
 });
 test('mulberry32 is repeatable', () => {
   const a = mulberry32(1), b = mulberry32(1), c = mulberry32(2);
@@ -73,6 +73,8 @@ test('Variation 0 is the default since 1.0.10; older links and presets left it o
   assert.equal(decodeHash('#v=1.0.9&rings=2').variation, 1);
   assert.equal(decodeHash('#v=1.0.9&variation=0').variation, 0);
   assert.equal(decodeHash('').variation, 0);
+  assert.equal(decodeHash('#rings=2&seed=5').variation, 1); // a link from before links had a version
+  assert.equal(fromPreset(JSON.stringify({ version: 1, params: { rings: 2 } })).variation, 1); // a preset from before presets had one
   assert.equal(decodeHash(encodeHash(defaults())).variation, 0);
   assert.equal(decodeHash(encodeHash({ ...defaults(), variation: 1 })).variation, 1);
   const old = JSON.stringify({ version: 1, generator: '1.0.8', params: { rings: 2 } });

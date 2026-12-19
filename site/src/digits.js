@@ -1,9 +1,9 @@
 // Seven-segment digits built from rectangles, so recessed numbers need no font.
-const SEGMENTS = {
+export const SEGMENTS = {
   0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
   // letters for petal types, as seven segments show them
   A: 'abcefg', b: 'cdefg', C: 'adef', d: 'bcdeg', E: 'adefg', F: 'aefg', H: 'bcefg', J: 'bcde',
-  L: 'def', n: 'ceg', o: 'cdeg', P: 'abefg', r: 'eg', t: 'defg', U: 'bcdef', y: 'bcdfg',
+  L: 'def', n: 'ceg', o: 'cdeg', r: 'eg', t: 'defg', U: 'bcdef', y: 'bcdfg',
 };
 
 export function digitsSection(wasm, text, height, mirror = false) {

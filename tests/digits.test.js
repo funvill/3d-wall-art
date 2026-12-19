@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadKernel } from '../site/src/kernel.js';
-import { digitsSection } from '../site/src/digits.js';
+import { digitsSection, SEGMENTS } from '../site/src/digits.js';
+import { LETTERS } from '../site/src/pose.js';
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} vs ${b}`);
 
 test('digit areas and bounds', async () => {
@@ -26,9 +27,17 @@ test('type letters are drawn, each unlike any digit', async () => {
     return digitsSection(wasm, ch, 4).translate([1.2, 2]).intersect(cell.translate([at[0] - 0.1, at[1] - 0.1])).area() > 0 ? 1 : 0;
   }).join('');
   const seen = new Map();
-  for (const ch of '0123456789AbCdEFHJLnoPrtUy') {
+  for (const ch of `0123456789${LETTERS}`) {
     assert.ok(digitsSection(wasm, ch, 4).area() > 0, ch);
     assert.ok(!seen.has(lit(ch)), `${ch} looks like ${seen.get(lit(ch))}`);
     seen.set(lit(ch), ch);
+  }
+});
+test('no type letter reads as another when its foot is turned upside down', () => {
+  const half = { a: 'd', b: 'e', c: 'f', d: 'a', e: 'b', f: 'c', g: 'g' }, set = s => [...s].sort().join('');
+  const byLook = new Map([...LETTERS].map(ch => [set(SEGMENTS[ch]), ch]));
+  for (const ch of LETTERS) {
+    const other = byLook.get(set([...SEGMENTS[ch]].map(seg => half[seg]).join('')));
+    assert.ok(other === undefined || other === ch, `${ch} turned round reads as ${other}`);
   }
 });

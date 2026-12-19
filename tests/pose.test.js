@@ -78,5 +78,5 @@ test('variation scales how much petals differ', () => {
   assert.ok(spread(0.5) < spread(1) && spread(0) < spread(0.5));
 });
 test('type names: letters seven segments can show', () => {
-  assert.deepEqual([0, 1, 2, 15, 16, 17].map(typeName), ['A', 'b', 'C', 'y', 'AA', 'Ab']);
+  assert.deepEqual([0, 1, 2, 14, 15, 16].map(typeName), ['A', 'b', 'C', 'y', 'AA', 'Ab']);
 });

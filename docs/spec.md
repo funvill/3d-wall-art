@@ -51,7 +51,7 @@ Thirteen shapes in two kinds (six leaves, seven full-tile), all driven by the sa
 
 Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 2026 they became full-tile shapes, so every new shape houses its LED.
 
-**Looks:** "Start from a look" sets every design setting for a whole piece at once (Succulent, Ocean swell, Lotus buds, Sweeping sprouts, Crystal burst, Tentacles, Flame flower, Scallop shells). It keeps the hex size, depth, numbers, printing fits and seed, which belong to the printer and the parts. Each look comes out with no problems and no supports.
+**Looks:** "Start from a look" sets every design setting for a whole piece at once (Succulent, Ocean swell, Lotus buds, Sweeping sprouts, Crystal burst, Tentacles, Flame flower, Scallop shells). It keeps the hex size, depth, numbers, printing fits, variation and seed, which belong to the printer and the parts. Each look comes out with no problems and no supports.
 
 "Prints flat" holds because the pins that join a petal to its base are separate (see "Petal fit and wall mount"). The petal only has a socket in its underside, so flat-bottomed shapes sit straight on the bed.
 
@@ -59,7 +59,7 @@ Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 
 
 **Reach:** petal length defaults to 1.6× the base width at the rim (\~8 cm at 5 cm bases), shorter toward the centre. Adjustable.
 
-**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique. The **Variation** setting (0–1, default 1, since 1.0.9) scales those changes. At 0 petals at the same distance from the centre and the same angle to their hexagon come out the same, and they are printed as **types**: one part per type, printed as many times as it is used, and turned by a multiple of 60° into place. That works because the foot is a hexagon and every corner of a base has a pin hole. A type's letter (A, b, C, d, E, F, H, J, L, n, o, P, r, t, U, y, then two letters) is cut under its foot in place of a number, with no up triangle, since each copy is turned its own way. Mirror images are separate types. With the hex outline and leaning out, 1 to 5 rings give 2, 4, 7, 11 and 16 types. Sweep across and the rectangle and round outlines repeat less (issue #1, point 7).
+**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique. The **Variation** setting (0–1, default 1, since 1.0.9) scales those changes. At 0 petals at the same distance from the centre and the same angle to their hexagon come out the same, and they are printed as **types**: one part per type, printed as many times as it is used, and turned by a multiple of 60° into place. That works because the foot is a hexagon and every corner of a base has a pin hole. A type's letter (A, b, C, d, E, F, H, J, L, n, o, r, t, U, y, then two letters; no P, which is d upside down) is cut under its foot in place of a number, with no up triangle, since each copy is turned its own way. Mirror images are separate types. With the hex outline and leaning out, 1 to 5 rings give 2, 4, 7, 11 and 16 types. Sweep across and the rectangle and round outlines repeat less (issue #1, point 7).
 
 **Numbering:** each petal piece carries its number recessed on its underside beside the LED hole, matching its base.
 

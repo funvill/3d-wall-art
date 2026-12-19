@@ -104,6 +104,8 @@ export function petalTypes(plans) {
   return { types, of };
 }
 
-const LETTERS = 'AbCdEFHJLnoPrtUy'; // the letters seven segments can show without looking like a digit
+// Letters seven segments can show without looking like a digit, or like one another turned upside down
+// (a type's foot goes on turned any way): so no P, which is d turned round.
+export const LETTERS = 'AbCdEFHJLnortUy';
 /** A type's name, as cut under its foot: A, b, C, … then two letters. */
 export const typeName = i => (i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length]);

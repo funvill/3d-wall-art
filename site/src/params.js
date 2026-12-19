@@ -33,7 +33,7 @@ export const PARAM_DEFS = [
   num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
   choice('basePieces', 'single', ['single', 'rows', 'clusters']), // bases printed one by one, or joined into bigger pieces (1.0.10)
-  choice('printAs', 'parts', ['parts', 'joined']), // plates of loose parts, or each plate one object held by break-off tabs (1.0.10)
+  choice('printAs', 'parts', ['parts', 'joined']), // petals one by one, or the petals over each base piece joined into one part (1.0.10)
   num('variation', 0, 0, 1), // 1 until 1.0.10: see olderThan
   int('seed', 1, 0, 999999),
 ];

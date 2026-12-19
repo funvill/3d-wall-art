@@ -134,8 +134,9 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included. When petals repeat (Variation 0), `petal_A.stl`, `petal_b.stl`, … one per type instead, and the order sheet says how many of each to print |
 | `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
 | `plates/bases_##.stl` | as many as needed | every base or base piece (no pins: they are cut from filament since 1.0.7) |
+| `petal_group_##.stl` | one per group, besides the above | when **Petals** is Joined: the petals over a base piece as one part, see below |
 
-**Plates** (`printAs`, 1.0.10): **Separate parts** lays the parts out loose. **Joined** makes each plate one object: each part is linked to the next in its row, and each row's first part to the one before, by a tab 3 mm wide and 0.6 mm tall on the bed, running between their middles but only over the gap and 1 mm into each part's outline, so it never crosses a hole under a part. The tabs snap or cut off after printing. The single part files are still in the zip for reprints.
+**Petals** (`printAs`, 1.0.10, under Base; shown only when bases print in rows or clusters): **One by one** prints every petal piece on its own. **Joined over each base piece** prints the petals over each base piece as one part, `petal_group_##.stl`: their pieces in place, plus a bridge the full height of the feet (6 mm) across the 0.6 mm gap between each two feet that meet, running 0.5 mm into each and stopping 3 mm short of each end of the edge. A group stands on its feet, centred on the middle of its bases, turned a quarter if that fits the bed. A group too big for the bed (240 x 200 mm inside the 5 mm edge, either way round, 210 mm tall) is split: starting from the piece nearest its middle, pieces are added nearest first while the group still fits and touches; the rest form groups of their own the same way. The insertion order is worked out per group, each pushed in as one part; the order sheet lists the groups, their petals and the order, and the map labels each foot with its group. The single petal files stay in the zip for reprints. `plates/petals_##.stl` then holds the groups, as many to a plate as fit. **Explode** moves each group as one, from the middle of its bases; with One by one each petal and its pins move from their own base. A base, and its LED, always moves with its base piece.
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases through a slot at each base (since 1.0.5), so it can sit up to 8 mm either side; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
@@ -336,7 +337,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
 | `basePieces` | `'single'` | `single`, `rows`, `clusters` (1.0.10) |
-| `printAs` | `'parts'` | `parts`, `joined` (1.0.10) |
+| `printAs` | `'parts'` | `parts`, `joined`: petals one by one, or joined over each base piece (1.0.10) |
 | `variation` | 0 | 0–1; scales the seed's per-petal changes (1.0.9). 1 until 1.0.10, and for older links and presets that leave it out |
 | `seed` | 1 | 0–999999, integer |
 

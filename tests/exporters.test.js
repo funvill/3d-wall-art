@@ -119,8 +119,13 @@ test('bases in clusters: one file per piece, fewer bolts, and the map and sheet 
   const plated = (start) => [...files].filter(([n]) => n.startsWith(start)).reduce((s, [, stl]) => s + (stl.length - 84) / 50, 0);
   assert.equal(plated('plates/bases_'), plated('base_piece_'));
 });
-test('joined plates: each plate is one object holding every part', async () => {
-  const wasm = await loadKernel(), p = { ...defaults(), rings: 2, printAs: 'joined', numbers: false }, model = generate(wasm, p);
+test('joined petals: one part per base piece, pressed in as one, and the map and sheet name the groups', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), rings: 2, printAs: 'joined', basePieces: 'clusters', numbers: false }, model = generate(wasm, p);
+  const { groups, groupOrder, stuck, order, printing } = model.checks.insertion;
+  assert.deepEqual(groups.map(g => g.length), [7, 2, 2, 2, 2, 2, 2]);
+  assert.deepEqual([...groupOrder].sort(), [1, 2, 3, 4, 5, 6, 7]); assert.deepEqual(stuck, []);
+  assert.deepEqual([...order].sort((a, b) => a - b), model.plans.map(pl => pl.n)); // every petal, group by group
+  assert.equal(printing.length, 7); assert.ok(printing.every(r => r.fits && !r.midAir && !r.topples), 'every group prints');
   const files = buildFiles(wasm, model);
   const solidOf = stl => { // STL soup back to a solid: weld matching corners
     const view = new DataView(stl.buffer, stl.byteOffset), count = view.getUint32(80, true), ids = new Map(), pos = [], tri = [];
@@ -131,15 +136,22 @@ test('joined plates: each plate is one object holding every part', async () => {
     }
     return new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: new Float32Array(pos), triVerts: new Uint32Array(tri) }));
   };
-  let petals = 0;
-  for (const [name, stl] of files) if (name.startsWith('plates/')) {
-    const plate = solidOf(stl);
-    assert.equal(plate.decompose().length, 1, `${name} is one object`);
-    if (name.startsWith('plates/petals_')) petals += plate.volume();
-  }
-  const parts = model.pieces.reduce((s, piece) => s + piece.print.volume(), 0);
-  assert.ok(petals > parts && petals < parts * 1.01, 'every petal is on a plate, plus a little for the tabs');
-  assert.match(files.get('assembly_order.txt'), /joined by thin tabs/);
+  const groupFiles = [...files.keys()].filter(n => n.startsWith('petal_group_'));
+  assert.equal(groupFiles.length, 7);
+  let joined = 0;
+  for (const n of groupFiles) { const s = solidOf(files.get(n)); assert.equal(s.decompose().length, 1, `${n} is one part`); joined += s.volume(); }
+  const single = model.pieces.reduce((s, piece) => s + piece.print.volume(), 0);
+  assert.ok(joined > single && joined < single * 1.02, 'every petal is in a group, plus a little for the bridges between feet');
+  const plated = start => [...files].filter(([n]) => n.startsWith(start)).reduce((s, [, stl]) => s + (stl.length - 84) / 50, 0);
+  assert.equal(plated('plates/petals_'), plated('petal_group_'));
+  const sheet = files.get('assembly_order.txt');
+  assert.match(sheet, /petal_group_01\.stl: petals 1, 2, 3, 4, 5, 6, 7/); assert.match(sheet, /\d\. group \d: petals/);
+  assert.equal(files.get('assembly_map.svg').match(/group \d+, insert #\d/g).length, 19);
+});
+test('joined petals with single bases: nothing to join', async () => {
+  const wasm = await loadKernel(), model = generate(wasm, { ...defaults(), printAs: 'joined' });
+  assert.equal(model.checks.insertion.groups, undefined);
+  assert.ok(![...buildFiles(wasm, model).keys()].some(n => n.startsWith('petal_group_')));
 });
 test('one cluster: the order sheet has nothing to bolt', async () => {
   const { files } = await run({ basePieces: 'clusters' });

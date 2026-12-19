@@ -11,6 +11,7 @@ import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { basePieces, layout } from './hexgrid.js';
 import { pieceMiddle } from './base.js';
+import { groupMiddle } from './groups.js';
 import { petalPlan } from './pose.js';
 import { draftPetals, typesOf } from './petal.js';
 import { LED_Z } from './led.js';
@@ -18,13 +19,13 @@ import { thinWallReport } from './checks.js';
 import { printingLines } from './printcheck.js';
 import { FILAMENTS, EFFECTS } from './glow.js';
 import { createLightView, LAMP_Z } from './lightView.js';
-import { problemLines } from './exporters.js';
+import { allPrinting, problemLines } from './exporters.js';
 
 const $ = id => document.getElementById(id);
 
 const FOLDERS = {
   Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)' },
-  Base: { basePieces: 'Print bases as', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
+  Base: { basePieces: 'Print bases as', printAs: 'Petals', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
   Petals: {
     shape: 'Shape', reach: 'Reach (x hex size)', widthRatio: 'Width (x length)', tipSharpness: 'Tip sharpness',
     ridgeCup: 'Ridge or cup depth', tipCurl: 'Tip curl', thickness: 'Thickness (mm)',
@@ -33,7 +34,7 @@ const FOLDERS = {
     lean: 'Leaning', twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
     ringCount: 'Petals on inner bases', extraReach: 'Inner rings', variation: 'Variation (0: petals repeat)', seed: 'Seed',
   },
-  Printing: { printAs: 'Plates', minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
+  Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
 };
 const STEPS = {
   diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
@@ -48,7 +49,7 @@ const SHAPE_NAMES = {
   'Lotus bud, full tile': 'lotus', 'Scallop shell, full tile': 'shell', 'Flame, full tile': 'flame',
 };
 const BASE_PIECES = { 'Single bases': 'single', 'Rows, up to 4 bases': 'rows', 'Clusters, up to 7 bases': 'clusters' };
-const PRINT_AS = { 'Separate parts': 'parts', 'Joined, one object per plate': 'joined' };
+const PRINT_AS = { 'One by one': 'parts', 'Joined over each base piece': 'joined' };
 const CHOICES = { lean: LEANS, shape: SHAPE_NAMES, basePieces: BASE_PIECES, printAs: PRINT_AS };
 
 const params = decodeHash(location.hash);
@@ -207,14 +208,23 @@ let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
 /** Lift of each kind of part, in hex widths: petals forward, LEDs, cleat and wall back. */
 const LIFT = { petal: 1.6, pin: 0.8, base: 0, led: -0.8, panel: -1.5, wall: -2.1 };
 const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
-/** Where each base's parts spread from when exploded: the middle of the piece its base is printed in. */
-function anchorsOf(settings, lay) {
-  const anchors = new Map();
+/**
+ * Where each base's parts spread from when exploded, so a part printed as one moves as one. `base`: the middle
+ * of the piece the base is printed in, for the base and its LED. `petal`: for the petal and the pins glued under
+ * it, its own place when petals print one by one; with Joined, the middle of its group (`groups`, once built),
+ * or before that of its base piece.
+ */
+function anchorsOf(settings, lay, plans = null, groups = null) {
+  const base = new Map(), petal = new Map(), joined = settings.printAs === 'joined';
   for (const ns of basePieces(lay, settings.basePieces)) {
     const middle = pieceMiddle(ns.map(n => lay.bases[n - 1]));
-    for (const n of ns) anchors.set(n, middle);
+    for (const n of ns) { base.set(n, middle); petal.set(n, joined ? middle : [lay.bases[n - 1].x, lay.bases[n - 1].y]); }
   }
-  return anchors;
+  if (joined && groups) for (const members of groups) {
+    const middle = groupMiddle(plans, members);
+    for (const i of members) petal.set(plans[i].n, middle);
+  }
+  return { base, petal };
 }
 
 /** Pins are buried while the panel is together, so there is no need to draw them. */
@@ -329,27 +339,27 @@ function showModel() {
     ledShape ??= { body: toGeometry(built.led.body), lens: toGeometry(built.led.lens) };
     const shaded = []; // petal pieces, for working out the LED shadows
     const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
-    const anchors = anchorsOf(model.params, lay);
+    const anchors = anchorsOf(model.params, lay, plans, checks.insertion.groups);
     if (built.baseParts) { // bases printed in pieces: each piece is one part, here and exploded
       const shapes = built.baseShapes.map(toGeometry);
       for (const { shape, x, y } of built.baseParts)
         place(parts, shapes[shape], lightView.lit(white, shapes[shape], { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
     }
     plans.forEach(({ n, x, y }, i) => {
-      const home = [x, y, depth], [ax, ay] = anchors.get(n);
+      const home = [x, y, depth], [ax, ay] = anchors.base.get(n), [px, py] = anchors.petal.get(n);
       if (!built.baseParts) place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
-      const pins = place(parts, pinShape, white, home, awayFrom('pin', ax, ay, A));
+      const pins = place(parts, pinShape, white, home, awayFrom('pin', px, py, A));
       pins.userData.pin = true;
       pins.rotation.z = pieces[i].turn * Math.PI / 180; // a copy of a petal type is turned, and its pins with it
       placeLed(x, y, depth, i, [ax, ay]);
       const geometry = toGeometry(pieces[i].view);
       const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
-      place(petals, geometry, material, home, awayFrom('petal', ax, ay, A));
+      place(petals, geometry, material, home, awayFrom('petal', px, py, A));
       shaded.push({ geometry, material, mesh: pieces[i].mesh, x, y });
       if (steepFaces.get(n).length) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
-        place(steep, geometry, orange, home, awayFrom('petal', ax, ay, A));
+        place(steep, geometry, orange, home, awayFrom('petal', px, py, A));
       }
     });
     for (const kind of ['panel', 'wall'])
@@ -373,15 +383,15 @@ function showDraft() {
       .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
     const plans = petalPlan(params, lay), { of } = typesOf(plans), anchors = anchorsOf(params, lay);
     plans.forEach((plan, i) => {
-      const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180, [ax, ay] = anchors.get(plan.n);
+      const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180, [ax, ay] = anchors.base.get(plan.n), [px, py] = anchors.petal.get(plan.n);
       place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
       for (const [px, py] of PIN_SPOTS) {
         const [tx, ty] = [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)];
-        place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', ax, ay, A)).userData.pin = true;
+        place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', px, py, A)).userData.pin = true;
       }
       placeLed(x, y, depth, i, [ax, ay]);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
-        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', ax, ay, A));
+        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', px, py, A));
     });
     frame(outlineRadius(lay, A));
     setAmount(amount);
@@ -464,7 +474,7 @@ async function build(settings, round) {
   const [frame, clashes, insertion] = await Promise.all([framed, run('clashes', { meshes }), run('insertion', { meshes })]);
   return {
     error: null, params, lay, plans, pieces, frame, meshes, round,
-    checks: { clashes, insertion, thin: thinWallReport(params), printing: [...pieces.map(p => p.report), ...frame.printing] },
+    checks: { clashes, insertion, thin: thinWallReport(params), printing: allPrinting(pieces.map(p => p.report), insertion, frame.printing) },
   };
 }
 
@@ -568,6 +578,8 @@ function showUseful() {
   // With no variation every seed gives the same petals, so a new one would change nothing.
   $('variation').disabled = params.variation === 0;
   $('variation').title = params.variation === 0 ? 'Variation is 0, so every seed gives the same petals' : '';
+  // Petals are joined over each base piece, so with single bases there is nothing to join.
+  controls.get('printAs').show(params.basePieces !== 'single');
 }
 function setParams(next) {
   Object.assign(params, next);

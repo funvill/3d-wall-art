@@ -67,8 +67,8 @@ export const TASKS = {
     return findClashes(wasm, params, lay, plans, piecesFrom(wasm, params, plans, meshes));
   },
   insertion(wasm, { params, meshes }) {
-    const plans = petalPlan(params, layout(params));
-    return orderOf(plans, piecesFrom(wasm, params, plans, meshes));
+    const lay = layout(params), plans = petalPlan(params, lay);
+    return orderOf(wasm, params, lay, plans, piecesFrom(wasm, params, plans, meshes));
   },
   files(wasm, { params, meshes, checks }) {
     const lay = layout(params);

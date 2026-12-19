@@ -92,17 +92,18 @@ export function insertionOrder(items) {
 }
 
 /** Bolt each row, then bolt row to row: the cones allow no other order. */
-export function joinOrder(lay) {
-  const grid = rows(lay.bases);
+/** Joints to bolt, row by row. `bolted(a, b)` says which joints need it: not those inside a printed piece. */
+export function joinOrder(lay, bolted = () => true) {
+  const grid = rows(lay.bases), all = lay.bases.every(b => b.neighbours.every(n => n === null || bolted(b.n, n)));
   const lines = [];
   if (lay.bases.length > 1) {
     grid.forEach((row, i) => {
-      const joints = row.filter(b => b.neighbours[0] !== null).map(b => `${b.n}-${b.neighbours[0]}`);
-      lines.push(`Row ${i + 1}: ${joints.join(', ') || `${row[0].n} on its own`}`);
+      const joints = row.filter(b => b.neighbours[0] !== null && bolted(b.n, b.neighbours[0])).map(b => `${b.n}-${b.neighbours[0]}`);
+      if (joints.length || all) lines.push(`Row ${i + 1}: ${joints.join(', ') || `${row[0].n} on its own`}`);
     });
     grid.slice(0, -1).forEach((row, i) => {
-      const joints = row.flatMap(b => [4, 5].filter(k => b.neighbours[k] !== null).map(k => `${b.n}-${b.neighbours[k]}`));
-      lines.push(`Rows ${i + 1}-${i + 2}: ${joints.join(', ')}`);
+      const joints = row.flatMap(b => [4, 5].filter(k => b.neighbours[k] !== null && bolted(b.n, b.neighbours[k])).map(k => `${b.n}-${b.neighbours[k]}`));
+      if (joints.length || all) lines.push(`Rows ${i + 1}-${i + 2}: ${joints.join(', ')}`);
     });
   }
   return [...lines, 'Fit the cleat'];

@@ -49,13 +49,16 @@ export const TASKS = {
     return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print), turn };
   },
   frame(wasm, { params }) {
-    const { base, cleat, printing } = buildFrame(wasm, params, layout(params)), { body, lens } = buildLed(wasm);
+    const { base, cleat, printing, parts, shapes } = buildFrame(wasm, params, layout(params)), { body, lens } = buildLed(wasm);
+    const keys = [...shapes.keys()]; // bases printed in pieces: each shape drawn once, then placed
     const strips = list => list.map(s => {
       const { min, max } = s.boundingBox();
       return { view: toView(s), middle: (min[0] + max[0]) / 2 };
     });
     return {
-      base: toView(base), pins: toView(pinsInPlace(wasm)), led: { body: toView(body), lens: toView(lens) },
+      base: toView(base), pins: toView(pinsInPlace(wasm)),
+      baseShapes: keys.map(k => toView(shapes.get(k))),
+      baseParts: keys.length ? parts.map(p => ({ shape: keys.indexOf(p.shape), x: p.middle[0], y: p.middle[1] })) : null, led: { body: toView(body), lens: toView(lens) },
       panel: strips(cleat.panel), wall: strips(cleat.wall), printing,
     };
   },

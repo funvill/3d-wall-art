@@ -9,7 +9,8 @@ import { closeIn, isHorn } from './hornShape.js';
 import { shapePicker } from './shapePicker.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
-import { layout } from './hexgrid.js';
+import { basePieces, layout } from './hexgrid.js';
+import { pieceMiddle } from './base.js';
 import { petalPlan } from './pose.js';
 import { draftPetals, typesOf } from './petal.js';
 import { LED_Z } from './led.js';
@@ -23,7 +24,7 @@ const $ = id => document.getElementById(id);
 
 const FOLDERS = {
   Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)' },
-  Base: { depth: 'Depth (mm)', numbers: 'Numbers on bases' },
+  Base: { basePieces: 'Print bases as', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
   Petals: {
     shape: 'Shape', reach: 'Reach (x hex size)', widthRatio: 'Width (x length)', tipSharpness: 'Tip sharpness',
     ridgeCup: 'Ridge or cup depth', tipCurl: 'Tip curl', thickness: 'Thickness (mm)',
@@ -32,7 +33,7 @@ const FOLDERS = {
     lean: 'Leaning', twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
     ringCount: 'Petals on inner bases', extraReach: 'Inner rings', variation: 'Variation (0: petals repeat)', seed: 'Seed',
   },
-  Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
+  Printing: { printAs: 'Plates', minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
 };
 const STEPS = {
   diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
@@ -46,7 +47,9 @@ const SHAPE_NAMES = {
   'Horn, full tile': 'horn', 'Sprout, full tile': 'sprout', 'Tentacle, full tile': 'tentacle', 'Crystal, full tile': 'crystal',
   'Lotus bud, full tile': 'lotus', 'Scallop shell, full tile': 'shell', 'Flame, full tile': 'flame',
 };
-const CHOICES = { lean: LEANS, shape: SHAPE_NAMES };
+const BASE_PIECES = { 'Single bases': 'single', 'Rows, up to 4 bases': 'rows', 'Clusters, up to 7 bases': 'clusters' };
+const PRINT_AS = { 'Separate parts': 'parts', 'Joined, one object per plate': 'joined' };
+const CHOICES = { lean: LEANS, shape: SHAPE_NAMES, basePieces: BASE_PIECES, printAs: PRINT_AS };
 
 const params = decodeHash(location.hash);
 const pool = createPool();
@@ -142,7 +145,7 @@ function setRoom(level) {
   scene.background.copy(ROOM.backdrop).multiplyScalar(level);
 }
 const lightView = createLightView({ draw: drawMoving, room: setRoom, pool });
-const lights = { on: true, effect: 'solid', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: !noGraphicsCard, soak: FILAMENTS.White };
+const lights = { on: true, effect: 'blend', colour: '#ffa04d', second: '#6a5cff', brightness: 1, room: 0.1, shadows: !noGraphicsCard, soak: FILAMENTS.White };
 orbit.addEventListener('change', drawMoving);
 new ResizeObserver(() => {
   const { clientWidth: w, clientHeight: h } = $('view');
@@ -204,6 +207,15 @@ let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
 /** Lift of each kind of part, in hex widths: petals forward, LEDs, cleat and wall back. */
 const LIFT = { petal: 1.6, pin: 0.8, base: 0, led: -0.8, panel: -1.5, wall: -2.1 };
 const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
+/** Where each base's parts spread from when exploded: the middle of the piece its base is printed in. */
+function anchorsOf(settings, lay) {
+  const anchors = new Map();
+  for (const ns of basePieces(lay, settings.basePieces)) {
+    const middle = pieceMiddle(ns.map(n => lay.bases[n - 1]));
+    for (const n of ns) anchors.set(n, middle);
+  }
+  return anchors;
+}
 
 /** Pins are buried while the panel is together, so there is no need to draw them. */
 function showPins() {
@@ -228,25 +240,15 @@ function light(r) {
   sun.shadow.camera.updateProjectionMatrix();
 }
 
-function setExploded(on) {
-  exploded = on;
-  $('explode').setAttribute('aria-pressed', String(on));
-  $('explode').textContent = on ? 'Put together' : 'Explode';
-  const from = amount, to = on ? 1 : 0;
-  const start = { position: camera.position.clone(), target: orbit.target.clone() };
-  if (on) savedView = start;
-  // Look from the side, so the layers show one behind the other.
-  const middle = new THREE.Vector3(0, 0, 0.6 * LIFT.petal * params.hexSize);
-  const end = on
-    ? { position: new THREE.Vector3(0.75, -0.45, 0.65).setLength(1.2 * fitDistance(radius * (1 + SPREAD))).add(middle), target: middle }
-    : savedView;
-  light(on ? radius * (1 + SPREAD) : radius);
+/** Moves the camera to `end` (and the parts to `to` apart) smoothly, cutting short any move still running. */
+function glide(end, to = amount) {
+  const from = amount, start = { position: camera.position.clone(), target: orbit.target.clone() };
   const began = performance.now(), turn = ++moving;
   const time = matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden ? 0 : 600;
   const step = () => {
     if (turn !== moving) return;
     const t = time ? Math.min(1, (performance.now() - began) / time) : 1, ease = t * t * (3 - 2 * t);
-    setAmount(from + (to - from) * ease);
+    if (to !== from) setAmount(from + (to - from) * ease);
     camera.position.lerpVectors(start.position, end.position, ease);
     orbit.target.lerpVectors(start.target, end.target, ease);
     orbit.update();
@@ -255,6 +257,33 @@ function setExploded(on) {
     if (t < 1) requestAnimationFrame(step);
   };
   step();
+}
+
+function setExploded(on) {
+  exploded = on;
+  $('explode').setAttribute('aria-pressed', String(on));
+  $('explode').textContent = on ? 'Put together' : 'Explode';
+  if (on) savedView = { position: camera.position.clone(), target: orbit.target.clone() };
+  // Look from the side, so the layers show one behind the other.
+  const middle = new THREE.Vector3(0, 0, 0.6 * LIFT.petal * params.hexSize);
+  const end = on
+    ? { position: new THREE.Vector3(0.75, -0.45, 0.65).setLength(1.2 * fitDistance(radius * (1 + SPREAD))).add(middle), target: middle }
+    : savedView;
+  light(on ? radius * (1 + SPREAD) : radius);
+  glide(end, on ? 1 : 0);
+}
+
+/** The three fixed views: straight at the petals, from 45° below, and edge on from the right. */
+const LOOKS_FROM = { top: [0, 0, 1], angle: [0, -Math.SQRT1_2, Math.SQRT1_2], side: [1, 0, 0] };
+function lookFrom(name) {
+  const view = (r, z) => {
+    const target = new THREE.Vector3(0, 0, z);
+    return { position: new THREE.Vector3(...LOOKS_FROM[name]).multiplyScalar(1.25 * fitDistance(r)).add(target), target };
+  };
+  const together = view(radius, params.depth + 0.25 * params.hexSize);
+  if (!exploded) return glide(together);
+  savedView = together; // where Put together goes back to
+  glide(view(radius * (1 + SPREAD), 0.6 * LIFT.petal * params.hexSize));
 }
 
 let framed = 0;
@@ -277,9 +306,9 @@ const outlineRadius = (lay, A) => Math.max(...lay.bases.map(b => Math.hypot(b.x,
 
 /** One LED per base. Its shape never changes, so it is made once; drafts before that leave it out. */
 let ledShape = null;
-function placeLed(x, y, depth, index) {
+function placeLed(x, y, depth, index, [ax, ay] = [x, y]) {
   if (!ledShape) return;
-  const away = awayFrom('led', x, y, params.hexSize), { material, sprite } = lightView.lens(glow, index);
+  const away = awayFrom('led', ax, ay, params.hexSize), { material, sprite } = lightView.lens(glow, index);
   for (const [geometry, look] of [[ledShape.body, resin], [ledShape.lens, material]])
     place(leds, geometry.clone(), look, [x, y, depth + LED_Z], away);
   sprite.userData = { home: new THREE.Vector3(x, y, depth + LAMP_Z), away: new THREE.Vector3(...away) };
@@ -300,21 +329,27 @@ function showModel() {
     ledShape ??= { body: toGeometry(built.led.body), lens: toGeometry(built.led.lens) };
     const shaded = []; // petal pieces, for working out the LED shadows
     const steepFaces = new Map(checks.printing.map(r => [r.name, r.faces]));
+    const anchors = anchorsOf(model.params, lay);
+    if (built.baseParts) { // bases printed in pieces: each piece is one part, here and exploded
+      const shapes = built.baseShapes.map(toGeometry);
+      for (const { shape, x, y } of built.baseParts)
+        place(parts, shapes[shape], lightView.lit(white, shapes[shape], { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
+    }
     plans.forEach(({ n, x, y }, i) => {
-      const home = [x, y, depth];
-      place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
-      const pins = place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
+      const home = [x, y, depth], [ax, ay] = anchors.get(n);
+      if (!built.baseParts) place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
+      const pins = place(parts, pinShape, white, home, awayFrom('pin', ax, ay, A));
       pins.userData.pin = true;
       pins.rotation.z = pieces[i].turn * Math.PI / 180; // a copy of a petal type is turned, and its pins with it
-      placeLed(x, y, depth, i);
+      placeLed(x, y, depth, i, [ax, ay]);
       const geometry = toGeometry(pieces[i].view);
       const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
-      place(petals, geometry, material, home, awayFrom('petal', x, y, A));
+      place(petals, geometry, material, home, awayFrom('petal', ax, ay, A));
       shaded.push({ geometry, material, mesh: pieces[i].mesh, x, y });
       if (steepFaces.get(n).length) {
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
-        place(steep, geometry, orange, home, awayFrom('petal', x, y, A));
+        place(steep, geometry, orange, home, awayFrom('petal', ax, ay, A));
       }
     });
     for (const kind of ['panel', 'wall'])
@@ -336,17 +371,17 @@ function showDraft() {
     const baseShape = holedHexGeometry(A - 0.2, depth, params.ledHole), footShape = holedHexGeometry(A - 2 * FOOT_GAP, FOOT_T, LED_WELL_D);
     const pinShape = new THREE.CylinderGeometry(PIN_D / 2, PIN_D / 2, PIN_IN_BASE + PIN_IN_PETAL, 24)
       .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
-    const plans = petalPlan(params, lay), { of } = typesOf(plans);
+    const plans = petalPlan(params, lay), { of } = typesOf(plans), anchors = anchorsOf(params, lay);
     plans.forEach((plan, i) => {
-      const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180;
-      place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
+      const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180, [ax, ay] = anchors.get(plan.n);
+      place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
       for (const [px, py] of PIN_SPOTS) {
         const [tx, ty] = [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)];
-        place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', x, y, A)).userData.pin = true;
+        place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', ax, ay, A)).userData.pin = true;
       }
-      placeLed(x, y, depth, i);
+      placeLed(x, y, depth, i, [ax, ay]);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
-        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', x, y, A));
+        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', ax, ay, A));
     });
     frame(outlineRadius(lay, A));
     setAmount(amount);
@@ -530,6 +565,9 @@ function showUseful() {
   for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
   for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn);
   controls.get('tiltCentre').show(!(closeIn(params.shape) && params.lean === 'in'));
+  // With no variation every seed gives the same petals, so a new one would change nothing.
+  $('variation').disabled = params.variation === 0;
+  $('variation').title = params.variation === 0 ? 'Variation is 0, so every seed gives the same petals' : '';
 }
 function setParams(next) {
   Object.assign(params, next);
@@ -564,6 +602,12 @@ function okToDownload() {
 }
 $('apply').onclick = regenerate;
 $('explode').onclick = () => setExploded(!exploded);
+for (const button of document.querySelectorAll('[data-look]')) button.onclick = () => lookFrom(button.dataset.look);
+$('panel').onclick = () => {
+  const hidden = document.body.classList.toggle('panel-hidden');
+  $('panel').setAttribute('aria-expanded', String(!hidden));
+  $('panel').textContent = hidden ? 'Show settings' : 'Hide settings';
+};
 $('overhangs').onclick = () => {
   steep.visible = !steep.visible;
   $('overhangs').setAttribute('aria-pressed', String(steep.visible));

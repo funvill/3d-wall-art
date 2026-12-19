@@ -17,8 +17,9 @@ test('rim petal 3 pose stays near the sliders', () => {
   assert.ok(m.yaw >= 17 && m.yaw <= 33);
 });
 test('seed decides the variation', () => {
-  assert.deepEqual(plansFor({}), plansFor({}));
-  assert.notEqual(plansFor({})[2].members[0].yaw, plansFor({ seed: 2 })[2].members[0].yaw);
+  assert.deepEqual(plansFor({ variation: 1 }), plansFor({ variation: 1 }));
+  assert.notEqual(plansFor({ variation: 1 })[2].members[0].yaw, plansFor({ variation: 1, seed: 2 })[2].members[0].yaw);
+  assert.deepEqual(plansFor({}), plansFor({ seed: 2 })); // at 0, the default, the seed changes nothing
 });
 test('petals per base taper', () => {
   const lay = layout({ ...defaults(), rings: 3 });
@@ -65,9 +66,9 @@ test('variation 0: petals repeat as types, one part turned by 60° steps', () =>
   }
   assert.deepEqual(types.map(t => of[t.first].turn), [0, 0, 0, 0]); // a type's own part is not turned
 });
-test('variation 1, the default, keeps every petal its own', () => {
-  assert.equal(defaults().variation, 1);
-  const plans = plansFor({ rings: 2 });
+test('variation 1 keeps every petal its own; 0 is the default since 1.0.10', () => {
+  assert.equal(defaults().variation, 0);
+  const plans = plansFor({ rings: 2, variation: 1 });
   assert.equal(petalTypes(plans).types.length, plans.length);
 });
 test('variation scales how much petals differ', () => {

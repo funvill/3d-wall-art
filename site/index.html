@@ -19,8 +19,16 @@
 <body>
 <main id="view" aria-label="3D view of the sculpture. Drag to orbit, scroll to zoom, right-drag to pan.">
   <p id="busy" role="status">Loading…</p>
+  <div id="view-tools">
+    <div class="buttons" role="group" aria-label="Look from">
+      <button data-look="top" title="Straight at the petals, as if the wall lay flat on a table">Top</button>
+      <button data-look="angle" title="From 45 degrees">45°</button>
+      <button data-look="side" title="Edge on, to see how far the petals stand out">Side</button>
+    </div>
+    <button id="panel" aria-expanded="true" aria-controls="sidebar">Hide settings</button>
+  </div>
 </main>
-<aside>
+<aside id="sidebar">
   <header>
     <div class="title"><h1>Petal wall generator</h1><p><span id="version"></span> · <button id="about-open" class="link">About</button></p></div>
     <div class="buttons">

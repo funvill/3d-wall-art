@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { loadKernel, checkSolid, toTriangles } from '../site/src/kernel.js';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
-import { buildBase, baseToPrint, baseEnvelope, boltHeights } from '../site/src/base.js';
+import { buildBase, buildBasePiece, baseToPrint, baseEnvelope, boltHeights } from '../site/src/base.js';
+import { basePieces } from '../site/src/hexgrid.js';
+import { checkPrint } from '../site/src/printcheck.js';
 import { pinsInPlace } from '../site/src/pin.js';
 import { BOLT_Z1, NOTCH_H, NUT_AF, PLATE } from '../site/src/constants.js';
 const near = (a, b, tol, what = '') => assert.ok(Math.abs(a - b) <= tol, `${what} ${a} vs ${b}`);
@@ -118,4 +120,26 @@ test('printed plate-down, nothing hangs over a pin socket or post', async () => 
     }
     near(hanging, 0, 0.5, `depth ${depth}: mm² facing down by a corner`);
   }
+});
+
+test('a base piece: solid joints inside, wire gaps kept, nothing sealed in, prints like a base', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), rings: 2 }, lay = layout(p), A = p.hexSize;
+  const members = basePieces(lay, 'clusters')[0].map(n => lay.bases[n - 1]); // the middle base and its ring, centred on base 1
+  const piece = buildBasePiece(wasm, p, members, { marks: false });
+  checkSolid(piece);
+  const solidAt = ([x, y, z]) => piece.intersect(wasm.Manifold.cube([0.4, 0.4, 0.4], true).translate([x, y, z])).volume() > 0.05;
+  const face = (k, out, u, z) => { const a = k * Math.PI / 3; return [out * Math.cos(a) - u * Math.sin(a), out * Math.sin(a) + u * Math.cos(a), z]; };
+  for (let k = 0; k < 6; k++) { // base 1 meets bases 2 to 7 inside the piece
+    assert.ok(solidAt(face(k, A / 2, 0, BOLT_Z1)), `no bolt hole in joint ${k}`);
+    assert.ok(solidAt(face(k, A / 2 + 0.2, 7, 4)) && solidAt(face(k, A / 2 - 0.2, -7, 4)), `no cone socket in joint ${k}`);
+    assert.ok(!solidAt(face(k, A / 2, 0, NOTCH_H / 2)), `the wire gap stays in joint ${k}`);
+  }
+  const outer = members[1]; // an outside face of the ring keeps its bolt hole
+  const k = outer.neighbours.findIndex(n => !members.some(m => m.n === n)), [x, y] = face(k, A / 2 - 1.5, 0, 0);
+  assert.ok(!solidAt([outer.x + x, outer.y + y, BOLT_Z1]), 'outside faces keep their bolt holes');
+  const air = wasm.Manifold.cube([400, 400, 100], true).subtract(piece).decompose();
+  assert.equal(air.length, 1, 'no air sealed inside a joint');
+  const single = checkPrint(baseToPrint(buildBase(wasm, p, null), p.depth), p.minWall), joined = checkPrint(baseToPrint(piece, p.depth), p.minWall);
+  for (const key of ['overhang', 'midAir', 'topples', 'fits']) assert.equal(joined[key], single[key], key);
+  assert.equal(buildBasePiece(wasm, p, [lay.bases[0]], { marks: false }).volume(), buildBase(wasm, p, null).volume()); // one base is just a base
 });

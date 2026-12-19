@@ -119,3 +119,32 @@ export function buildBase(wasm, params, base) {
 export const baseToPrint = (solid, depth) => solid.rotate([180, 0, 0]).translate([0, 0, depth]);
 
 export const baseEnvelope = (wasm, params) => hexPrism(wasm, params.hexSize, 0, params.depth);
+
+/** The middle of a piece: where its print and its place in the panel are measured from. */
+export const pieceMiddle = members => [0, 1].map(k => members.reduce((s, b) => s + [b.x, b.y][k], 0) / members.length);
+
+/**
+ * Bases printed as one piece. Each joint inside the piece is solid wall, so its cones, bolt hole and nut
+ * pocket go; its wire gap stays, so the LED cable still runs from base to base. `members` are bases from
+ * the layout. The piece is centred on pieceMiddle, plate at z = depth like a single base.
+ */
+export function buildBasePiece(wasm, params, members, { marks = true } = {}) {
+  const { Manifold } = wasm, A = params.hexSize, D = params.depth;
+  if (members.length === 1) return buildBase(wasm, params, marks ? members[0] : null);
+  const [cx, cy] = pieceMiddle(members), mine = new Set(members.map(b => b.n));
+  const half = A / Math.sqrt(3) / 2; // half a face
+  const pair = Manifold.union([hexPrism(wasm, A, 0, D), hexPrism(wasm, A, 0, D).translate([A, 0, 0])]);
+  const fill = Manifold.cube([2 * C.WALL, 2 * half + 2, D]).translate([A / 2 - C.WALL, -half - 1, 0]).intersect(pair);
+  const gap = Manifold.cube([2 * C.WALL + 2 * OVER, C.NOTCH_W, C.NOTCH_H + OVER]).translate([A / 2 - C.WALL - OVER, -C.NOTCH_W / 2, -OVER]);
+  const solids = [], gaps = [];
+  for (const b of members) {
+    const at = [b.x - cx, b.y - cy, 0];
+    solids.push(buildBase(wasm, params, marks ? b : null).translate(at));
+    b.neighbours.forEach((n, k) => {
+      if (n === null || n < b.n || !mine.has(n)) return;
+      solids.push(toFace(fill, k).translate(at));
+      gaps.push(toFace(gap, k).translate(at));
+    });
+  }
+  return Manifold.union(solids).subtract(Manifold.union(gaps));
+}

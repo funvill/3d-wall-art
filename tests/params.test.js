@@ -66,3 +66,24 @@ test('a link names its version, and old links without one still open', () => {
   assert.equal(linkVersion('#shape=flame'), null);
   assert.equal(decodeHash('#shape=flame').shape, 'flame');
 });
+
+test('Variation 0 is the default since 1.0.10; older links and presets left it out, meaning 1', () => {
+  assert.equal(defaults().variation, 0);
+  assert.equal(decodeHash('#v=1.0.8&rings=2&seed=0').variation, 1); // the printed wall's link
+  assert.equal(decodeHash('#v=1.0.9&rings=2').variation, 1);
+  assert.equal(decodeHash('#v=1.0.9&variation=0').variation, 0);
+  assert.equal(decodeHash('').variation, 0);
+  assert.equal(decodeHash(encodeHash(defaults())).variation, 0);
+  assert.equal(decodeHash(encodeHash({ ...defaults(), variation: 1 })).variation, 1);
+  const old = JSON.stringify({ version: 1, generator: '1.0.8', params: { rings: 2 } });
+  assert.equal(fromPreset(old).variation, 1);
+  assert.equal(fromPreset(toPreset(defaults())).variation, 0);
+});
+test('base pieces and joined plates are settings, and looks keep them', () => {
+  assert.equal(defaults().basePieces, 'single'); assert.equal(defaults().printAs, 'parts');
+  const p = { ...defaults(), basePieces: 'clusters', printAs: 'joined' };
+  assert.deepEqual(decodeHash(encodeHash(p)), p);
+  assert.equal(decodeHash('#basePieces=huge').basePieces, 'single');
+  const look = applyLook(p, 'Tentacles');
+  assert.equal(look.basePieces, 'clusters'); assert.equal(look.printAs, 'joined');
+});

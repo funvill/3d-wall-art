@@ -23,15 +23,16 @@ npm run serve
 ```
 
 and open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
-petal shape, and press **New variation** until you like it. Every petal is a little different; set **Variation**
-under **Layout** to 0 and petals repeat instead, so you print a few types several times each (4 types for a two-ring
-wall of 19). That shows a
+petal shape. Petals at the same distance from the centre repeat, so you print a few types several times each (4
+types for a two-ring wall of 19). To make every petal a little different, raise **Variation** under **Layout** (the
+default was 1 before 1.0.10, and older links keep it) and press **New variation** until you like it. That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
-**Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the
+**Download all (zip)**. **Explode** pulls the parts away from each other. **Top**, **45°** and **Side**, at the top
+right of the view, turn it to a fixed angle, and **Hide settings** gives the view the whole window. Print the **test pack** first: it checks the
 filament pin fit, the LED hole, the joints and the numbers inside the bases on your
 printer, with a petal in the shape you picked. `assembly_order.txt` in the zip lists what to print and buy, and the order to bolt and insert everything. `assembly_map.svg` is the petal map: print it at 100% to see where every petal goes, by its ID, and which way it grows.
 
-The 3D view shows the light of the LEDs, with colours and moving effects under **Lights**. They only change the
+The 3D view shows the light of the LEDs, with colours and moving effects under **Lights** (Centre to rim to start). They only change the
 picture: the link, presets and files do not include them. Shadows fill in a few seconds after **Apply**.
 
 The address bar always holds the full design, so copying it shares the design.
@@ -45,7 +46,11 @@ sets whether everything leans out from the centre, in toward it (full-tile shape
 
 ## Print it faster
 
-Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. A petal printed alone spends up to
+Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. Under **Printing**, **Plates** set to
+**Joined** makes each plate one object, the parts held together by thin tabs on the bed that snap off after printing,
+so a plate loads into the slicer as one part. Under **Base**, **Print bases as** prints the bases in rows of up to 4
+or clusters of up to 7, already joined, so there are fewer parts and fewer bolts: 24 instead of 42 for a two-ring
+wall in clusters. A petal printed alone spends up to
 half its time waiting for thin layers to cool. Estimates from PrusaSlicer for an MK3.5 with generic PLA and the 0.20 mm SPEED
 profile, for the default design:
 

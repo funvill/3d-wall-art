@@ -23,7 +23,7 @@ test('parts on a plate stay on the bed and apart', () => {
 test('plates hold every petal and base', async () => {
   const wasm = await loadKernel();
   for (const numbers of [true, false]) {
-    const files = buildFiles(wasm, generate(wasm, { ...defaults(), numbers }));
+    const files = buildFiles(wasm, generate(wasm, { ...defaults(), numbers, variation: 1 }));
     const faces = start => [...files].filter(([n]) => n.startsWith(start)).reduce((sum, [, stl]) => sum + (stl.length - 84) / 50, 0);
     assert.equal(faces('plates/petals_'), faces('petal_'));
     assert.equal(faces('plates/bases_'), faces('base') * (numbers ? 1 : 7));

@@ -32,7 +32,9 @@ export const PARAM_DEFS = [
   num('clearance', 0.15, 0, 0.4),
   num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
-  num('variation', 1, 0, 1),
+  choice('basePieces', 'single', ['single', 'rows', 'clusters']), // bases printed one by one, or joined into bigger pieces (1.0.10)
+  choice('printAs', 'parts', ['parts', 'joined']), // plates of loose parts, or each plate one object held by break-off tabs (1.0.10)
+  num('variation', 0, 0, 1), // 1 until 1.0.10: see olderThan
   int('seed', 1, 0, 999999),
 ];
 
@@ -67,15 +69,32 @@ export function encodeHash(params) {
 /** The version a link was made with, or null for a link from before links carried one. */
 export const linkVersion = str => new URLSearchParams(str.replace(/^#/, '')).get('v');
 
+/** True when version `made` (like '1.0.9') came before `than`. */
+export const olderThan = (made, than) => {
+  const a = String(made).split('.').map(Number), b = than.split('.').map(Number);
+  for (let i = 0; i < b.length; i++) if ((a[i] || 0) !== b[i]) return (a[i] || 0) < b[i];
+  return false;
+};
+/** Settings whose default changed: links and presets from before the change left them out, meaning the old one. */
+const OLD_DEFAULTS = [{ key: 'variation', until: '1.0.10', value: 1 }];
+function withOldDefaults(raw, made) {
+  if (!made) return raw;
+  const out = { ...raw };
+  for (const { key, until, value } of OLD_DEFAULTS) if (!(key in out) && olderThan(made, until)) out[key] = value;
+  return out;
+}
+
 export function decodeHash(str) {
-  return sanitize(Object.fromEntries(new URLSearchParams(str.replace(/^#/, ''))));
+  const raw = Object.fromEntries(new URLSearchParams(str.replace(/^#/, '')));
+  return sanitize(withOldDefaults(raw, raw.v));
 }
 
 export const toPreset = params => JSON.stringify({ version: 1, generator: VERSION, params }, null, 2);
 
 export function fromPreset(str) {
   try {
-    return sanitize(JSON.parse(str)?.params);
+    const preset = JSON.parse(str);
+    return sanitize(withOldDefaults(preset?.params ?? {}, preset?.generator));
   } catch {
     return defaults();
   }

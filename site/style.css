@@ -25,6 +25,11 @@ body {
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { #busy::before { animation-duration: 3s; } }
 #busy[hidden] { display: none; }
+#view-tools { position: absolute; z-index: 1; top: 12px; right: 12px; display: flex; gap: 8px; align-items: start; }
+#view-tools button { padding: 5px 10px; background: rgb(255 255 255 / .9); }
+#view-tools button:hover { background: var(--field); }
+body.panel-hidden { grid-template-columns: 1fr; }
+body.panel-hidden aside { display: none; }
 aside { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; border-left: 1px solid var(--line); }
 aside header {
   position: sticky; top: -16px; z-index: 2; margin: -16px -16px 0; padding: 16px; display: grid; gap: 8px;
@@ -92,5 +97,6 @@ summary { cursor: pointer; }
 @media (max-width: 760px) {
   body { display: block; height: auto; }
   #view { height: 60vh; }
+  body.panel-hidden #view { height: 100vh; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
 }

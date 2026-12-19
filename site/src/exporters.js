@@ -1,10 +1,10 @@
 // Turns a design into downloadable files.
 import { VERSION } from './version.js';
-import { platesOf } from './plates.js';
+import { joinedPlates, platesOf } from './plates.js';
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
-import { layout, rows } from './hexgrid.js';
-import { buildBase, baseToPrint, boltHeights } from './base.js';
+import { basePieces, layout, rows } from './hexgrid.js';
+import { buildBase, buildBasePiece, baseToPrint, boltHeights, pieceMiddle } from './base.js';
 import { petalPlan, typeName } from './pose.js';
 import { buildPieces, typesOf } from './petal.js';
 import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
@@ -38,14 +38,33 @@ export function stlBinary({ positions: v, indices: t }) {
 
 export const solidToStl = solid => stlBinary(toTriangles(solid));
 
-/** Everything that is printed besides the petals. `base` is one plain base: numbers only change its recesses. */
+/**
+ * How the bases are printed: one entry per printed piece, with its bases, its middle and a key that is the
+ * same for every piece of the same shape. Single bases give one-base pieces.
+ */
+export function basePartsOf(params, lay) {
+  const byN = new Map(lay.bases.map(b => [b.n, b]));
+  return basePieces(lay, params.basePieces).map(ns => {
+    const members = ns.map(n => byN.get(n)), [q0, r0] = [members[0].q, members[0].r];
+    return { members, middle: pieceMiddle(members), shape: JSON.stringify(members.map(b => [b.q - q0, b.r - r0])) };
+  });
+}
+export const joinedBases = parts => parts.some(p => p.members.length > 1);
+
+/**
+ * Everything that is printed besides the petals. `base` is one plain base: numbers only change its recesses.
+ * When bases are printed in pieces, `shapes` holds one plain solid per shape of piece, keyed as in basePartsOf.
+ */
 export function buildFrame(wasm, params, lay) {
-  const base = buildBase(wasm, params, null), cleat = buildCleat(wasm, params, lay);
+  const base = buildBase(wasm, params, null), cleat = buildCleat(wasm, params, lay), parts = basePartsOf(params, lay);
+  const shapes = new Map();
+  if (joinedBases(parts)) for (const p of parts) if (!shapes.has(p.shape)) shapes.set(p.shape, buildBasePiece(wasm, params, p.members, { marks: false }));
   const printed = [
-    ['bases', baseToPrint(base, params.depth)],
+    ...(shapes.size ? [...shapes].map(([key, solid]) => [`base piece ${parts.findIndex(p => p.shape === key) + 1}`, baseToPrint(solid, params.depth)])
+      : [['bases', baseToPrint(base, params.depth)]]),
     ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
   ];
-  return { base, cleat, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
+  return { base, cleat, parts, shapes, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
 }
 export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall) });
 
@@ -97,6 +116,8 @@ const mapKey = (numbers, typed) => [
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
 export function assemblyMapSvg(params, lay, plans, order) {
   const { of, typed } = typesOf(plans), typeOf = new Map(plans.map((p, i) => [p.n, of[i]]));
+  const parts = basePartsOf(params, lay), pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i + 1])));
+  const inPieces = joinedBases(parts);
   const MAP_KEY = mapKey(params.numbers, typed), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
   const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
   const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
@@ -127,7 +148,7 @@ export function assemblyMapSvg(params, lay, plans, order) {
       + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>`)
       + arrows
       + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${label}</text>`
-      + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${place < 0 ? 'blocked' : `insert #${place + 1}`}</text></g>`;
+      + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${place < 0 ? 'blocked' : `insert #${place + 1}`}${inPieces ? `, base piece ${pieceOf.get(b.n)}` : ''}</text></g>`;
   });
   const keyLines = MAP_KEY.map((line, i) =>
     `<text class="key" x="${f(x0 + pad)}" y="${f(y0 + pad + 5 * i)}" font-size="3.5">${line}</text>`).join('\n');
@@ -141,9 +162,13 @@ export function assemblyMapSvg(params, lay, plans, order) {
 
 export function orderText({ params, lay, plans, checks, cleat }) {
   const pins = PIN_SPOTS.length * plans.length, { types, of, typed } = typesOf(plans);
+  const parts = basePartsOf(params, lay), inPieces = joinedBases(parts);
+  const pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i])));
+  const bolted = (a, b) => pieceOf.get(a) !== pieceOf.get(b);
+  const baseWords = inPieces ? `${lay.bases.length} bases in ${parts.length} pieces` : `${lay.bases.length} bases`;
   const typeAt = new Map(plans.map((p, i) => [p.n, typeName(of[i].type)]));
   const { supports } = printingLines(checks.printing);
-  const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
+  const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n && bolted(b.n, x)).length, 0);
   const bolts = joints * boltHeights(params.depth).length;
   const grid = rows(lay.bases), middle = grid.findIndex(row => row[0].r === 0);
   const { order, stuck } = checks.insertion;
@@ -152,10 +177,12 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
     'PRINT',
     ...(typed ? [
-      `   ${lay.bases.length} bases, ${plans.length} petals of ${types.length} types and the cleat. No pins: they are cut from filament.`,
+      `   ${baseWords}, ${plans.length} petals of ${types.length} types and the cleat. No pins: they are cut from filament.`,
       '   Copies of a type are the same part, so each type has one file. Print each this many times:',
       ...types.map((t, k) => `   petal_${typeName(k)}.stl x ${t.count}`),
-    ] : [`   ${lay.bases.length} bases, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`]),
+    ] : [`   ${baseWords}, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`]),
+    ...(params.printAs === 'joined' ? ['   On each plate the parts are joined by thin tabs on the bed, so a plate is one object.',
+      '   Snap or cut the tabs off after printing, and trim what is left on the edge of each part.'] : []),
     '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
     '   one takes about twice as long, because each thin layer has to cool before the next.',
     '   Petals print standing on their hex foot, the way the files are turned.',
@@ -170,6 +197,12 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     `   About ${Math.ceil(pins * PIN_LEN / 100) / 10} m of ${PIN_D} mm filament, for ${pins} pins (PLA or PETG; any you print with)`,
     `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
     'BUILD',
+    ...(inPieces ? [
+      `1. The bases come in ${parts.length} pieces; inside a piece they are already joined. The bases in each:`,
+      ...parts.map((p, i) => `   base_piece_${two(i + 1)}: bases ${p.members.map(b => b.n).join(', ')}`),
+      '   The petal map shows which piece each petal sits on. Bolt the pieces together, working from behind.',
+      '   Each piece goes in one place, with a screw post in the top and bottom corner of every base.',
+    ] : [
     '1. Bolt the bases together, working from behind. Any side of a base fits any side of another,',
     ...(params.numbers ? [
       '   so turn each one by the numbers inside it: its own number is under the LED hole, its triangle',
@@ -177,9 +210,10 @@ export function orderText({ params, lay, plans, checks, cleat }) {
       '   that side meets.',
     ] : ['   and a plain base can go anywhere, turned any way. In row ' + (middle + 1) + ', turn each so one of its',
       '   two screw posts is in the top corner, for the cleat.']),
+    ]),
     '   Finish each row first, then join row to row.',
     '   Row 1 is the top row. Each list runs left to right, seen from the front.',
-    ...joinOrder(lay).slice(0, -1).map(l => `   ${l}`), '',
+    ...joinOrder(lay, bolted).slice(0, -1).map(l => `   ${l}`), '',
     '2. Push an LED into every base from behind until its tabs snap through the hole in the plate.',
     '   Its box goes inside the cup, with the wires to the left and right and the ears up and down.',
     '   The arrow on the box shows which way the signal runs. Lay the wires in the gaps in the walls;',
@@ -212,23 +246,33 @@ export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
   const { params, lay, plans, pieces, cleat, checks } = model;
-  const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
-  if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
-  else files.set('base.stl', base(null));
+  const parts = basePartsOf(params, lay), inPieces = joinedBases(parts), printed = new Map(); // file name -> solid as printed
+  const keep = (name, solid) => { printed.set(name, solid); files.set(name, solidToStl(solid)); };
+  const toBed = solid => baseToPrint(solid, params.depth);
+  if (inPieces) {
+    const plain = new Map(); // with numbers off, pieces of one shape are the same part
+    parts.forEach((p, i) => keep(`base_piece_${two(i + 1)}.stl`, params.numbers ? toBed(buildBasePiece(wasm, params, p.members))
+      : plain.get(p.shape) ?? plain.set(p.shape, toBed(buildBasePiece(wasm, params, p.members, { marks: false }))).get(p.shape)));
+  } else if (params.numbers) for (const b of lay.bases) keep(`base_${two(b.n)}.stl`, toBed(buildBase(wasm, params, b)));
+  else keep('base.stl', toBed(buildBase(wasm, params, null)));
   const stlOf = i => stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print));
+  const solidOf = i => pieces[i].print ?? new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: pieces[i].mesh.positions, triVerts: pieces[i].mesh.indices }));
+  const joined = params.printAs === 'joined', petalSolids = new Map(); // only needed for joined plates
+  const petal = (name, i) => { files.set(name, stlOf(i)); if (joined) petalSolids.set(name, solidOf(i)); };
   const { types, typed } = typesOf(plans);
   // A type's file is its first piece, which is not turned.
-  if (typed) types.forEach((t, k) => files.set(`petal_${typeName(k)}.stl`, stlOf(t.first)));
-  else plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, stlOf(i)));
+  if (typed) types.forEach((t, k) => petal(`petal_${typeName(k)}.stl`, t.first));
+  else plans.forEach((p, i) => petal(`petal_${two(p.n)}.stl`, i));
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
-  const all = start => [...files].filter(([name]) => name.startsWith(start)).map(([, stl]) => stl);
-  const times = (n, stl) => Array(n).fill(stl);
-  const addPlates = (name, stls, about) =>
-    platesOf(stls, about).forEach((plate, i) => files.set(`plates/${name}_${two(i + 1)}.stl`, plate));
-  addPlates('petals', typed ? types.flatMap((t, k) => times(t.count, files.get(`petal_${typeName(k)}.stl`))) : all('petal_'), PETALS_PER_PLATE);
-  addPlates('bases', params.numbers ? all('base_') : times(lay.bases.length, files.get('base.stl')));
+  const names = start => [...files.keys()].filter(name => name.startsWith(start));
+  const times = (n, name) => Array(n).fill(name);
+  // Plates of loose parts, or with every part on a plate joined by break-off tabs.
+  const addPlates = (name, list, solids, about) => (joined ? joinedPlates(wasm, list.map(n => solids.get(n)), about).map(solidToStl)
+    : platesOf(list.map(n => files.get(n)), about)).forEach((plate, i) => files.set(`plates/${name}_${two(i + 1)}.stl`, plate));
+  addPlates('petals', typed ? types.flatMap((t, k) => times(t.count, `petal_${typeName(k)}.stl`)) : names('petal_'), petalSolids, PETALS_PER_PLATE);
+  addPlates('bases', inPieces || params.numbers ? names('base_') : times(lay.bases.length, 'base.stl'), printed);
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
   files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));

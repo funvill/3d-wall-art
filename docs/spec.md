@@ -59,7 +59,7 @@ Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 
 
 **Reach:** petal length defaults to 1.6× the base width at the rim (\~8 cm at 5 cm bases), shorter toward the centre. Adjustable.
 
-**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique. The **Variation** setting (0–1, default 1, since 1.0.9) scales those changes. At 0 petals at the same distance from the centre and the same angle to their hexagon come out the same, and they are printed as **types**: one part per type, printed as many times as it is used, and turned by a multiple of 60° into place. That works because the foot is a hexagon and every corner of a base has a pin hole. A type's letter (A, b, C, d, E, F, H, J, L, n, o, r, t, U, y, then two letters; no P, which is d upside down) is cut under its foot in place of a number, with no up triangle, since each copy is turned its own way. Mirror images are separate types. With the hex outline and leaning out, 1 to 5 rings give 2, 4, 7, 11 and 16 types. Sweep across and the rectangle and round outlines repeat less (issue #1, point 7).
+**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique. The **Variation** setting (0–1, since 1.0.9) scales those changes. Its default was 1 and is 0 since 1.0.10; a link or preset made before 1.0.10 that leaves it out still means 1, so it still opens the design it showed. At 0 petals at the same distance from the centre and the same angle to their hexagon come out the same, and they are printed as **types**: one part per type, printed as many times as it is used, and turned by a multiple of 60° into place. That works because the foot is a hexagon and every corner of a base has a pin hole. A type's letter (A, b, C, d, E, F, H, J, L, n, o, r, t, U, y, then two letters; no P, which is d upside down) is cut under its foot in place of a number, with no up triangle, since each copy is turned its own way. Mirror images are separate types. With the hex outline and leaning out, 1 to 5 rings give 2, 4, 7, 11 and 16 types. Sweep across and the rectangle and round outlines repeat less (issue #1, point 7).
 
 **Numbering:** each petal piece carries its number recessed on its underside beside the LED hole, matching its base.
 
@@ -114,6 +114,8 @@ A static page (HTML + JavaScript files, no server) using a JavaScript 3D library
 - **Controls:** outline (hexagon/round) and its size, hex size, base depth, petal shape, the shared petal sliders, reach, centre-to-edge blend, spiral twist, petals per base, minimum wall thickness, fit clearance, base numbers on/off.
 - **Draft and Apply:** moving a control shows a quick draft at once; Apply builds, checks and unlocks the downloads.
 - **Explode:** separates every part and shows them from the side.
+- **View buttons** (1.0.10): Top, 45° and Side, over the top right of the view, turn the camera to look at the wall from the front, from 45° below the top edge, or edge-on, framed to fit. They work exploded too.
+- **Hide settings** (1.0.10): hides the settings panel so the view fills the window; the same button shows it again.
 - **Printability check:** flags surfaces past 45°, parts that start in mid-air, fall over, are too thin or do not fit the printer, and can highlight the overhangs.
 - **Variations:** a seed number with a "new variation" button that reshuffles twist, size and tilt within the slider limits; save and load presets as small files; a shareable link that encodes every setting.
 - **Clashes:** colliding petals turn red and a list names each pair (e.g. "petal 14 hits petal 21"). Nothing changes automatically. Download still works but warns first. The check intersects the solids and also flags near-misses (gaps under 0.4 mm), so it errs cautious. It covers petal against petal and petal against neighbouring bases.
@@ -128,9 +130,12 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | File | Count | Notes |
 | --- | --- | --- |
 | `base_##.stl` | one per base | same shape, each with its own number and its neighbours' numbers under the plate; one `base.stl` when numbers are off |
+| `base_piece_##.stl` | one per piece, in place of the above | when **Print bases as** is rows or clusters (1.0.10): bases already joined. Rows are runs of up to 4 along a row, split evenly. Clusters tile the grid with flowers of 7 (a base and its ring; a base at (q, r) has key (q + 3r) mod 7, 0 in the middle), a flower cut by the outline split into the parts that touch. Inside a piece each joint is solid wall: no cones, bolt hole or nut pocket, but the 6 x 6 mm wire gap stays. The order sheet lists each piece's bases and counts only the bolts between pieces; the petal map names each base's piece |
 | `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included. When petals repeat (Variation 0), `petal_A.stl`, `petal_b.stl`, … one per type instead, and the order sheet says how many of each to print |
 | `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
-| `plates/bases_##.stl` | as many as needed | every base (no pins: they are cut from filament since 1.0.7) |
+| `plates/bases_##.stl` | as many as needed | every base or base piece (no pins: they are cut from filament since 1.0.7) |
+
+**Plates** (`printAs`, 1.0.10): **Separate parts** lays the parts out loose. **Joined** makes each plate one object: each part is linked to the next in its row, and each row's first part to the one before, by a tab 3 mm wide and 0.6 mm tall on the bed, running between their middles but only over the gap and 1 mm into each part's outline, so it never crosses a hole under a part. The tabs snap or cut off after printing. The single part files are still in the zip for reprints.
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases through a slot at each base (since 1.0.5), so it can sit up to 8 mm either side; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
@@ -330,7 +335,9 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `clearance` | 0.15 | 0–0.4 |
 | `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
-| `variation` | 1 | 0–1; scales the seed's per-petal changes (1.0.9) |
+| `basePieces` | `'single'` | `single`, `rows`, `clusters` (1.0.10) |
+| `printAs` | `'parts'` | `parts`, `joined` (1.0.10) |
+| `variation` | 0 | 0–1; scales the seed's per-petal changes (1.0.9). 1 until 1.0.10, and for older links and presets that leave it out |
 | `seed` | 1 | 0–999999, integer |
 
 **Petal body**, in petal-local coordinates: x from the root (0) to the tip (L), y across, z toward the viewer. The body carries on to x = −`sink`, to be buried in the foot. With t = max(0, x/L):

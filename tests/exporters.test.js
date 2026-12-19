@@ -27,8 +27,8 @@ test('binary STL of a cube', async () => {
     assert.ok(Math.abs(Math.hypot(x, y, z) - 1) < 1e-6);
   }
 });
-test('default file set', async () => {
-  const { p, files } = await run({});
+test('every petal its own: the file set', async () => {
+  const { p, files } = await run({ variation: 1 });
   assert.deepEqual([...files.keys()].sort(), [...numbered('base', 7), ...expected()].sort());
   const svg = files.get('assembly_map.svg');
   assert.equal(svg.match(/<polygon/g).length, 14); assert.ok(svg.includes('>7<')); // a base and a foot per spot
@@ -44,7 +44,7 @@ test('default file set', async () => {
   assert.deepEqual(Object.keys(unzipSync(zip)).sort(), [...files.keys()].sort());
 });
 test('numbers off gives one plain base', async () => {
-  const { files } = await run({ numbers: false });
+  const { files } = await run({ numbers: false, variation: 1 });
   assert.deepEqual([...files.keys()].sort(), ['base.stl', ...expected()].sort());
 });
 test('long cleats are numbered', async () => {
@@ -98,4 +98,46 @@ test('variation 0: one file per petal type, printed as many times as it is used'
   const svg = files.get('assembly_map.svg');
   assert.equal(svg.match(/font-weight="bold">[AbCd]</g).length, 19);
   assert.ok(!svg.includes('class="under"'));
+});
+
+test('Variation 0, the default: the plain design prints two petal types', async () => {
+  const { files } = await run({});
+  assert.deepEqual([...files.keys()].filter(n => n.startsWith('petal_')), ['petal_A.stl', 'petal_b.stl']);
+});
+test('bases in clusters: one file per piece, fewer bolts, and the map and sheet say which piece is which', async () => {
+  const { files } = await run({ rings: 2, basePieces: 'clusters' });
+  assert.deepEqual([...files.keys()].filter(n => n.startsWith('base')), numbered('base_piece', 7));
+  const order = files.get('assembly_order.txt');
+  assert.match(order, /19 bases in 7 pieces/);
+  assert.match(order, /base_piece_01: bases 1, 2, 3, 4, 5, 6, 7/);
+  assert.match(order, /24 x M3 x 8 mm socket-head screw/); // 42 joints less the 18 inside pieces
+  const joints = order.split('\n').filter(l => /^ {3}Rows? [\d-]+: /.test(l)).flatMap(l => l.split(': ')[1].split(', ').map(j => j.split('-').map(Number)));
+  assert.equal(joints.length, 24);
+  assert.ok(joints.every(([a, b]) => !(a <= 7 && b <= 7)), 'no bolts inside the middle piece');
+  const svg = files.get('assembly_map.svg');
+  assert.equal(svg.match(/base piece \d+</g).length, 19);
+  const plated = (start) => [...files].filter(([n]) => n.startsWith(start)).reduce((s, [, stl]) => s + (stl.length - 84) / 50, 0);
+  assert.equal(plated('plates/bases_'), plated('base_piece_'));
+});
+test('joined plates: each plate is one object holding every part', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), rings: 2, printAs: 'joined', numbers: false }, model = generate(wasm, p);
+  const files = buildFiles(wasm, model);
+  const solidOf = stl => { // STL soup back to a solid: weld matching corners
+    const view = new DataView(stl.buffer, stl.byteOffset), count = view.getUint32(80, true), ids = new Map(), pos = [], tri = [];
+    for (let t = 0; t < count; t++) for (let c = 0; c < 3; c++) {
+      const xyz = [0, 1, 2].map(k => view.getFloat32(84 + 50 * t + 12 + 12 * c + 4 * k, true)), key = xyz.map(v => v.toFixed(4)).join();
+      if (!ids.has(key)) { ids.set(key, pos.length / 3); pos.push(...xyz); }
+      tri.push(ids.get(key));
+    }
+    return new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: new Float32Array(pos), triVerts: new Uint32Array(tri) }));
+  };
+  let petals = 0;
+  for (const [name, stl] of files) if (name.startsWith('plates/')) {
+    const plate = solidOf(stl);
+    assert.equal(plate.decompose().length, 1, `${name} is one object`);
+    if (name.startsWith('plates/petals_')) petals += plate.volume();
+  }
+  const parts = model.pieces.reduce((s, piece) => s + piece.print.volume(), 0);
+  assert.ok(petals > parts && petals < parts * 1.01, 'every petal is on a plate, plus a little for the tabs');
+  assert.match(files.get('assembly_order.txt'), /joined by thin tabs/);
 });

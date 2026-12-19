@@ -30,9 +30,10 @@ const alongSweep = ({ x, y }) => x * Math.cos(SWEEP * Math.PI / 180) + y * Math.
 function cluster(params) {
   const rand = mulberry32(params.seed + 1000003); // its own numbers, so the other petals keep theirs
   const size = 0.7 * params.reach * params.hexSize * params.blendSize * (params.shape === 'pinecone' ? 0.6 : 1);
+  const v = params.variation;
   return Array.from({ length: 6 }, (_, edge) => {
-    const length = size * (1 + 0.1 * (rand() - 0.5));
-    const tilt = clamp(params.tiltCentre + 4 * (rand() - 0.5), MIN_TILT, MAX_TILT);
+    const length = size * (1 + 0.1 * v * (rand() - 0.5));
+    const tilt = clamp(params.tiltCentre + 4 * v * (rand() - 0.5), MIN_TILT, MAX_TILT);
     // Side by side without touching above the root: a sixth of the circle at the widest point.
     const room = 0.2 * params.hexSize + 0.55 * length * Math.cos(tilt * Math.PI / 180);
     return { length, width: Math.min(params.widthRatio * length, 1.1 * room), tilt, yaw: 60 * edge, front: true };
@@ -48,7 +49,8 @@ export function petalPlan(params, lay) {
   const maxDist = Math.max(...lay.bases.map(b => (sweep ? Math.abs(alongSweep(b)) : Math.hypot(b.x, b.y))));
 
   return lay.bases.map(({ n, x, y, ring }) => {
-    const vary = horn ? 0.5 : 1; // horns stand close together, so they differ less
+    // Each petal differs a little from the next, by `variation`; horns stand close together, so they differ less.
+    const vary = (horn ? 0.5 : 1) * params.variation;
     const [r1, r2, r3] = [rand(), rand(), rand()].map(r => 0.5 + vary * (r - 0.5));
     const { theta, b } = leaning(params, { x, y, ring }, maxDist);
     const length = params.reach * A * lerp(params.blendSize, 1, b) * (1 + 0.16 * (r1 - 0.5))
@@ -74,3 +76,34 @@ export function petalPlan(params, lay) {
     return { n, x, y, ring, members };
   });
 }
+
+const SAME = 1e-6; // mm and degrees: closer than this, two petals are the same
+const sameTurn = (a, b, turn) => Math.abs(a - b - turn) < SAME;
+
+/**
+ * Petal pieces that are one part, turned by a multiple of 60° (the foot is a hexagon, and the base has a pin hole in
+ * every corner). Returns { types: { first, count }[], of: { type, turn }[] }: `first` is the index of the plan whose
+ * piece is the type's part as printed, `turn` how far a plan's piece is turned from it, in degrees.
+ */
+export function petalTypes(plans) {
+  const types = [], of = plans.map((plan, i) => {
+    for (const [type, t] of types.entries()) {
+      const first = plans[t.first].members, mine = plan.members;
+      if (first.length !== mine.length) continue;
+      const turn = 60 * Math.round((mine[0].yaw - first[0].yaw) / 60);
+      const same = mine.every((m, k) => {
+        const f = first[k];
+        return m.front === f.front && sameTurn(m.yaw, f.yaw, turn)
+          && ['length', 'width', 'tilt'].every(key => Math.abs(m[key] - f[key]) < SAME);
+      });
+      if (same) { t.count++; return { type, turn }; }
+    }
+    types.push({ first: i, count: 1 });
+    return { type: types.length - 1, turn: 0 };
+  });
+  return { types, of };
+}
+
+const LETTERS = 'AbCdEFHJLnoPrtUy'; // the letters seven segments can show without looking like a digit
+/** A type's name, as cut under its foot: A, b, C, … then two letters. */
+export const typeName = i => (i < LETTERS.length ? LETTERS[i] : LETTERS[Math.floor(i / LETTERS.length) - 1] + LETTERS[i % LETTERS.length]);

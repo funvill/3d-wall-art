@@ -3,7 +3,7 @@
 import { toTriangles } from './kernel.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
-import { buildPiece } from './petal.js';
+import { buildPiece, buildType, turnedPiece, typesOf } from './petal.js';
 import { buildLed } from './led.js';
 import { pinsInPlace } from './pin.js';
 import { buildCleat } from './cleat.js';
@@ -28,13 +28,25 @@ function piecesFrom(wasm, params, plans, meshes) {
   });
 }
 
+/** The parts of petal types this worker has built, for the settings it last built: { key, parts: Map }. */
+let typeParts = { key: '', parts: new Map() };
+
 let scene = null; // petals of the design on screen, for shadows: { pieces: { mesh, x, y, min, max }[], trees }
 
 export const TASKS = {
   /** One petal piece: its mesh, the same ready to draw, and whether it will print. */
   piece(wasm, { params, index, step }) { // `step`: mm between the points of the drawn surface
-    const plan = petalPlan(params, layout(params))[index], { print } = buildPiece(wasm, params, plan);
-    return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print) };
+    const plans = petalPlan(params, layout(params)), plan = plans[index], { types, of, typed } = typesOf(plans);
+    if (!typed) {
+      const { print } = buildPiece(wasm, params, plan);
+      return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print), turn: 0 };
+    }
+    // Copies of a type are one part turned, so a worker builds each type once and turns it.
+    const key = JSON.stringify(params), { type, turn } = of[index];
+    if (typeParts.key !== key) typeParts = { key, parts: new Map() };
+    if (!typeParts.parts.has(type)) typeParts.parts.set(type, buildType(wasm, params, plans, types, type));
+    const { print } = turnedPiece(params, plan, typeParts.parts.get(type), turn);
+    return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print), turn };
   },
   frame(wasm, { params }) {
     const { base, cleat, printing } = buildFrame(wasm, params, layout(params)), { body, lens } = buildLed(wasm);

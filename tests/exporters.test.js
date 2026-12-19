@@ -83,3 +83,19 @@ test('default design has no clashes and no problems', async () => {
   const { model } = await run({});
   assert.deepEqual(problemLines(model.checks), []);
 });
+
+test('variation 0: one file per petal type, printed as many times as it is used', async () => {
+  const { files } = await run({ rings: 2, variation: 0 });
+  const petals = [...files.keys()].filter(n => n.startsWith('petal_'));
+  assert.deepEqual(petals, ['petal_A.stl', 'petal_b.stl', 'petal_C.stl', 'petal_d.stl']);
+  const order = files.get('assembly_order.txt');
+  assert.match(order, /19 petals of 4 types/);
+  for (const [name, n] of [['A', 1], ['b', 6], ['C', 6], ['d', 6]]) assert.ok(order.includes(`petal_${name}.stl x ${n}`), name);
+  assert.equal(order.match(/^ {3}\d+\. type [AbCd]$/gm).length, 19);
+  const plated = [...files].filter(([n]) => n.startsWith('plates/petals_')).reduce((sum, [, stl]) => sum + new DataView(stl.buffer, stl.byteOffset).getUint32(80, true), 0);
+  const one = name => new DataView(files.get(name).buffer, files.get(name).byteOffset).getUint32(80, true);
+  assert.equal(plated, one('petal_A.stl') + 6 * (one('petal_b.stl') + one('petal_C.stl') + one('petal_d.stl')));
+  const svg = files.get('assembly_map.svg');
+  assert.equal(svg.match(/font-weight="bold">[AbCd]</g).length, 19);
+  assert.ok(!svg.includes('class="under"'));
+});

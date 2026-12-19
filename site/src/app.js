@@ -11,7 +11,7 @@ import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { petalPlan } from './pose.js';
-import { draftPetals } from './petal.js';
+import { draftPetals, typesOf } from './petal.js';
 import { LED_Z } from './led.js';
 import { thinWallReport } from './checks.js';
 import { printingLines } from './printcheck.js';
@@ -30,13 +30,13 @@ const FOLDERS = {
   },
   Layout: {
     lean: 'Leaning', twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
-    ringCount: 'Petals on inner bases', extraReach: 'Inner rings', seed: 'Seed',
+    ringCount: 'Petals on inner bases', extraReach: 'Inner rings', variation: 'Variation (0: petals repeat)', seed: 'Seed',
   },
   Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
 };
 const STEPS = {
   diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
-  thickness: 0.1, blendSize: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
+  thickness: 0.1, blendSize: 0.05, variation: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
 
 const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile, not shell)': 'in', 'Sweep across': 'sweep' };
@@ -303,7 +303,9 @@ function showModel() {
     plans.forEach(({ n, x, y }, i) => {
       const home = [x, y, depth];
       place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
-      place(parts, pinShape, white, home, awayFrom('pin', x, y, A)).userData.pin = true;
+      const pins = place(parts, pinShape, white, home, awayFrom('pin', x, y, A));
+      pins.userData.pin = true;
+      pins.rotation.z = pieces[i].turn * Math.PI / 180; // a copy of a petal type is turned, and its pins with it
       placeLed(x, y, depth, i);
       const geometry = toGeometry(pieces[i].view);
       const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
@@ -334,11 +336,14 @@ function showDraft() {
     const baseShape = holedHexGeometry(A - 0.2, depth, params.ledHole), footShape = holedHexGeometry(A - 2 * FOOT_GAP, FOOT_T, LED_WELL_D);
     const pinShape = new THREE.CylinderGeometry(PIN_D / 2, PIN_D / 2, PIN_IN_BASE + PIN_IN_PETAL, 24)
       .rotateX(Math.PI / 2).translate(0, 0, (PIN_IN_PETAL - PIN_IN_BASE) / 2);
-    petalPlan(params, lay).forEach((plan, i) => {
-      const { x, y } = plan, home = [x, y, depth];
+    const plans = petalPlan(params, lay), { of } = typesOf(plans);
+    plans.forEach((plan, i) => {
+      const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180;
       place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', x, y, A));
-      for (const [px, py] of PIN_SPOTS)
-        place(parts, pinShape, sketch, [x + px, y + py, depth], awayFrom('pin', x, y, A)).userData.pin = true;
+      for (const [px, py] of PIN_SPOTS) {
+        const [tx, ty] = [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)];
+        place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', x, y, A)).userData.pin = true;
+      }
       placeLed(x, y, depth, i);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
         place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', x, y, A));
@@ -361,6 +366,12 @@ const note = (kind, title, lines = []) => el('div', { className: `note ${kind}` 
   el('p', { textContent: `${{ good: '✓', info: '✎' }[kind] ?? '⚠'} ${title}` }),
   ...(lines.length ? [el('ul', {}, ...lines.map(l => el('li', { textContent: l })))] : []));
 
+/** "19 petal pieces", or, where pieces repeat, "19 petals of 4 types". */
+function petalCount(plans) {
+  const { types, typed } = typesOf(plans);
+  return typed ? `${plans.length} petals of ${types.length} type${types.length > 1 ? 's' : ''}` : `${plans.length} petal pieces`;
+}
+
 function showStatus() {
   if (model.error) return $('status').replaceChildren(note('bad', model.error));
   const lines = problemLines(model.checks);
@@ -368,7 +379,7 @@ function showStatus() {
   const { supports } = printingLines(model.checks.printing);
   const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
   $('status').replaceChildren(
-    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.plans.length} petal pieces, ${PIN_SPOTS.length * model.plans.length} pins, ${model.plans.length} LEDs` }),
+    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${petalCount(model.plans)}, ${PIN_SPOTS.length * model.plans.length} pins, ${model.plans.length} LEDs` }),
     ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
     ...(lines.length ? [note('bad', title, lines)] : []),
     supports.length ? note('warn', 'Needs supports to print', supports)

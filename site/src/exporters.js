@@ -5,8 +5,8 @@ import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
 import { layout, rows } from './hexgrid.js';
 import { buildBase, baseToPrint, boltHeights } from './base.js';
-import { petalPlan } from './pose.js';
-import { buildPiece } from './petal.js';
+import { petalPlan, typeName } from './pose.js';
+import { buildPieces, typesOf } from './petal.js';
 import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
 import { buildCleat } from './cleat.js';
 import { checkPrint, printingLines } from './printcheck.js';
@@ -58,7 +58,7 @@ export function generate(wasm, settings) {
   const lay = layout(params);
   if (lay.error) return { error: lay.error, params, lay };
   const plans = petalPlan(params, lay);
-  const pieces = plans.map(p => buildPiece(wasm, params, p));
+  const pieces = buildPieces(wasm, params, plans);
   const { base, cleat, printing } = buildFrame(wasm, params, lay);
   return {
     error: null, params, lay, plans, pieces, base, cleat,
@@ -82,16 +82,22 @@ export function problemLines({ clashes, insertion, thin, printing }) {
   ];
 }
 
-const mapKey = numbers => [
+const mapKey = (numbers, typed) => [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
-  `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
-  `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`,
+  ...(typed ? [
+    'Big letter: the petal type, also cut under its foot. Any copy fits any hex with its letter.',
+    'Arrow: the way it grows. Turn the petal to match; its pins find holes whichever way it turns.',
+  ] : [
+    `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
+    `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`,
+  ]),
   'Insert #: when the petal goes in. Press them in in that order, or one may block another.',
 ];
 
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
 export function assemblyMapSvg(params, lay, plans, order) {
-  const MAP_KEY = mapKey(params.numbers), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
+  const { of, typed } = typesOf(plans), typeOf = new Map(plans.map((p, i) => [p.n, of[i]]));
+  const MAP_KEY = mapKey(params.numbers, typed), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
   const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
   const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
   const w = Math.max(Math.max(...xs) + params.hexSize / 2 + pad - x0, 190), h = Math.max(...ys) + R + pad - y0;
@@ -103,6 +109,7 @@ export function assemblyMapSvg(params, lay, plans, order) {
   const byN = new Map(plans.map(p => [p.n, p]));
   const cells = lay.bases.map(b => {
     const x = b.x, y = -b.y, plan = byN.get(b.n), place = order.indexOf(b.n);
+    const label = typed ? typeName(typeOf.get(b.n).type) : b.n;
     const at = (dx, dy) => [x + dx, y - dy]; // foot coordinates (y up) to the page
     const [tx, ty] = at(UP_X, MARK_Y), [nx, ny] = at(NUM_X, MARK_Y), s = UP_SIZE / 2;
     const arrows = (plan?.members ?? []).map(m => {
@@ -114,11 +121,12 @@ export function assemblyMapSvg(params, lay, plans, order) {
     return `<g id="petal-${b.n}"><polygon points="${hexAt(x, y, R)}"/>`
       + `<polygon class="foot" points="${hexAt(x, y, foot)}"/>`
       + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(LED_WELL_D / 2)}"/>`
-      + PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
+      // What is under the foot. A type's copies are turned every which way, so its letter on top says it all.
+      + (typed ? '' : PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
       + `<path class="under" d="M${f(tx - s)} ${f(ty + s)}L${f(tx + s)} ${f(ty + s)}L${f(tx)} ${f(ty - s)}Z"/>`
-      + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${b.n}</text>`
+      + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>`)
       + arrows
-      + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${b.n}</text>`
+      + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${label}</text>`
       + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${place < 0 ? 'blocked' : `insert #${place + 1}`}</text></g>`;
   });
   const keyLines = MAP_KEY.map((line, i) =>
@@ -132,7 +140,8 @@ export function assemblyMapSvg(params, lay, plans, order) {
 }
 
 export function orderText({ params, lay, plans, checks, cleat }) {
-  const pins = PIN_SPOTS.length * plans.length;
+  const pins = PIN_SPOTS.length * plans.length, { types, of, typed } = typesOf(plans);
+  const typeAt = new Map(plans.map((p, i) => [p.n, typeName(of[i].type)]));
   const { supports } = printingLines(checks.printing);
   const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n).length, 0);
   const bolts = joints * boltHeights(params.depth).length;
@@ -142,7 +151,11 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   return [
     'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
     'PRINT',
-    `   ${lay.bases.length} bases, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`,
+    ...(typed ? [
+      `   ${lay.bases.length} bases, ${plans.length} petals of ${types.length} types and the cleat. No pins: they are cut from filament.`,
+      '   Copies of a type are the same part, so each type has one file. Print each this many times:',
+      ...types.map((t, k) => `   petal_${typeName(k)}.stl x ${t.count}`),
+    ] : [`   ${lay.bases.length} bases, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`]),
     '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
     '   one takes about twice as long, because each thin layer has to cool before the next.',
     '   Petals print standing on their hex foot, the way the files are turned.',
@@ -177,11 +190,17 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
     `4. Cut ${PIN_D} mm filament into ${pins} pins, ${PIN_LEN} mm long (anything from ${PIN_LEN_RANGE[0]} to ${PIN_LEN_RANGE[1]} mm works),`,
     `   and glue ${PIN_SPOTS.length} into the holes under each petal's foot. Then press the petals in, in this order.`,
-    '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
-    '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
-    '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',
+    ...(typed ? [
+      '   assembly_map.svg shows, at full size, the type of petal that goes in every hex and which way',
+      '   it grows; print it at 100% and lay the feet on it. Any copy of the type will do: turn it to grow',
+      '   the way the arrow points, and its pins find holes (every corner of a base has one).',
+    ] : [
+      '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
+      '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
+      '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',
+    ]),
     '   A drop of glue between foot and base holds it for good.',
-    ...order.map((n, i) => `   ${i + 1}. petal ${n}`),
+    ...order.map((n, i) => `   ${i + 1}. ${typed ? `type ${typeAt.get(n)}` : `petal ${n}`}`),
     ...(stuck.length ? ['   These block each other, so no order works:', ...stuck.map(n => `   - petal ${n}`)] : []), '',
     ...(problems.length ? ['PROBLEMS IN THIS DESIGN', ...problems.map(l => `   ${l}`), ''] : []),
   ].join('\n');
@@ -196,7 +215,11 @@ export function buildFiles(wasm, model) {
   const base = b => solidToStl(baseToPrint(buildBase(wasm, params, b), params.depth));
   if (params.numbers) for (const b of lay.bases) files.set(`base_${two(b.n)}.stl`, base(b));
   else files.set('base.stl', base(null));
-  plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print))));
+  const stlOf = i => stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print));
+  const { types, typed } = typesOf(plans);
+  // A type's file is its first piece, which is not turned.
+  if (typed) types.forEach((t, k) => files.set(`petal_${typeName(k)}.stl`, stlOf(t.first)));
+  else plans.forEach((p, i) => files.set(`petal_${two(p.n)}.stl`, stlOf(i)));
   for (const part of ['panel', 'wall'])
     cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
   files.set('cleat_wall.dxf', cleat.dxf);
@@ -204,7 +227,7 @@ export function buildFiles(wasm, model) {
   const times = (n, stl) => Array(n).fill(stl);
   const addPlates = (name, stls, about) =>
     platesOf(stls, about).forEach((plate, i) => files.set(`plates/${name}_${two(i + 1)}.stl`, plate));
-  addPlates('petals', all('petal_'), PETALS_PER_PLATE);
+  addPlates('petals', typed ? types.flatMap((t, k) => times(t.count, files.get(`petal_${typeName(k)}.stl`))) : all('petal_'), PETALS_PER_PLATE);
   addPlates('bases', params.numbers ? all('base_') : times(lay.bases.length, files.get('base.stl')));
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion.order));
   files.set('assembly_order.txt', orderText(model));

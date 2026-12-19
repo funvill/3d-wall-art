@@ -7,6 +7,7 @@ import { buildHorn, hornMesh, isHorn } from './hornShape.js';
 import { hexPrism, plateMarks } from './base.js';
 import { ledRoom, ledRoomPointed } from './led.js';
 import { pinCutters } from './pin.js';
+import { petalTypes, typeName } from './pose.js';
 
 const SOCKET_END_GAP = 0.3;
 const BURY = 0.5;  // how deep petals reach into the foot
@@ -118,9 +119,10 @@ function footFunnel(wasm, petals) {
   return Manifold.cylinder(rise, well, well + FOOT_FUNNEL_SPREAD * rise, 96).translate([0, 0, -0.01]).subtract(roots);
 }
 
-export function buildPiece(wasm, params, plan) {
+/** One petal piece. `mark`: what is cut under its foot, its number and an up triangle unless told otherwise. */
+export function buildPiece(wasm, params, plan, mark = { label: plan.n, up: true }) {
   const { keepOut, foot } = shared(wasm, params);
-  const marked = (...more) => foot.subtract(wasm.Manifold.union([...plateMarks(wasm, 0, plan.n), ...more]));
+  const marked = (...more) => foot.subtract(wasm.Manifold.union([...plateMarks(wasm, 0, mark.label, mark.up), ...more]));
   const inPlace = print => ({ print, world: print.translate([plan.x, plan.y, params.depth]) });
   if (isHorn(params.shape)) {
     const { Manifold } = wasm, { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));
@@ -132,4 +134,28 @@ export function buildPiece(wasm, params, plan) {
   const cut = main.front ? keepOut : keepOut.add(overhangBehind(wasm, params, main));
   const kept = petals.subtract(cut);
   return inPlace(kept.add(marked(footFunnel(wasm, kept))));
+}
+
+/** Petal pieces sorted into types, when some are the same part turned: see petalTypes. */
+export function typesOf(plans) {
+  const sorted = petalTypes(plans);
+  return { ...sorted, typed: sorted.types.length < plans.length };
+}
+
+/** A type's part, as printed: its letter under the foot, and no up triangle, as each copy is turned its own way. */
+export const buildType = (wasm, params, plans, types, type) =>
+  buildPiece(wasm, params, plans[types[type].first], { label: typeName(type), up: false }).print;
+
+/** A plan's piece made from its type's part, turned into place. */
+export function turnedPiece(params, plan, print, turn) {
+  const mine = turn ? print.rotate([0, 0, turn]) : print;
+  return { print: mine, world: mine.translate([plan.x, plan.y, params.depth]) };
+}
+
+/** Every piece of a design: each its own part, or, where pieces repeat, copies of one part per type. */
+export function buildPieces(wasm, params, plans) {
+  const { types, of, typed } = typesOf(plans);
+  if (!typed) return plans.map(plan => buildPiece(wasm, params, plan));
+  const parts = types.map((_, type) => buildType(wasm, params, plans, types, type));
+  return plans.map((plan, i) => turnedPiece(params, plan, parts[of[i].type], of[i].turn));
 }

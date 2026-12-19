@@ -18,3 +18,17 @@ test('mirroring flips a digit left to right', async () => {
   near(plain.area(), flipped.area());
   assert.ok(plain.intersect(right).area() > flipped.intersect(right).area() + 1);
 });
+test('type letters are drawn, each unlike any digit', async () => {
+  const wasm = await loadKernel(), cell = wasm.CrossSection.square([0.2, 0.2]);
+  // Seven bits, one per segment lit: no two characters may light the same set.
+  const lit = ch => ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(seg => {
+    const at = { a: [1.2, 3.6], b: [2.2, 3], c: [2.2, 1], d: [1.2, 0.4], e: [0.2, 1], f: [0.2, 3], g: [1.2, 2] }[seg];
+    return digitsSection(wasm, ch, 4).translate([1.2, 2]).intersect(cell.translate([at[0] - 0.1, at[1] - 0.1])).area() > 0 ? 1 : 0;
+  }).join('');
+  const seen = new Map();
+  for (const ch of '0123456789AbCdEFHJLnoPrtUy') {
+    assert.ok(digitsSection(wasm, ch, 4).area() > 0, ch);
+    assert.ok(!seen.has(lit(ch)), `${ch} looks like ${seen.get(lit(ch))}`);
+    seen.set(lit(ch), ch);
+  }
+});

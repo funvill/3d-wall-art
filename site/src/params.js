@@ -32,6 +32,7 @@ export const PARAM_DEFS = [
   num('clearance', 0.15, 0, 0.4),
   num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
+  num('variation', 1, 0, 1),
   int('seed', 1, 0, 999999),
 ];
 

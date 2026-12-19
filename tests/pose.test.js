@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
-import { petalPlan } from '../site/src/pose.js';
+import { petalPlan, petalTypes, typeName } from '../site/src/pose.js';
 const plansFor = over => { const p = { ...defaults(), ...over }; return petalPlan(p, layout(p)); };
 
 test('default plan: a cluster and six single petals', () => {
@@ -52,4 +52,31 @@ test('lean: inward points to the middle, sweep splits the panel in two, leaves n
   assert.ok(sweep[0].members.length < 6); // no flower in the middle
   for (const p of sweep) if (Math.abs(p.y) > 60) assert.ok(off(p.members[0].yaw, p.y > 0 ? 115 : 295) < 9);
   assert.deepEqual(plansFor({ lean: 'in' }), plansFor({}));
+});
+
+test('variation 0: petals repeat as types, one part turned by 60° steps', () => {
+  const counts = [1, 2, 3, 4, 5].map(rings => petalTypes(plansFor({ rings, variation: 0 })).types.length);
+  assert.deepEqual(counts, [2, 4, 7, 11, 16]);
+  const plans = plansFor({ rings: 2, variation: 0 }), { types, of } = petalTypes(plans);
+  assert.deepEqual(types.map(t => t.count), [1, 6, 6, 6]);
+  for (const [i, { type, turn }] of of.entries()) {
+    assert.ok(turn % 60 === 0, `turn ${turn}`);
+    assert.ok(Math.abs(plans[i].members[0].yaw - plans[types[type].first].members[0].yaw - turn) < 1e-6);
+  }
+  assert.deepEqual(types.map(t => of[t.first].turn), [0, 0, 0, 0]); // a type's own part is not turned
+});
+test('variation 1, the default, keeps every petal its own', () => {
+  assert.equal(defaults().variation, 1);
+  const plans = plansFor({ rings: 2 });
+  assert.equal(petalTypes(plans).types.length, plans.length);
+});
+test('variation scales how much petals differ', () => {
+  const spread = v => {
+    const lengths = plansFor({ rings: 3, variation: v }).filter(p => p.ring === 2).map(p => p.members[0].length);
+    return Math.max(...lengths) - Math.min(...lengths);
+  };
+  assert.ok(spread(0.5) < spread(1) && spread(0) < spread(0.5));
+});
+test('type names: letters seven segments can show', () => {
+  assert.deepEqual([0, 1, 2, 15, 16, 17].map(typeName), ['A', 'b', 'C', 'y', 'AA', 'Ab']);
 });

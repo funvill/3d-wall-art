@@ -72,9 +72,9 @@ function baseMarks(wasm, under, base) {
     })];
 }
 
-/** Cutters for the up triangle and the number under a petal's foot, sunk upward into its underside at z = under. */
-export const plateMarks = (wasm, under, number) =>
-  [upMark(wasm, under, C.UP_X, C.MARK_Y), digitsAt(wasm, under, number, C.NUM_H, C.NUM_X, C.MARK_Y)];
+/** Cutters for the number (or type letter) under a petal's foot, and the up triangle beside it, sunk upward into its underside at z = under. */
+export const plateMarks = (wasm, under, label, up = true) =>
+  [...(up ? [upMark(wasm, under, C.UP_X, C.MARK_Y)] : []), digitsAt(wasm, under, label, C.NUM_H, C.NUM_X, C.MARK_Y)];
 
 /** Every corner holds a pin hole; the top and bottom ones also a cleat post under it. */
 const CORNERS = SIX.map(k => ({ at: C.hexCorner(k, C.PIN_R), post: k === C.CORNER.TOP || k === C.CORNER.BOTTOM }));

@@ -5,7 +5,7 @@ import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
 import { petalPlan } from '../site/src/pose.js';
 import { pinsInPlace } from '../site/src/pin.js';
-import { buildPiece } from '../site/src/petal.js';
+import { buildPiece, buildPieces } from '../site/src/petal.js';
 import { buildBase, baseEnvelope } from '../site/src/base.js';
 import { ledInPlace } from '../site/src/led.js';
 import { SHAPES } from '../site/src/petalShape.js';
@@ -73,4 +73,16 @@ test('the LED hole through a foot opens into a cone, except under the petal', as
   assert.ok(open >= 6, `open in ${open} of 12 directions`);
   // ... and at the back it is still 13.5 mm across, all round.
   for (const d of turns) assert.ok(piece.intersect(spot(d, 8, 0.3)).volume() > 0, `solid at ${d}°`);
+});
+
+test('a type is one part: each copy, turned, matches its own petal built alone', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), rings: 2, variation: 0, tipCurl: 0.3 };
+  const plans = petalPlan(p, layout(p)), pieces = buildPieces(wasm, p, plans);
+  for (const k of [1, 9, 12]) { // one of each ring type, turned and not
+    const above = s => s.trimByPlane([0, 0, 1], FOOT_T + 0.5);
+    const own = above(buildPiece(wasm, p, plans[k]).print), copy = above(pieces[k].print);
+    assert.ok((own.subtract(copy).volume() + copy.subtract(own).volume()) / own.volume() < 1e-5, `petal ${plans[k].n}`);
+    const { world, print } = pieces[k], at = print.translate([plans[k].x, plans[k].y, p.depth]).boundingBox().min;
+    world.boundingBox().min.forEach((v, i) => assert.ok(Math.abs(v - at[i]) < 1e-6));
+  }
 });

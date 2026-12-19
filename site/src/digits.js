@@ -1,5 +1,10 @@
 // Seven-segment digits built from rectangles, so recessed numbers need no font.
-const SEGMENTS = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
+const SEGMENTS = {
+  0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg',
+  // letters for petal types, as seven segments show them
+  A: 'abcefg', b: 'cdefg', C: 'adef', d: 'bcdeg', E: 'adefg', F: 'aefg', H: 'bcefg', J: 'bcde',
+  L: 'def', n: 'ceg', o: 'cdeg', P: 'abefg', r: 'eg', t: 'defg', U: 'bcdef', y: 'bcdfg',
+};
 
 export function digitsSection(wasm, text, height, mirror = false) {
   const { CrossSection } = wasm;
@@ -9,7 +14,7 @@ export function digitsSection(wasm, text, height, mirror = false) {
     b: [w - s, h / 2, s, h / 2], c: [w - s, 0, s, h / 2],
     e: [0, 0, s, h / 2], f: [0, h / 2, s, h / 2],
   };
-  const parts = [...text].flatMap((ch, i) => [...SEGMENTS[Number(ch)]].map(seg => {
+  const parts = [...text].flatMap((ch, i) => [...SEGMENTS[ch]].map(seg => {
     const [x, y, bw, bh] = boxes[seg];
     return CrossSection.square([bw, bh]).translate([x + i * step, y]);
   }));

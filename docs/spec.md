@@ -59,7 +59,7 @@ Lotus, shell and flame were leaves at first, with a two-layer lotus; on Dec 14, 
 
 **Reach:** petal length defaults to 1.6× the base width at the rim (\~8 cm at 5 cm bases), shorter toward the centre. Adjustable.
 
-**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique.
+**Variation:** a seed number drives small per-petal changes in twist, size and tilt within the slider limits, so every petal is unique. The **Variation** setting (0–1, default 1, since 1.0.9) scales those changes. At 0 petals at the same distance from the centre and the same angle to their hexagon come out the same, and they are printed as **types**: one part per type, printed as many times as it is used, and turned by a multiple of 60° into place. That works because the foot is a hexagon and every corner of a base has a pin hole. A type's letter (A, b, C, d, E, F, H, J, L, n, o, P, r, t, U, y, then two letters) is cut under its foot in place of a number, with no up triangle, since each copy is turned its own way. Mirror images are separate types. With the hex outline and leaning out, 1 to 5 rings give 2, 4, 7, 11 and 16 types. Sweep across and the rectangle and round outlines repeat less (issue #1, point 7).
 
 **Numbering:** each petal piece carries its number recessed on its underside beside the LED hole, matching its base.
 
@@ -128,7 +128,7 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | File | Count | Notes |
 | --- | --- | --- |
 | `base_##.stl` | one per base | same shape, each with its own number and its neighbours' numbers under the plate; one `base.stl` when numbers are off |
-| `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included |
+| `petal_##.stl` | one per petal piece | unique; multi-petal centre pieces included. When petals repeat (Variation 0), `petal_A.stl`, `petal_b.stl`, … one per type instead, and the order sheet says how many of each to print |
 | `plates/petals_##.stl` | one per 6 or 7 petals, fewer when they are large | petals side by side, so thin layers cool while the others print; more per plate saves no more time |
 | `plates/bases_##.stl` | as many as needed | every base (no pins: they are cut from filament since 1.0.7) |
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases through a slot at each base (since 1.0.5), so it can sit up to 8 mm either side; split into segments when too long for the bed (proposed: 200 mm or less) |
@@ -330,6 +330,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `clearance` | 0.15 | 0–0.4 |
 | `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
+| `variation` | 1 | 0–1; scales the seed's per-petal changes (1.0.9) |
 | `seed` | 1 | 0–999999, integer |
 
 **Petal body**, in petal-local coordinates: x from the root (0) to the tip (L), y across, z toward the viewer. The body carries on to x = −`sink`, to be buried in the foot. With t = max(0, x/L):
@@ -361,6 +362,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 - `length = reach·A·lerp(blendSize, 1, b)·(1 + 0.16·(r1 − 0.5))`, times 0.6 for `pinecone`. `width = widthRatio·length`.
 - `tilt = clamp(lerp(tiltCentre, tiltRim, b) + 8·(r2 − 0.5), 35, 75)`.
 - `yaw = θ + twist + 16·(r3 − 0.5)`.
+- Since 1.0.9 each `(r − 0.5)` above, and the centre cluster's own, is multiplied by `variation`; at 1 the plan is the same as before.
 - At the foot: `rootT = min(ROOT_T, 0.16·A, 0.2·length)`, `rootHalf = min(0.3·width, 0.22·A)` (`0.3·A` for a `front` petal), `sink = (rootT·cos(tilt) + 4)/sin(tilt)`.
 - The body is centred on its root thickness, tilted up by `tilt`, moved out by `offset` (below) and up by FOOT_T, turned by `yaw`, then cut off 0.5 below the top of the foot.
 

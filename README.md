@@ -23,7 +23,9 @@ npm run serve
 ```
 
 and open http://localhost:8080. Pick a look under **Start from a look**, or an outline (hexagon, round or rectangle) and a
-petal shape, and press **New variation** until you like it. That shows a
+petal shape, and press **New variation** until you like it. Every petal is a little different; set **Variation**
+under **Layout** to 0 and petals repeat instead, so you print a few types several times each (4 types for a two-ring
+wall of 19). That shows a
 quick draft; **Apply** builds the real parts and checks for clashes and anything that will not print. Then
 **Download all (zip)**. **Explode** pulls the parts away from each other. Print the **test pack** first: it checks the
 filament pin fit, the LED hole, the joints and the numbers inside the bases on your

@@ -146,6 +146,7 @@ test('joined petals: one part per base piece, pressed in as one, and the map and
   assert.equal(plated('plates/petals_'), plated('petal_group_'));
   const sheet = files.get('assembly_order.txt');
   assert.match(sheet, /petal_group_01\.stl: petals 1, 2, 3, 4, 5, 6, 7/); assert.match(sheet, /\d\. group \d: petals/);
+  assert.ok(!/ x \d+$|Any copy of the type|turned six ways/m.test(sheet), 'no single-petal print counts or placing');
   assert.equal(files.get('assembly_map.svg').match(/group \d+, insert #\d/g).length, 19);
 });
 test('joined petals with single bases: nothing to join', async () => {

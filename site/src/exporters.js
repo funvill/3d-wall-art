@@ -194,19 +194,20 @@ export function orderText({ params, lay, plans, checks, cleat }) {
   return [
     'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
     'PRINT',
-    ...(typed ? [
+    ...(groups ? [
+      `   ${baseWords}, ${plans.length} petals in ${groups.length} groups and the cleat. No pins: they are cut from filament.`,
+      '   Each group is one part: the petals over a base piece, their feet joined edge to edge. Print:',
+      ...groups.map((_, g) => `   petal_group_${two(g + 1)}.stl: petals ${petalsIn(g + 1)}`),
+      `   The ${typed ? 'petal_A.stl, petal_b.stl, …' : 'petal_##.stl'} files are single petals, to reprint one that breaks.`,
+      '   The plates folder has the groups laid out, ready to print.',
+    ] : typed ? [
       `   ${baseWords}, ${plans.length} petals of ${types.length} types and the cleat. No pins: they are cut from filament.`,
       '   Copies of a type are the same part, so each type has one file. Print each this many times:',
       ...types.map((t, k) => `   petal_${typeName(k)}.stl x ${t.count}`),
     ] : [`   ${baseWords}, ${plans.length} petal pieces and the cleat. No pins: they are cut from filament.`]),
-    ...(groups ? [
-      `   The petals are joined into ${groups.length} groups, one part each: the petals over a base piece, their feet`,
-      '   joined edge to edge. Print the groups:',
-      ...groups.map((_, g) => `   petal_group_${two(g + 1)}.stl: petals ${petalsIn(g + 1)}`),
-      `   The ${typed ? 'petal_A.stl, petal_b.stl, …' : 'petal_##.stl'} files are single petals, to reprint one that breaks.`,
-    ] : []),
-    '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
-    '   one takes about twice as long, because each thin layer has to cool before the next.',
+    ...(groups ? [] : [
+      '   The plates folder has them laid out, ready to print. Print petals several at a time: a lone',
+      '   one takes about twice as long, because each thin layer has to cool before the next.']),
     '   Petals print standing on their hex foot, the way the files are turned.',
     ...(supports.length ? ['   Turn on supports for:', ...supports.map(l => `   ${l}`)] : ['   Nothing needs supports.']),
     '   Leave supports off for the bases and cleat, even if the slicer suggests them: their small holes',
@@ -250,7 +251,10 @@ export function orderText({ params, lay, plans, checks, cleat }) {
     '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
     `4. Cut ${PIN_D} mm filament into ${pins} pins, ${PIN_LEN} mm long (anything from ${PIN_LEN_RANGE[0]} to ${PIN_LEN_RANGE[1]} mm works),`,
     `   and glue ${PIN_SPOTS.length} into the holes under each petal's foot. Then press the petals in, in this order.`,
-    ...(typed ? [
+    ...(groups ? [
+      '   assembly_map.svg shows, at full size, which group every petal is in and which way it grows;',
+      '   print it at 100%. Turn each group so its petals grow the way the arrows point.',
+    ] : typed ? [
       '   assembly_map.svg shows, at full size, the type of petal that goes in every hex and which way',
       '   it grows; print it at 100% and lay the feet on it. Any copy of the type will do: turn it to grow',
       '   the way the arrow points, and its pins find holes (every corner of a base has one).',

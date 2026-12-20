@@ -66,8 +66,9 @@ export function buildFrame(wasm, params, lay) {
       : [['bases', baseToPrint(base, params.depth)]]),
     ...cleat.panel.map(s => ['panel cleat', s]), ...cleat.wall.map(s => ['wall cleat', s]),
   ];
-  return { base, cleat, parts, shapes, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
+  return { base, cleat, parts, shapes, printing: printed.map(([name, solid]) => ({ name, ...checkPrint(solid, params.minWall) })) };
 }
+/** The print check for a part with petals in it: the insides of full-tile petals may lean further. */
 export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall, { hollow: isHorn(params.shape) }) });
 
 /**

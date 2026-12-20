@@ -93,7 +93,9 @@ function pastDiscs(x, y, points, size, visit) {
 
 /** The hollow: at least a wall's thickness from the outside, with a roof that never hangs out too far to print. */
 function hollowOf(rings, { thickness, minWall }) {
-  const wall = Math.max(minWall + 0.1, 0.7 * thickness), SUB = 4;
+  // The wall is `wall` wide level across, as a slicer sees it, and at least `least` through, square to the surface
+  // (1.0.18). Measured square to the surface only, it sliced up to 3 mm wide where it leans and the slicer added infill.
+  const wall = Math.max(minWall + 0.1, 0.7 * thickness), least = minWall + 0.25, SUB = 4;
   // The outside as thin layers of points, close enough together to measure the wall from.
   const layers = rings.slice(0, -1).flatMap((g, j) => Array.from({ length: SUB }, (_, k) => {
     const n = rings[j + 1], t = k / SUB, mix = key => lerp(g[key], n[key], t);
@@ -105,8 +107,8 @@ function hollowOf(rings, { thickness, minWall }) {
     // petal it fell behind, ran into the wall and stopped halfway up, and the top half printed solid.
     const x = o.x, y = o.y, r = o.r.map(R => Math.max(0, R - wall));
     for (const { z, points } of layers) {
-      const up = Math.abs(z - o.z);
-      if (up < wall) pastDiscs(x, y, points, Math.sqrt(wall * wall - up * up), (i, along, deep) => {
+      const up = Math.abs(z - o.z), size = up < 1e-6 ? wall : up < least ? Math.sqrt(least * least - up * up) : 0;
+      if (size) pastDiscs(x, y, points, size, (i, along, deep) => {
         if (along > 0) r[i] = Math.min(r[i], Math.max(0, along - deep));
         else if (along + deep > 0) r[i] = 0; // the middle itself is inside the wall
       });

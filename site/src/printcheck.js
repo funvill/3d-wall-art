@@ -1,7 +1,7 @@
 // Can each part be printed? Looks at the finished solid, standing on the bed as exported (z = 0).
 import { toTriangles } from './kernel.js';
 import { boxTree, eachHit } from './rays.js';
-import { BED, MAX_OVERHANG } from './constants.js';
+import { BED, MAX_INSIDE_OVERHANG, MAX_OVERHANG } from './constants.js';
 
 const ANGLE_TOLERANCE = 1;  // degrees, so cones drawn at exactly 45 pass
 const MIN_AREA = 20;        // mm²; smaller steep patches print fine
@@ -40,8 +40,41 @@ function readMesh(solid) {
 const cornersOf = (m, t) => [0, 1, 2].map(k => m.at[m.corner[3 * t + k]]);
 const onBed = (m, t) => cornersOf(m, t).every(c => c[2] < ON_BED);
 
-/** Groups of touching triangles that lean out past the limit, bridges left out. */
-function overhangs(m) {
+/** Whether a ray from `from` along `dir` meets the surface: Möller–Trumbore against every triangle. */
+function hits(m, from, dir) {
+  for (let t = 0; t < m.count; t++) {
+    const [a, b, c] = cornersOf(m, t);
+    const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const p = [dir[1] * e2[2] - dir[2] * e2[1], dir[2] * e2[0] - dir[0] * e2[2], dir[0] * e2[1] - dir[1] * e2[0]];
+    const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+    if (Math.abs(det) < 1e-12) continue;
+    const s = [from[0] - a[0], from[1] - a[1], from[2] - a[2]], u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+    if (u < 0 || u > 1) continue;
+    const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+    const v = (dir[0] * q[0] + dir[1] * q[1] + dir[2] * q[2]) / det;
+    if (v < 0 || u + v > 1) continue;
+    if ((e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det > 0.05) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a steep patch is the inside of a hollow: looking straight out from it, level, it sees the far wall.
+ * The outside of a body looks out at nothing.
+ */
+function inside(m, region) {
+  const t = region.reduce((best, f) => m.area[f] > m.area[best] ? f : best, region[0]), n = m.normal[t];
+  const level = Math.hypot(n[0], n[1]);
+  if (level < 1e-6) return false;
+  const c = cornersOf(m, t), from = [0, 1, 2].map(k => (c[0][k] + c[1][k] + c[2][k]) / 3);
+  return hits(m, from, [n[0] / level, n[1] / level, 0]);
+}
+
+/**
+ * Groups of touching triangles that lean out past the limit, bridges left out. With `insideLean`, the inside of a
+ * hollow may lean that far.
+ */
+function overhangs(m, insideLean) {
   const lean = t => Math.asin(Math.min(1, Math.max(-1, -m.normal[t][2]))) * DEG;
   const steep = new Set();
   for (let t = 0; t < m.count; t++) if (m.area[t] > 1e-6 && lean(t) > MAX_OVERHANG + ANGLE_TOLERANCE && !onBed(m, t)) steep.add(t);
@@ -70,6 +103,11 @@ function overhangs(m) {
     const span = [0, 1].map(k => Math.max(...points.map(c => c[k])) - Math.min(...points.map(c => c[k])));
     const flat = region.every(t => m.normal[t][2] < -0.98);
     if (flat && held > open && Math.min(...span) <= BRIDGE) continue;
+    if (insideLean && inside(m, region)) { // only what leans past the inside limit counts, by the same smallest patch
+      const past = region.filter(t => lean(t) > insideLean + ANGLE_TOLERANCE), more = past.reduce((sum, t) => sum + m.area[t], 0);
+      if (more >= MIN_AREA) regions.push({ area: more, steepest: Math.max(...past.map(lean)), points: past.flatMap(t => cornersOf(m, t)) });
+      continue;
+    }
     regions.push({ area, steepest: Math.max(...region.map(lean)), points });
   }
   return regions;
@@ -146,11 +184,11 @@ function topples(m) {
 /**
  * overhang: mm² leaning out past MAX_OVERHANG; steepest: its worst angle from upright;
  * faces: those triangles as loose corners, for showing; midAir: places that start on nothing;
- * thinnest: mm; topples, fits: booleans.
+ * thinnest: mm; topples, fits: booleans. `hollow`: the solid is hollow tiles, whose insides may lean to MAX_INSIDE_OVERHANG.
  */
-export function checkPrint(solid, minWall) {
+export function checkPrint(solid, minWall, { hollow = false } = {}) {
   const m = readMesh(solid), { min, max } = solid.boundingBox();
-  const regions = overhangs(m);
+  const regions = overhangs(m, hollow ? MAX_INSIDE_OVERHANG : 0);
   const [long, short] = [max[0] - min[0], max[1] - min[1]].sort((a, b) => b - a);
   return {
     overhang: regions.reduce((sum, r) => sum + r.area, 0),

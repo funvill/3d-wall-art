@@ -59,3 +59,4 @@ export const LED_CLEAR = 1.5;          // air kept between lens and petals
 // Printing limits
 export const BED = [250, 210, 210]; // Prusa MK3.5 build volume
 export const MAX_OVERHANG = 45;     // degrees from upright a wall can lean without support
+export const MAX_INSIDE_OVERHANG = 55; // the hidden inside of a hollow tile's thin wall, held up by the wall itself (1.0.18)

@@ -67,3 +67,17 @@ test('petals too long for the printer are a problem', async () => {
   const model = generate(await loadKernel(), { ...defaults(), hexSize: 100, reach: 2.5, tiltRim: 75 });
   assert.ok(problemLines(model.checks).some(l => /too big for a 250 x 210 x 210 mm printer/.test(l)));
 });
+
+test('inside a hollow a wall may lean to 55°, outside it still may not', async () => {
+  const { Manifold } = await loadKernel();
+  // A post with a pointed hollow inside: the hollow closes in at `lean` from upright, its outside is upright.
+  const hollowAt = lean => Manifold.cylinder(40, 24, 24, 64)
+    .subtract(Manifold.cylinder(20 * Math.tan((90 - lean) * Math.PI / 180), 20, 0.01, 64).translate([0, 0, 2]));
+  const tube = hollowAt(50);
+  assert.equal(checkPrint(tube, 1).overhang > 0, true, 'flagged by the 45° rule');
+  assert.equal(checkPrint(tube, 1, { hollow: true }).overhang, 0, 'allowed inside a hollow');
+  // The same 50° face on the outside: a cone standing on its point.
+  const cone = Manifold.cylinder(20, 2, 2 + 20 * Math.tan(50 * Math.PI / 180), 64);
+  assert.ok(checkPrint(cone, 1, { hollow: true }).overhang > 0, 'still flagged outside');
+  assert.ok(checkPrint(hollowAt(62), 1, { hollow: true }).overhang > 0, 'past 55° inside is flagged');
+});

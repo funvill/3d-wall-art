@@ -8,6 +8,10 @@ export { HORNS, closeIn, isHorn };
 
 const AROUND = 48, RINGS = 30, CAP = 6; // points per ring (so the hexagon's corners are among them), rings, rings in the rounded tip
 const STEEPEST = 0.93;  // sideways per mm up that still prints without supports
+// The inside of the thin wall may lean further (53°, under MAX_INSIDE_OVERHANG): held by the wall, hidden, and it
+// keeps the wall thin where the body leans or closes in fast. Kept to 43° like the outside, the inside stepped in
+// slowly and the wall grew into a thick wedge the slicer filled with infill (before 1.0.18).
+const INSIDE_STEEPEST = 1.33;
 const MIN_HEIGHT = 28;  // room for the LED and a roof over it
 const SUNK = 0.5;
 const SWAY = 0.08;      // sideways wave at Sway 1, as a share of the height, on top of the shape's own       // how far the body starts inside the foot
@@ -97,9 +101,9 @@ function hollowOf(rings, { thickness, minWall }) {
   }));
   const inner = [];
   rings.forEach((o, j) => {
-    const before = inner[j - 1] ?? { x: o.x, y: o.y, z: o.z };
-    const want = Math.hypot(o.x - before.x, o.y - before.y), f = want ? Math.min(1, 0.6 * (o.z - before.z) / want) : 0;
-    const x = lerp(before.x, o.x, f), y = lerp(before.y, o.y, f), r = o.r.map(R => Math.max(0, R - wall));
+    // The hollow keeps to the middle of the outside: until 1.0.18 it could move only 0.6 mm a mm up, so on a leaning
+    // petal it fell behind, ran into the wall and stopped halfway up, and the top half printed solid.
+    const x = o.x, y = o.y, r = o.r.map(R => Math.max(0, R - wall));
     for (const { z, points } of layers) {
       const up = Math.abs(z - o.z);
       if (up < wall) pastDiscs(x, y, points, Math.sqrt(wall * wall - up * up), (i, along, deep) => {
@@ -111,7 +115,7 @@ function hollowOf(rings, { thickness, minWall }) {
   });
   for (let j = inner.length - 2; j >= 0; j--) { // nothing may start further in than the layer above it can reach
     const a = inner[j], b = inner[j + 1], reach = angles.map(() => 0);
-    pastDiscs(a.x, a.y, pointsOf(b, 3), STEEPEST * (b.z - a.z), (i, along, deep) => { reach[i] = Math.max(reach[i], along + deep); });
+    pastDiscs(a.x, a.y, pointsOf(b, 3), INSIDE_STEEPEST * (b.z - a.z), (i, along, deep) => { reach[i] = Math.max(reach[i], along + deep); });
     a.r = a.r.map((r, i) => Math.max(0.02, Math.min(r, reach[i])));
   }
   const end = inner.findIndex(g => Math.max(...g.r) < 0.8);

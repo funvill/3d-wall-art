@@ -41,3 +41,22 @@ for (const shape of HORNS) {
       await clean({ ...defaults(), shape, ...x });
   });
 }
+
+test('a leaning full-tile petal is thin walls to its tip: little left for infill, no supports', async () => {
+  const { loadKernel } = await import('../site/src/kernel.js');
+  const { defaults } = await import('../site/src/params.js');
+  const { layout } = await import('../site/src/hexgrid.js');
+  const { petalPlan } = await import('../site/src/pose.js');
+  const { buildPiece } = await import('../site/src/petal.js');
+  const { checkPrint } = await import('../site/src/printcheck.js');
+  const wasm = await loadKernel();
+  for (const shape of ['horn', 'lotus', 'tentacle']) {
+    const p = { ...defaults(), rings: 1, shape }, plan = petalPlan(p, layout(p))[1], piece = buildPiece(wasm, p, plan).print;
+    const top = piece.boundingBox().max[2];
+    let infill = 0; // what two 0.45 mm perimeters a side leave, above the foot
+    for (let z = 6.3; z < top; z += 0.6) infill += piece.slice(z).offset(-0.9, 'Miter').area() * 0.6;
+    assert.ok(infill < 7000, `${shape}: ${(infill / 1000).toFixed(1)} cm³ of infill (was 11–28 before 1.0.18)`);
+    assert.ok(!piece.slice(top - 8).isEmpty() && piece.slice(top - 8).decompose().length === 1, `${shape}: one wall near the top`);
+    assert.equal(checkPrint(piece, p.minWall, { hollow: true }).overhang, 0, `${shape}: no supports`);
+  }
+});

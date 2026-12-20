@@ -7,6 +7,7 @@ import { toTriangles } from './kernel.js';
 import { basePieces, layout, rows } from './hexgrid.js';
 import { buildBase, buildBasePiece, baseToPrint, boltHeights, pieceMiddle } from './base.js';
 import { petalPlan, typeName } from './pose.js';
+import { isHorn } from './shapes/index.js';
 import { buildPieces, typesOf } from './petal.js';
 import { findClashes, insertionOrder, joinOrder, thinWallReport } from './checks.js';
 import { buildCleat } from './cleat.js';
@@ -67,7 +68,7 @@ export function buildFrame(wasm, params, lay) {
   ];
   return { base, cleat, parts, shapes, printing: printed.map(([name, solid]) => reportOn(params, name, solid)) };
 }
-export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall) });
+export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall, { hollow: isHorn(params.shape) }) });
 
 /**
  * Order to press the petals in: { order, stuck } in petal numbers. With petals joined into groups, also `groups`

@@ -5,7 +5,7 @@ import { blockedJoins, groupInPlace, groupOrder, groupToPrint, petalGroups, soli
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
 import { basePieces, layout, rows } from './hexgrid.js';
-import { buildBase, buildBasePiece, baseToPrint, boltHeights, pieceMiddle } from './base.js';
+import { buildBase, buildBasePiece, baseToPrint, boltHeights, pieceMiddle, postSpokes } from './base.js';
 import { petalPlan, typeName } from './pose.js';
 import { isHorn } from './shapes/index.js';
 import { buildPieces, typesOf } from './petal.js';
@@ -89,7 +89,7 @@ export function orderOf(wasm, params, lay, plans, pieces) {
 /** A base piece in place on the wall, as one printed part. */
 export const basePieceInPlace = (wasm, params) => bases => {
   const [x, y] = pieceMiddle(bases);
-  return buildBasePiece(wasm, params, bases).translate([x, y, 0]);
+  return buildBasePiece(wasm, params, bases).add(postSpokes(wasm, params, bases)).translate([x, y, 0]); // back on the bed
 };
 export const solidPartsOf = (wasm, params, lay, plans, worlds) => solidParts(wasm, params, lay, plans, worlds, basePieceInPlace(wasm, params));
 

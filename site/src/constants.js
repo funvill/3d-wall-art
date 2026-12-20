@@ -24,6 +24,9 @@ export const hexCorner = (k, r) => [r * Math.cos((30 + 60 * k) * Math.PI / 180),
 export const CORNER = { TOP: 1, BOTTOM: 4 };
 export const PIN_R = Math.hypot(16.5, 9.5); // 19.05: pins sit this far out, toward the corners
 export const PIN_D = 1.75;        // pins are cut from 1.75 mm filament (1.0.7; printed 5 mm D-pins before)
+export const PIN_HOLE_EXTRA = 0.15; // mm more all round than the fit clearance: small holes print that much undersize (1.0.19)
+export const PIN_MOUTH = 0.8;     // mm a pin hole widens, at 45°, where it opens on the bed (1.0.19)
+export const POST_SPOKES = { count: 8, wide: 1.2, high: 0.4, reach: 3 }; // first-layer spokes out from a post on the bed (1.0.19)
 export const PIN_LEN = 9;         // cut length
 export const PIN_LEN_RANGE = [8, 10]; // any cut length in here works
 export const PIN_SPOTS = [0, 2, 4].map(k => hexCorner(k, PIN_R)); // a petal's three pins, a third of a turn apart; a base has a hole in all six corners

@@ -85,7 +85,7 @@ function shared(wasm, { hexSize, clearance }) {
     keepOut: Manifold.cube([reach, reach, reach + top], true).translate([0, 0, (top - reach) / 2])
       .subtract(hexPrism(wasm, across, FOOT_T - BURY, top + 1)).add(room),
     foot: hexPrism(wasm, across, 0, FOOT_T)
-      .subtract(Manifold.union([room, ...pinCutters(wasm, -1, PIN_IN_PETAL + SOCKET_END_GAP, clearance)])),
+      .subtract(Manifold.union([room, ...pinCutters(wasm, -1, PIN_IN_PETAL + SOCKET_END_GAP, clearance, 0)])),
   };
   for (const solid of [solids.keepOut, solids.foot]) solid.numTri(); // work them out now, once
   kept.set(wasm, solids);

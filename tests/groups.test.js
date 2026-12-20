@@ -41,7 +41,7 @@ test('a joined group prints its first layer with no slot where three feet meet a
   for (const basePieces of ['clusters', 'rows']) {
     const p = { ...defaults(), rings: 1, printAs: 'joined', basePieces }, m = generate(wasm, p);
     for (const g of m.checks.insertion.groups) {
-      const layer = groupInPlace(wasm, p, m.lay, m.plans, m.pieces.map(x => x.world), g).slice(p.depth + 0.1);
+      const layer = groupInPlace(wasm, p, m.lay, m.plans, m.pieces.map(x => x.world), g).slice(p.depth + 0.3); // just over the pins' web (1.0.19)
       const { min, max } = layer.bounds();
       const box = CrossSection.square([max[0] - min[0] + 20, max[1] - min[1] + 20]).translate([min[0] - 10, min[1] - 10]);
       const holes = box.subtract(layer).decompose().map(a => a.area()).sort((a, b) => b - a).slice(1);

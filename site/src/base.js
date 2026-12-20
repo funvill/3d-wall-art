@@ -100,8 +100,8 @@ function plainBase(wasm, params) {
   const floor = D - C.PIN_IN_BASE - SOCKET_SPARE;
   const cuts = [
     ...CORNERS.flatMap(({ at: [x, y], post: withPost }) => withPost
-      ? [pinCutter(wasm, floor, D + OVER, clearance).translate([x, y, 0]), post(wasm, C.PILOT_D, x, y, -OVER, floor + 0.01)]
-      : [pinCutter(wasm, under - C.BOSS_H - OVER, D + OVER, clearance).translate([x, y, 0])]),
+      ? [pinCutter(wasm, floor, D + OVER, clearance, D).translate([x, y, 0]), post(wasm, C.PILOT_D, x, y, -OVER, floor + 0.01)]
+      : [pinCutter(wasm, under - C.BOSS_H - OVER, D + OVER, clearance, D).translate([x, y, 0])]),
     Manifold.cylinder(C.PLATE + 2 * OVER, ledHole / 2, ledHole / 2, 96).translate([0, 0, under - OVER]),
     ...SIX.flatMap(k => faceCuts(wasm, params, k)),
   ];
@@ -115,6 +115,23 @@ export function buildBase(wasm, params, base) {
   const plain = plainBase(wasm, params);
   if (base === null || !params.numbers) return plain;
   return plain.subtract(wasm.Manifold.union(baseMarks(wasm, params.depth - C.PLATE, base)));
+}
+
+/**
+ * When bases print with the open back on the bed (one solid), each post stands on the bed as a small ring round its
+ * pilot hole, too small to stay stuck: it was knocked loose and gummed up the first layer. These spokes, one layer
+ * or two high, run POST_SPOKES.reach out from each post, like a spider's web, so it holds to the bed (1.0.19). They
+ * stay in the base, flush with its back. In the coordinates of buildBasePiece(members).
+ */
+export function postSpokes(wasm, params, members) {
+  const { Manifold } = wasm, { count, wide, high, reach } = C.POST_SPOKES, long = C.POST_D / 2 + reach;
+  const [cx, cy] = pieceMiddle(members);
+  const spokes = Manifold.union(Array.from({ length: count }, (_, k) =>
+    Manifold.cube([long, wide, high]).translate([0, -wide / 2, 0]).rotate([0, 0, 360 * k / count + 360 / count / 2])));
+  const one = Manifold.union(CORNERS.filter(c => c.post).map(({ at: [x, y] }) => spokes.translate([x, y, 0])))
+    .intersect(hexPrism(wasm, params.hexSize, 0, high))
+    .subtract(Manifold.union(CORNERS.filter(c => c.post).map(({ at: [x, y] }) => post(wasm, C.PILOT_D, x, y, -OVER, high + OVER))));
+  return Manifold.union(members.map(b => one.translate([b.x - cx, b.y - cy, 0])));
 }
 
 export const baseToPrint = (solid, depth) => solid.rotate([180, 0, 0]).translate([0, 0, depth]);

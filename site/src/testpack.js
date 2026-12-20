@@ -19,7 +19,7 @@ export function buildLadder(wasm) {
   const { Manifold } = wasm;
   const cuts = LADDER.flatMap((grow, i) => {
     const x = 16 * (i - 2);
-    return [pinCutter(wasm, -OVER, 8 + OVER, grow).translate([x, 0, 0]), recessedText(wasm, String(i + 1), 4, x - 8, 0, 8)];
+    return [pinCutter(wasm, -OVER, 8 + OVER, grow, 0).translate([x, 0, 0]), recessedText(wasm, String(i + 1), 4, x - 8, 0, 8)];
   });
   return Manifold.cube([84, 16, 8], true).translate([0, 0, 4]).subtract(Manifold.union(cuts));
 }

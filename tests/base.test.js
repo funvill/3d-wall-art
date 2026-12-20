@@ -143,3 +143,43 @@ test('a base piece: solid joints inside, wire gaps kept, nothing sealed in, prin
   for (const key of ['overhang', 'midAir', 'topples', 'fits']) assert.equal(joined[key], single[key], key);
   assert.equal(buildBasePiece(wasm, p, [lay.bases[0]], { marks: false }).volume(), buildBase(wasm, p, null).volume()); // one base is just a base
 });
+
+test('pin holes take a pin without force, and open wide on the bed', async () => {
+  const { loadKernel } = await import('../site/src/kernel.js');
+  const { defaults: defs } = await import('../site/src/params.js');
+  const { layout: lay } = await import('../site/src/hexgrid.js');
+  const { petalPlan } = await import('../site/src/pose.js');
+  const { buildPiece } = await import('../site/src/petal.js');
+  const { buildBase: base, baseToPrint } = await import('../site/src/base.js');
+  const wasm = await loadKernel(), { CrossSection } = wasm, p = defs();
+  const holes = (solid, z) => {
+    const layer = solid.slice(z), { min, max } = layer.bounds();
+    const box = CrossSection.square([max[0] - min[0] + 20, max[1] - min[1] + 20]).translate([min[0] - 10, min[1] - 10]);
+    return box.subtract(layer).decompose().map(a => 2 * Math.sqrt(a.area() / Math.PI)).filter(d => d < 5);
+  };
+  const foot = buildPiece(wasm, p, petalPlan(p, lay(p))[0]).print, plate = baseToPrint(base(wasm, p, lay(p).bases[0]), p.depth);
+  for (const [name, solid, count] of [['foot', foot, 3], ['base', plate, 6]]) {
+    const deep = holes(solid, 2).filter(d => d < 2.5), mouth = holes(solid, 0.1);
+    assert.equal(deep.length, count, `${name}: ${count} pin holes`);
+    for (const d of deep) assert.ok(Math.abs(d - 2.35) < 0.03, `${name}: bore ${d.toFixed(2)} mm`);
+    assert.equal(mouth.length, count, `${name}: mouths on the first layer`);
+    for (const d of mouth) assert.ok(d > 3.6, `${name}: mouth ${d.toFixed(2)} mm`);
+  }
+});
+
+test('one solid: posts standing on the bed have spokes out 3 mm, inside the base and clear of the pilot hole', async () => {
+  const { loadKernel: kernel } = await import('../site/src/kernel.js');
+  const { defaults: defs } = await import('../site/src/params.js');
+  const { layout: lay } = await import('../site/src/hexgrid.js');
+  const { buildBasePiece, postSpokes } = await import('../site/src/base.js');
+  const { basePieceInPlace } = await import('../site/src/exporters.js');
+  const wasm = await kernel(), p = { ...defs(), rings: 1, printAs: 'solid' }, b = lay(p).bases[0];
+  const plain = buildBasePiece(wasm, p, [b]), spoked = basePieceInPlace(wasm, p)([b]).translate([-b.x, -b.y, 0]);
+  const islands = s => s.slice(0.1).decompose().map(a => a.area()).sort((x, y) => x - y);
+  assert.ok(islands(spoked)[0] > islands(plain)[0] + 20, `smallest first-layer island ${islands(plain)[0].toFixed(0)} -> ${islands(spoked)[0].toFixed(0)} mm²`);
+  const spokes = postSpokes(wasm, p, [b]), { min, max } = spokes.boundingBox();
+  assert.ok(max[2] <= 0.41 && min[2] >= 0, 'one layer or two, at the back');
+  assert.ok(Math.max(...max.slice(0, 2).map(Math.abs), ...min.slice(0, 2).map(Math.abs)) < p.hexSize / Math.sqrt(3), 'inside the base');
+  for (const [x, y] of [[0, 19.05], [0, -19.05]]) assert.ok(spokes.slice(0.2).subtract(wasm.CrossSection.circle(1.3, 32).translate([x, y])).area() > spokes.slice(0.2).area() - 1e-6, 'pilot hole left open');
+  assert.ok(Math.abs(spoked.volume() - plain.add(spokes).volume()) < 0.01 && spoked.volume() > plain.volume() + 10, 'the spokes are all that is added');
+});

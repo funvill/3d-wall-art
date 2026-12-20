@@ -1,13 +1,16 @@
 // Petals joined into groups (Plates: Joined): the petals over each base piece print as one part, their
 // feet fused edge to edge, and go onto the wall together.
-import { BED, FOOT_GAP, FOOT_T } from './constants.js';
+import { BED, FOOT_GAP, FOOT_T, hexCorner } from './constants.js';
 import { basePieces } from './hexgrid.js';
 import { insertionOrder } from './checks.js';
 
 const EDGE = 5; // mm kept free round the bed, as plates.js keeps
 const ROOM = [BED[0] - 2 * EDGE, BED[1] - 2 * EDGE, BED[2]];
 const BRIDGE_INTO = 0.5; // mm a bridge runs into each foot
-const BRIDGE_END = 3;    // mm a bridge stops short of each end of the edge, clear of the feet's chamfers and pin holes
+// Bridges run the whole edge, and a plug fills each spot where three feet meet (1.0.17). Until then they stopped
+// 3 mm short of each end, which left a Y-shaped slot of air, 0.6 mm wide, where three feet met, and a notch where two
+// did: too thin for the slicer to wall, and they spoiled the first layer. Pin holes are 8 mm from any edge.
+const PLUG_R = 1.6;      // mm: covers the little triangle between three feet's corners and runs over 1 mm into each
 
 const fits = ([w, h, t]) => t <= ROOM[2] && (w <= ROOM[0] && h <= ROOM[1] || h <= ROOM[0] && w <= ROOM[1]);
 
@@ -71,12 +74,19 @@ export const groupMiddle = (plans, members) =>
 export function groupInPlace(wasm, params, lay, plans, worlds, members) {
   const { Manifold } = wasm, A = params.hexSize, mine = new Map(members.map(i => [plans[i].n, i]));
   const across = A - 2 * FOOT_GAP, edge = across / Math.sqrt(3), wide = 2 * FOOT_GAP + 2 * BRIDGE_INTO;
-  const bridge = Manifold.cube([wide, edge - 2 * BRIDGE_END, FOOT_T]).translate([A / 2 - wide / 2, -(edge - 2 * BRIDGE_END) / 2, 0]);
+  const bridge = Manifold.cube([wide, edge, FOOT_T]).translate([A / 2 - wide / 2, -edge / 2, 0]);
+  const plug = Manifold.cylinder(FOOT_T, PLUG_R, PLUG_R, 24);
   const bridges = [];
   for (const i of members) {
-    const b = lay.bases[plans[i].n - 1];
+    const b = lay.bases[plans[i].n - 1], ours = n => n !== null && mine.has(n);
     b.neighbours.forEach((n, k) => {
-      if (n !== null && n > b.n && mine.has(n)) bridges.push(bridge.rotate([0, 0, 60 * k]).translate([b.x, b.y, params.depth]));
+      if (ours(n) && n > b.n) bridges.push(bridge.rotate([0, 0, 60 * k]).translate([b.x, b.y, params.depth]));
+      // corner k of a base is shared with neighbours k and k + 1; plug it once, from the lowest-numbered base
+      const m = b.neighbours[(k + 1) % 6];
+      if (ours(n) && ours(m) && b.n < n && b.n < m) {
+        const [x, y] = hexCorner(k, A / Math.sqrt(3));
+        bridges.push(plug.translate([b.x + x, b.y + y, params.depth]));
+      }
     });
   }
   return Manifold.union([...members.map(i => worlds[i]), ...bridges]);

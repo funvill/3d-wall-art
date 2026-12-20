@@ -42,8 +42,8 @@ for (const shape of SHAPES)
       }
     }
   });
-test('the foot carries a number and an up mark underneath', async () => {
-  const { wasm, p, plans } = await setup({});
+test('with Marks under petal feet on, the foot carries a number and an up mark underneath', async () => {
+  const { wasm, p, plans } = await setup({ footMarks: true });
   const { positions: v } = toTriangles(buildPiece(wasm, p, plans[2]).print);
   const marks = [];
   for (let i = 0; i < v.length; i += 3) if (Math.abs(v[i + 2] - 0.6) < 0.001) marks.push(v[i]);
@@ -85,4 +85,18 @@ test('a type is one part: each copy, turned, matches its own petal built alone',
     const { world, print } = pieces[k], at = print.translate([plans[k].x, plans[k].y, p.depth]).boundingBox().min;
     world.boundingBox().min.forEach((v, i) => assert.ok(Math.abs(v - at[i]) < 1e-6));
   }
+});
+
+test('marks under petal feet: off by default, on for older links, and cut only when on', async () => {
+  const { loadKernel } = await import('../site/src/kernel.js');
+  const { defaults, decodeHash } = await import('../site/src/params.js');
+  const { layout } = await import('../site/src/hexgrid.js');
+  const { petalPlan } = await import('../site/src/pose.js');
+  assert.equal(defaults().footMarks, false);
+  assert.equal(decodeHash('#v=1.0.13&rings=2').footMarks, true, 'a link from before 1.0.14 keeps its marks');
+  assert.equal(decodeHash('#v=1.0.14&rings=2').footMarks, false);
+  const wasm = await loadKernel(), p = defaults(), plan = petalPlan(p, layout(p))[1];
+  const plain = buildPiece(wasm, p, plan).print, marked = buildPiece(wasm, { ...p, footMarks: true }, plan).print;
+  assert.ok(plain.volume() > marked.volume() + 1, 'the marks are cut out of the foot only when on');
+  assert.equal(plain.decompose().length, 1);
 });

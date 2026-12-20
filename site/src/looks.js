@@ -13,7 +13,7 @@ export const LOOKS = {
 };
 
 /** What fits this printer, these LEDs and these bases stays as it is. */
-const KEPT = ['hexSize', 'depth', 'numbers', 'minWall', 'clearance', 'ledHole', 'basePieces', 'printAs', 'variation', 'seed'];
+const KEPT = ['hexSize', 'depth', 'numbers', 'footMarks', 'minWall', 'clearance', 'ledHole', 'basePieces', 'printAs', 'variation', 'seed'];
 
 export const applyLook = (params, name) =>
   ({ ...defaults(), ...LOOKS[name], ...Object.fromEntries(KEPT.map(k => [k, params[k]])) });

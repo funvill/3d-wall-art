@@ -22,18 +22,18 @@ test('bad link values fall back or clamp', () => {
   assert.equal(p.seed, 8); assert.equal(p.reach, 2.5); assert.equal('zzz' in p, false);
 });
 test('links from before the LED still load', () => {
-  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35, variation: 1 }); // no version: older than 1.0.10
+  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35, variation: 1, footMarks: true }); // no version: older than 1.0.10
 });
 test('empty and malformed link values keep the defaults', () => {
   assert.deepEqual(decodeHash(''), defaults());
-  assert.deepEqual(decodeHash('#v=1.0.10&twist=&depth=%E0%A4%A&numbers=maybe'), defaults());
+  assert.deepEqual(decodeHash('#v=1.0.10&twist=&depth=%E0%A4%A&numbers=maybe'), { ...defaults(), footMarks: true }); // 1.0.10 had marks under the feet
 });
 test('preset round trip and bad preset', () => {
   const p = { ...defaults(), twist: -40 };
   assert.deepEqual(fromPreset(toPreset(p)), p);
   assert.deepEqual(fromPreset('not json'), defaults());
   assert.deepEqual(fromPreset('null'), defaults());
-  assert.deepEqual(fromPreset('{"version":1,"generator":"1.0.10","params":{"twist":null,"depth":[20]}}'), defaults());
+  assert.deepEqual(fromPreset('{"version":1,"generator":"1.0.10","params":{"twist":null,"depth":[20]}}'), { ...defaults(), footMarks: true });
 });
 test('mulberry32 is repeatable', () => {
   const a = mulberry32(1), b = mulberry32(1), c = mulberry32(2);

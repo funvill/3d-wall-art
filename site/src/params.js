@@ -43,6 +43,7 @@ export const PARAM_DEFS = [
   num('clearance', 0.15, 0, 0.4),
   num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
+  { key: 'footMarks', type: 'bool', def: false }, // number or type letter cut under each petal's foot: on until 1.0.14
   choice('basePieces', 'single', ['single', 'rows', 'clusters']), // bases printed one by one, or joined into bigger pieces (1.0.10)
   choice('printAs', 'parts', ['parts', 'joined', 'solid']), // petals one by one, the petals over each base piece joined into one part (1.0.10), or bases and petals as one solid (1.0.13)
   num('variation', 0, 0, 1), // 1 until 1.0.10: see olderThan
@@ -87,7 +88,7 @@ export const olderThan = (made, than) => {
   return false;
 };
 /** Settings whose default changed: links and presets from before the change left them out, meaning the old one. */
-const OLD_DEFAULTS = [{ key: 'variation', until: '1.0.10', value: 1 }];
+const OLD_DEFAULTS = [{ key: 'variation', until: '1.0.10', value: 1 }, { key: 'footMarks', until: '1.0.14', value: true }];
 // A design with settings but no version is from before versions were recorded (1.0.4), so it is old too.
 function withOldDefaults(raw, made = Object.keys(raw).length ? '0' : null) {
   if (!made) return raw;

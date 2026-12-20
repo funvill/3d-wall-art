@@ -140,18 +140,19 @@ export function problemLines({ clashes, insertion, thin, printing }) {
   ];
 }
 
-const mapKey = (numbers, typed, solid) => (solid ? [
+const mapKey = (numbers, typed, solid, marks) => (solid ? [
   'Where every part goes, seen from the front, 1:1. Each hex is one base with its petal.',
   'Big mark: the petal (its number, or its type letter). Arrow: the way it grows. Base, petal and part print as one.',
   'Part #: the file it is in, part_##.stl. Bolt the parts together; nothing is pressed in.',
 ] : [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
   ...(typed ? [
-    'Big letter: the petal type, also cut under its foot. Any copy fits any hex with its letter.',
+    `Big letter: the petal type${marks ? ', also cut under its foot' : ''}. Any copy fits any hex with its letter.`,
     'Arrow: the way it grows. Turn the petal to match; its pins find holes whichever way it turns.',
   ] : [
-    `Big number: the petal ID, also cut under its foot${numbers ? ' and inside its base' : ''}. Arrow: the way the petal grows.`,
-    `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`,
+    `Big number: the petal ID${marks ? ', also cut under its foot' : ''}${numbers ? `${marks ? ' and' : ', also cut'} inside its base` : ''}. Arrow: the way the petal grows.`,
+    marks ? `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`
+      : `Dashed: the ${PIN_SPOTS.length} pins under the foot.`,
   ]),
   'Insert #: when the petal goes in. Press them in in that order, or one may block another.',
 ]);
@@ -162,7 +163,7 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
   const parts = basePartsOf(params, lay), pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i + 1])));
   const inPieces = joinedBases(parts);
   const groupOf = new Map((groups ?? []).flatMap((members, g) => members.map(i => [plans[i].n, g + 1])));
-  const MAP_KEY = mapKey(params.numbers, typed, solid), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
+  const MAP_KEY = mapKey(params.numbers, typed, solid, params.footMarks), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
   const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
   const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
   const w = Math.max(Math.max(...xs) + params.hexSize / 2 + pad - x0, 190), h = Math.max(...ys) + R + pad - y0;
@@ -188,8 +189,8 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
       + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(LED_WELL_D / 2)}"/>`
       // What is under the foot. A type's copies are turned every which way, so its letter on top says it all.
       + (typed || solid ? '' : PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
-      + `<path class="under" d="M${f(tx - s)} ${f(ty + s)}L${f(tx + s)} ${f(ty + s)}L${f(tx)} ${f(ty - s)}Z"/>`
-      + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>`)
+      + (params.footMarks ? `<path class="under" d="M${f(tx - s)} ${f(ty + s)}L${f(tx + s)} ${f(ty + s)}L${f(tx)} ${f(ty - s)}Z"/>`
+      + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>` : ''))
       + arrows
       + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${label}</text>`
       + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${solid ? `part ${groupOf.get(b.n)}` : `${groups ? `group ${groupOf.get(b.n)}, ` : ''}${place < 0 ? 'blocked' : `insert #${place + 1}`}`}${inPieces && !solid ? `, base piece ${pieceOf.get(b.n)}` : ''}</text></g>`;
@@ -328,10 +329,15 @@ export function orderText(model) {
       '   assembly_map.svg shows, at full size, the type of petal that goes in every hex and which way',
       '   it grows; print it at 100% and lay the feet on it. Any copy of the type will do: turn it to grow',
       '   the way the arrow points, and its pins find holes (every corner of a base has one).',
-    ] : [
+      ...(params.footMarks ? [] : ['   Nothing is cut under the feet, so keep the prints of each type together until they go in.']),
+    ] : params.footMarks ? [
       '   A petal fits its base turned six ways: the triangle under its foot points up the wall,',
       '   and the petal number beside it matches the base. assembly_map.svg shows, at full size,',
       '   where every petal goes and which way it grows; print it at 100% and lay the feet on it.',
+    ] : [
+      '   Nothing is cut under the feet, so keep each petal with its file name (petal_##.stl is petal ##)',
+      '   until it is in. assembly_map.svg shows, at full size, where every petal goes and which way it',
+      '   grows; print it at 100%, lay the feet on it and turn each petal to grow the way its arrow points.',
     ]),
     '   A drop of glue between foot and base holds it for good.',
     ...(groups ? [

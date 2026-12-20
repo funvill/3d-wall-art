@@ -28,7 +28,7 @@ const PETAL_ADVANCED = ['thickness', 'ruffleWaves']; // the Petals settings unde
 // it stays in links and presets, and New variation changes it. The Petals labels are the shape's (see showUseful).
 const FOLDERS = {
   Outline: [{ outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)', hollow: 'Empty middle (rings)' }],
-  Base: [{ depth: 'Depth (mm)' }, { numbers: 'Numbers on bases' }],
+  Base: [{ depth: 'Depth (mm)' }, { numbers: 'Numbers on bases', footMarks: 'Marks under petal feet' }],
   Petals: [
     { shape: 'Shape', ...Object.fromEntries(PETAL_KEYS.filter(k => !PETAL_ADVANCED.includes(k)).map(k => [k, k])) },
     Object.fromEntries(PETAL_ADVANCED.map(k => [k, k])),

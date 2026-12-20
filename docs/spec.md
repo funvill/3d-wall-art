@@ -284,7 +284,7 @@ export function mulberry32(a) {
 | `CONE_U`, `CONE_Z` | −7, 4 | peg at u = −7, socket at u = +7, on every face |
 | `LABEL_H`, `LABEL_R`, `BASE_NUM_Y` | 5, 17, −9.5 | numbers under a base's plate: neighbours LABEL_R out toward their face, its own at (0, −9.5), the up triangle at (0, 9.5) |
 | `RECESS` | 0.6 | depth of the recessed marks |
-| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | petal number under its foot, centred at (−16.5, −9.5) |
+| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | petal number under its foot, centred at (−16.5, −9.5), when `footMarks` is on |
 | `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle 4 mm, under a foot at (16.5, −9.5), point toward +Y |
 | `PIN_D`, `PIN_LEN` | 1.75, 9 | pins are 1.75 mm filament cut 9 mm long (5 mm D-section pins until 1.0.7) |
 | `PIN_R`, `PIN_SPOTS` | 19.04, corners 0, 2 and 4 at PIN_R (≈ (±16.49, 9.52) and (0, −19.04)) | the three pins of every petal (until 1.0.8 the upper two were at (±16.5, 9.5), 0.02 mm off the corner line); a base has holes at these and their turns by 60° |
@@ -350,6 +350,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `clearance` | 0.15 | 0–0.4 |
 | `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
+| `footMarks` | `false` | boolean; **Marks under petal feet** (Base › Advanced, 1.0.14): the petal number and up triangle, or the type letter, cut under each foot. Off by default since 1.0.14 because the letters often failed to print; links and presets from before 1.0.14 that leave it out mean on. With it off the map leaves out the dashed marks and the order sheet says to keep each petal (or each type's prints) with its file until it goes in |
 | `basePieces` | `'single'` | `single`, `rows`, `clusters` (1.0.10) |
 | `printAs` | `'parts'` | `parts`, `joined`, `solid`: petals one by one, joined over each base piece (1.0.10), or each base piece and its petals as one solid (1.0.13) |
 | `variation` | 0 | 0–1; scales the seed's per-petal changes (1.0.9). 1 until 1.0.10, and for older links and presets that leave it out |

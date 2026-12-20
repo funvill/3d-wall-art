@@ -120,10 +120,16 @@ function footFunnel(wasm, petals) {
   return Manifold.cylinder(rise, well, well + FOOT_FUNNEL_SPREAD * rise, 96).translate([0, 0, -0.01]).subtract(roots);
 }
 
-/** One petal piece. `mark`: what is cut under its foot, its number and an up triangle unless told otherwise. */
+/**
+ * One petal piece. `mark`: what is cut under its foot, its number and an up triangle unless told otherwise; nothing
+ * when Marks under petal feet is off (the default since 1.0.14: the letters often failed to print).
+ */
 export function buildPiece(wasm, params, plan, mark = { label: plan.n, up: true }) {
   const { keepOut, foot } = shared(wasm, params);
-  const marked = (...more) => foot.subtract(wasm.Manifold.union([...plateMarks(wasm, 0, mark.label, mark.up), ...more]));
+  const marked = (...more) => {
+    const cuts = [...(params.footMarks ? plateMarks(wasm, 0, mark.label, mark.up) : []), ...more];
+    return cuts.length ? foot.subtract(wasm.Manifold.union(cuts)) : foot;
+  };
   const inPlace = print => ({ print, world: print.translate([plan.x, plan.y, params.depth]) });
   if (isHorn(params.shape)) {
     const { Manifold } = wasm, { body, hollow } = buildHorn(wasm, params.shape, hornOf(params, plan.members[0]));

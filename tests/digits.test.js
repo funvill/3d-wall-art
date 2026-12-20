@@ -42,16 +42,22 @@ test('no type letter reads as another when its foot is turned upside down', () =
   }
 });
 
-test('gapped digits under a petal foot leave no loose island on the first layer', async () => {
-  const { gappedSection } = await import('../site/src/digits.js');
+test('marks under a petal foot, in Bead Medium Open, leave no loose island on the first layer', async () => {
+  const { footTextSection } = await import('../site/src/digits.js');
   const { buildFootMarkSample } = await import('../site/src/testpack.js');
+  const { GLYPHS } = await import('../site/src/footGlyphs.js');
   const wasm = await loadKernel(), { CrossSection, Manifold } = wasm;
   const islands = sec => CrossSection.square([60, 60], true).subtract(sec).decompose().length - 1;
-  assert.ok(islands(digitsSection(wasm, 'A', 6)) > 0, 'the joined A had one');
-  for (const ch of Object.keys(SEGMENTS)) assert.equal(islands(gappedSection(wasm, ch, 8)), 0, ch);
-  assert.equal(islands(gappedSection(wasm, '88', 8)), 0);
-  const { min, max } = gappedSection(wasm, '88', 8).bounds();
-  assert.ok(Math.abs(max[0] - min[0] - 11.6) < 1e-6 && Math.abs(max[1] - min[1] - 8) < 1e-6);
+  assert.ok(islands(digitsSection(wasm, 'A', 6)) > 0, 'the old seven-segment A had one');
+  for (const ch of [...'0123456789', ...LETTERS]) {
+    assert.ok(GLYPHS[ch], `an outline for ${ch}`);
+    const sec = footTextSection(wasm, ch, 7.2);
+    assert.equal(sec.decompose().length >= 1 && islands(sec), 0, ch);
+  }
+  for (const t of ['88', '19', 'AE', 'yy']) {
+    const { min, max } = footTextSection(wasm, t, 7.2).bounds();
+    assert.ok(max[0] - min[0] < 11, `${t} fits under the foot`); assert.ok(Math.abs(min[0] + max[0]) < 1e-9, 'centred');
+  }
   const layer = buildFootMarkSample(wasm).intersect(Manifold.cube([200, 200, 0.2], true).translate([0, 0, 0.1]));
   assert.equal(layer.decompose().length, 1, 'the sample prints its first layer in one piece');
 });

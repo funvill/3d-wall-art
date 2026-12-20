@@ -96,3 +96,9 @@ work when opened straight from disk (`file://`), because browsers block modules,
 
 `site/src/` holds the code. Everything except `app.js` is plain geometry with no browser dependencies, so the tests
 run it under Node. `docs/spec.md` describes the design and every dimension.
+
+## Credits
+
+The marks under a petal's foot (**Marks under petal feet**, under **Base › Advanced**) are cut in
+[Bead](https://printago.io/bead) Medium Open by Printago, a font drawn for FDM printing, used under the SIL Open Font
+License 1.1 (`site/src/footGlyphs.OFL.txt`). Bead is a Reserved Font Name of Printago, Inc.

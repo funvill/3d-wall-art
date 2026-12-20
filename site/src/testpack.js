@@ -5,7 +5,7 @@ import { buildBase, baseToPrint } from './base.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
 import { pinCutter } from './pin.js';
-import { digitsSection, gappedSection } from './digits.js';
+import { digitsSection, footTextSection } from './digits.js';
 import { solidToStl, two } from './exporters.js';
 
 const OVER = 1;
@@ -45,7 +45,7 @@ export function buildTextSample(wasm) {
 export const FOOT_MARK_SAMPLES = ['A8', 'bd', 'o9', '60'];
 export function buildFootMarkSample(wasm) {
   const { Manifold } = wasm;
-  const cuts = FOOT_MARK_SAMPLES.map((t, i) => gappedSection(wasm, t, NUM_H, { mirror: true })
+  const cuts = FOOT_MARK_SAMPLES.map((t, i) => footTextSection(wasm, t, NUM_H, true)
     .extrude(RECESS + OVER).translate([16 * (i - 1.5), 0, -OVER]));
   return Manifold.cube([68, 14, 2], true).translate([0, 0, 1]).subtract(Manifold.union(cuts));
 }

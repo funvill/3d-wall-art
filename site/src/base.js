@@ -1,7 +1,7 @@
 // The hex base: a cup open at the back, with cones, bolts, marks, pin sockets and the LED hole.
 // Its shape is the same turned any of six ways; only the numbers on its plate say which way it goes.
 import * as C from './constants.js';
-import { digitsSection, gappedSection } from './digits.js';
+import { digitsSection, footTextSection } from './digits.js';
 import { pinCutter } from './pin.js';
 
 const OVER = 1; // how far cutters run past the surface they open
@@ -75,7 +75,7 @@ function baseMarks(wasm, under, base) {
 /** Cutters for the number (or type letter) under a petal's foot, and the up triangle beside it, sunk upward into its underside at z = under. */
 export const plateMarks = (wasm, under, label, up = true) =>
   [...(up ? [upMark(wasm, under, C.UP_X, C.MARK_Y)] : []),
-    gappedSection(wasm, String(label), C.NUM_H, { mirror: true }).extrude(C.RECESS + OVER).translate([C.NUM_X, C.MARK_Y, under - OVER])];
+    footTextSection(wasm, String(label), C.NUM_H, true).extrude(C.RECESS + OVER).translate([C.NUM_X, C.MARK_Y, under - OVER])];
 
 /** Every corner holds a pin hole; the top and bottom ones also a cleat post under it. */
 const CORNERS = SIX.map(k => ({ at: C.hexCorner(k, C.PIN_R), post: k === C.CORNER.TOP || k === C.CORNER.BOTTOM }));

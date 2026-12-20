@@ -284,7 +284,7 @@ export function mulberry32(a) {
 | `CONE_U`, `CONE_Z` | −7, 4 | peg at u = −7, socket at u = +7, on every face |
 | `LABEL_H`, `LABEL_R`, `BASE_NUM_Y` | 5, 17, −9.5 | numbers under a base's plate: neighbours LABEL_R out toward their face, its own at (0, −9.5), the up triangle at (0, 9.5) |
 | `RECESS` | 0.6 | depth of the recessed marks |
-| `NUM_H`, `NUM_X`, `MARK_Y` | 6, −16.5, −9.5 | petal number under its foot, centred at (−16.5, −9.5), when `footMarks` is on |
+| `NUM_H`, `NUM_X`, `MARK_Y` | 8, −16.5, −9.5 | petal number or type letter under its foot, centred at (−16.5, −9.5), when `footMarks` is on. Since 1.0.15 drawn with `gappedSection`: seven segments 1.2 mm wide that stop 0.8 mm short of each other at every joint, as on an LED display, so no character closes a loop around a loose island of plastic on the first layer (the joined A, b, d, o, 0, 6, 8 and 9 did, and failed to print). 6 mm and joined before. `tp_foot_marks.stl` in the test pack prints A8, bd, o9 and 60 that way |
 | `UP_SIZE`, `UP_X` | 4, 16.5 | up mark: triangle 4 mm, under a foot at (16.5, −9.5), point toward +Y |
 | `PIN_D`, `PIN_LEN` | 1.75, 9 | pins are 1.75 mm filament cut 9 mm long (5 mm D-section pins until 1.0.7) |
 | `PIN_R`, `PIN_SPOTS` | 19.04, corners 0, 2 and 4 at PIN_R (≈ (±16.49, 9.52) and (0, −19.04)) | the three pins of every petal (until 1.0.8 the upper two were at (±16.5, 9.5), 0.02 mm off the corner line); a base has holes at these and their turns by 60° |

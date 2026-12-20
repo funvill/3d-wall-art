@@ -1,11 +1,11 @@
 // A small set of parts to print first: joints, petals, filament pin fit and text.
-import { PLATE, RECESS } from './constants.js';
+import { NUM_H, PLATE, RECESS } from './constants.js';
 import { layout } from './hexgrid.js';
 import { buildBase, baseToPrint } from './base.js';
 import { petalPlan } from './pose.js';
 import { buildPiece } from './petal.js';
 import { pinCutter } from './pin.js';
-import { digitsSection } from './digits.js';
+import { digitsSection, gappedSection } from './digits.js';
 import { solidToStl, two } from './exporters.js';
 
 const OVER = 1;
@@ -41,6 +41,15 @@ export function buildTextSample(wasm) {
   return Manifold.cube([60, 24, 2], true).translate([0, 0, 1]).subtract(Manifold.union(rows));
 }
 
+/** The marks under a petal's foot, cut into the face that prints on the bed, with every character that used to fail. */
+export const FOOT_MARK_SAMPLES = ['A8', 'bd', 'o9', '60'];
+export function buildFootMarkSample(wasm) {
+  const { Manifold } = wasm;
+  const cuts = FOOT_MARK_SAMPLES.map((t, i) => gappedSection(wasm, t, NUM_H, { mirror: true })
+    .extrude(RECESS + OVER).translate([16 * (i - 1.5), 0, -OVER]));
+  return Manifold.cube([68, 14, 2], true).translate([0, 0, 1]).subtract(Manifold.union(cuts));
+}
+
 export function buildTestPack(wasm, params) {
   const p = { ...params, outline: 'hex', rings: 1, numbers: true };
   const lay = layout(p), files = new Map(), notes = [];
@@ -57,6 +66,8 @@ export function buildTestPack(wasm, params) {
   add('tp_led_gauge.stl', buildLedGauge(wasm),
     `LED holes 1 to 4, ${LED_HOLES.map(d => d.toFixed(1)).join(', ')} mm wide; push the LED in from either side and use the best grip as LED hole`);
   add('tp_text.stl', buildTextSample(wasm), 'digits 4, 5 and 6 mm tall; the numbers inside a base use 5 mm');
+  add('tp_foot_marks.stl', buildFootMarkSample(wasm),
+    `the marks under a petal's foot (${FOOT_MARK_SAMPLES.join(', ')}), cut into the face on the bed. Print it flat as it comes; if every segment prints clean, turn on Marks under petal feet`);
   files.set('tp_readme.txt', `TEST PACK\nPrint these before the full piece.\n\n${notes.join('\n')}\n`);
   return files;
 }

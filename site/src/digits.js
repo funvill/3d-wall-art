@@ -22,3 +22,27 @@ export function digitsSection(wasm, text, height, mirror = false) {
   const section = CrossSection.union(parts).translate([-total / 2, -h / 2]);
   return mirror ? section.mirror([1, 0]) : section;
 }
+
+/**
+ * Seven segments with a gap at every joint, as on an LED display, for marks on a face that prints on the bed
+ * (under a petal's foot, 1.0.15). Joined segments close a loop around a loose island of plastic on the first
+ * layer (inside A, b, d, o, 0, 6, 8 and 9), which comes off the bed and spoils the print; with the gaps every
+ * part of the face reaches the rest. `stroke` and `gap` are in mm: keep both at least two nozzle widths.
+ */
+export function gappedSection(wasm, text, height, { stroke = 1.2, gap = 0.8, mirror = false } = {}) {
+  const { CrossSection } = wasm;
+  const h = height, s = stroke, w = 0.6 * h, step = w + s + gap;
+  const x0 = s / 2, x1 = w - s / 2, y0 = s / 2, y1 = h / 2, y2 = h - s / 2;
+  const ends = {
+    a: [[x0, y2], [x1, y2]], g: [[x0, y1], [x1, y1]], d: [[x0, y0], [x1, y0]],
+    b: [[x1, y1], [x1, y2]], c: [[x1, y0], [x1, y1]], e: [[x0, y0], [x0, y1]], f: [[x0, y1], [x0, y2]],
+  };
+  const short = (s + gap) / 2; // each end stops this far short of the joint's middle
+  const parts = [...text].flatMap((ch, i) => [...SEGMENTS[ch]].map(seg => {
+    const [[ax, ay], [bx, by]] = ends[seg], len = Math.hypot(bx - ax, by - ay) - 2 * short;
+    return CrossSection.square(ax === bx ? [s, len] : [len, s], true).translate([(ax + bx) / 2 + i * step, (ay + by) / 2]);
+  }));
+  const total = text.length * step - s - gap;
+  const section = CrossSection.union(parts).translate([-total / 2, -h / 2]);
+  return mirror ? section.mirror([1, 0]) : section;
+}

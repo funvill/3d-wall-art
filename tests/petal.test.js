@@ -99,4 +99,7 @@ test('marks under petal feet: off by default, on for older links, and cut only w
   const plain = buildPiece(wasm, p, plan).print, marked = buildPiece(wasm, { ...p, footMarks: true }, plan).print;
   assert.ok(plain.volume() > marked.volume() + 1, 'the marks are cut out of the foot only when on');
   assert.equal(plain.decompose().length, 1);
+  const typeA = buildPiece(wasm, { ...p, footMarks: true }, plan, { label: 'A', up: false }).print;
+  const firstLayer = typeA.intersect(wasm.Manifold.cube([200, 200, 0.2], true).translate([0, 0, 0.1]));
+  assert.equal(firstLayer.decompose().length, 1, 'an A under the foot leaves no loose island on the first layer');
 });

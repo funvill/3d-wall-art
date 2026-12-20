@@ -17,7 +17,7 @@ test('test pack contents do not depend on the current outline', async () => {
   for (const over of [{}, { outline: 'round', diameter: 480, numbers: false, depth: 20 }]) {
     const files = buildTestPack(wasm, { ...defaults(), ...over });
     for (const name of ['tp_base_01.stl', 'tp_base_02.stl', 'tp_base_03.stl', 'tp_petal_agave.stl',
-      'tp_petal_centre.stl', 'tp_led_gauge.stl', 'tp_ladder.stl', 'tp_text.stl', 'tp_readme.txt']) assert.ok(files.has(name), name);
+      'tp_petal_centre.stl', 'tp_led_gauge.stl', 'tp_ladder.stl', 'tp_text.stl', 'tp_foot_marks.stl', 'tp_readme.txt']) assert.ok(files.has(name), name);
     const stls = [...files].filter(([n]) => n.endsWith('.stl'));
     assert.ok(!files.has('tp_pin.stl')); // pins are cut from filament
     assert.ok(stls.every(([, b]) => b.length >= 684));

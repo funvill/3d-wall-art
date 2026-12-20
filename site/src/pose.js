@@ -32,11 +32,11 @@ function cluster(params) {
   const size = 0.7 * params.reach * params.hexSize * params.blendSize * sizeScale(params.shape);
   const v = params.variation;
   return Array.from({ length: 6 }, (_, edge) => {
-    const length = size * (1 + 0.1 * v * (rand() - 0.5));
-    const tilt = clamp(params.tiltCentre + 4 * v * (rand() - 0.5), MIN_TILT, MAX_TILT);
+    const length = size * (1 + 0.1 * v * params.varyLength * (rand() - 0.5));
+    const tilt = clamp(params.tiltCentre + 4 * v * params.varyTilt * (rand() - 0.5), MIN_TILT, MAX_TILT);
     // Side by side without touching above the root: a sixth of the circle at the widest point.
     const room = 0.2 * params.hexSize + 0.55 * length * Math.cos(tilt * Math.PI / 180);
-    return { length, width: Math.min(params.widthRatio * length, 1.1 * room), tilt, yaw: 60 * edge, front: true };
+    return { length, width: Math.min(params.widthRatio * length, 1.1 * room), tilt, yaw: params.turn ? 60 * edge + params.turn : 60 * edge, front: true };
   });
 }
 
@@ -53,15 +53,16 @@ export function petalPlan(params, lay) {
     const vary = (horn ? 0.5 : 1) * params.variation;
     const [r1, r2, r3] = [rand(), rand(), rand()].map(r => 0.5 + vary * (r - 0.5));
     const { theta, b } = leaning(params, { x, y, ring }, maxDist);
-    const length = params.reach * A * lerp(params.blendSize, 1, b) * (1 + 0.16 * (r1 - 0.5))
+    const length = params.reach * A * lerp(params.blendSize, params.rimSize, b) * (1 + 0.16 * params.varyLength * (r1 - 0.5))
       * sizeScale(params.shape);
     let tilt = horn && ring === 0 && !sweep ? UPRIGHT
-      : clamp(lerp(tiltMiddle, params.tiltRim, b) + 8 * (r2 - 0.5), horn ? HORN_MIN : MIN_TILT, horn ? UPRIGHT : MAX_TILT);
+      : clamp(lerp(tiltMiddle, params.tiltRim, params.tiltCurve === 1 ? b : b ** params.tiltCurve) + 8 * params.varyTilt * (r2 - 0.5), horn ? HORN_MIN : MIN_TILT, horn ? UPRIGHT : MAX_TILT);
     if (lean === 'in') { // tips may close up only so far, or they would meet
       const most = closeIn(params.shape) * Math.hypot(x, y) / length;
       if (most < 1) tilt = Math.max(tilt, Math.min(UPRIGHT, Math.acos(most) * 180 / Math.PI));
     }
-    const yaw = theta + params.twist + 16 * (r3 - 0.5);
+    const spin = 16 * params.varyTurn * (r3 - 0.5);
+    const yaw = params.turn ? theta + params.twist + params.turn + spin : theta + params.twist + spin;
     const count = petalsOn(params, ring, lay.maxRing);
     const width = params.widthRatio * length;
 

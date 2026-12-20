@@ -137,7 +137,11 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | `plates/bases_##.stl` | as many as needed | every base or base piece (no pins: they are cut from filament since 1.0.7) |
 | `petal_group_##.stl` | one per group, besides the above | when **Petals** is Joined: the petals over a base piece as one part, see below |
 
-**Petals** (`printAs`, 1.0.10, under Base; shown only when bases print in rows or clusters): **One by one** prints every petal piece on its own. **Joined over each base piece** prints the petals over each base piece as one part, `petal_group_##.stl`: their pieces in place, plus a bridge the full height of the feet (6 mm) across the 0.6 mm gap between each two feet that meet, running 0.5 mm into each and stopping 3 mm short of each end of the edge. A group stands on its feet, centred on the middle of its bases, turned a quarter if that fits the bed. A group too big for the bed (240 x 200 mm inside the 5 mm edge, either way round, 210 mm tall) is split: starting from the piece nearest its middle, pieces are added nearest first while the group still fits and touches; the rest form groups of their own the same way. The insertion order is worked out per group, each pushed in as one part; the order sheet lists the groups, their petals and the order, and the map labels each foot with its group. The single petal files stay in the zip for reprints. `plates/petals_##.stl` then holds the groups, as many to a plate as fit. **Explode** moves each group as one, from the middle of its bases; with One by one each petal and its pins move from their own base. A base, and its LED, always moves with its base piece.
+**Settings panel (1.0.13).** **Model mode** (`basePieces`) and **Combine** (`printAs`) are under Printing. Each section has an **Advanced** part, hidden until **Show advanced settings** is ticked (remembered in the browser): numbers on bases; minimum wall, fit clearance and LED hole; thickness and ruffles along the edge; tilt curve, petals on inner bases, inner rings and the three variation amounts. The Petals section shows only the settings the chosen shape uses, by its names for them (a tile's Reach is its Height); picking a shape in the picker resets the Petals settings to the defaults plus the shape's suggestions. Links, presets and looks set them as they are.
+
+**One solid** (`printAs: 'solid'`, 1.0.13): each base piece (by Model mode, single bases too) and the petals over it are unioned, and any air sealed inside (pin holes under a foot) filled, into `part_##.stl`, printed with the open back on the bed. The plate is then a roof over the LED space, so the order sheet asks for supports from the bed. No pins, glue or insertion order; the sheet lists each part's bases and the bolts between parts, and the map labels each base with its part. Each pair of touching parts is checked for sliding in: moved 3, 8, 15 and 25 mm back along the joints between them, the parts must not overlap by more than 0.5 mm³, or the design gets a problem. **Explode** moves petals with their base.
+
+**Combine** (`printAs`, 1.0.10; called Petals and under Base until 1.0.13. Joined does nothing with single bases): **One by one** prints every petal piece on its own. **Joined over each base piece** prints the petals over each base piece as one part, `petal_group_##.stl`: their pieces in place, plus a bridge the full height of the feet (6 mm) across the 0.6 mm gap between each two feet that meet, running 0.5 mm into each and stopping 3 mm short of each end of the edge. A group stands on its feet, centred on the middle of its bases, turned a quarter if that fits the bed. A group too big for the bed (240 x 200 mm inside the 5 mm edge, either way round, 210 mm tall) is split: starting from the piece nearest its middle, pieces are added nearest first while the group still fits and touches; the rest form groups of their own the same way. The insertion order is worked out per group, each pushed in as one part; the order sheet lists the groups, their petals and the order, and the map labels each foot with its group. The single petal files stay in the zip for reprints. `plates/petals_##.stl` then holds the groups, as many to a plate as fit. **Explode** moves each group as one, from the middle of its bases; with One by one each petal and its pins move from their own base. A base, and its LED, always moves with its base piece.
 | `cleat_panel.stl` | 1 or more | screws to the back of the bases through a slot at each base (since 1.0.5), so it can sit up to 8 mm either side; split into segments when too long for the bed (proposed: 200 mm or less) |
 | `cleat_wall.stl` + `cleat_wall.dxf` | 1 or more | print or cut from wood; the STL splits the same way |
 | `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
@@ -326,6 +330,15 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `ridgeCup` | 0.35 | 0–1 |
 | `tipCurl` | 0 | −1–1 |
 | `thickness` | 2.5 | 1.2–6 |
+| `sideBend` | 0 | −1–1; leaves: the section moves sideways by `sideBend · 0.25 · L · t²` (1.0.13) |
+| `ruffle` | 0 | 0–1; leaves: the edges rise and fall by `ruffle · 0.12 · halfWidth · sin(2π · ruffleWaves · t) · smoothstep(0.15, 0.4, t) · u²` (1.0.13) |
+| `ruffleWaves` | 4 | 2–8, integer (1.0.13) |
+| `sway` | 0 | 0–1; full tiles: adds `0.08 · sway` to the shape's own sideways wave (1.0.13) |
+| `hollow` | 0 | 0–4, integer; rings left empty in the middle. An error if nothing is left (1.0.13) |
+| `turn` | 0 | −180–180; every petal turned this far, in degrees (1.0.13) |
+| `rimSize` | 1 | 0.5–1.3; petal size at the rim: length uses `lerp(blendSize, rimSize, b)` (1.0.13) |
+| `tiltCurve` | 1 | 0.4–2.5; tilt uses `b ^ tiltCurve` in place of b (1.0.13) |
+| `varyLength`, `varyTilt`, `varyTurn` | 1 | 0–2; multiply Variation's length (0.16, and 0.1 for a cluster), tilt (8, and 4) and turn (16) terms (1.0.13) |
 | `blendSize` | 0.8 | 0.3–1 |
 | `tiltCentre` | 65 | 35–75 |
 | `tiltRim` | 50 | 35–75 |
@@ -338,9 +351,9 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `ledHole` | 12.2 | 10.5–13 |
 | `numbers` | `true` | boolean |
 | `basePieces` | `'single'` | `single`, `rows`, `clusters` (1.0.10) |
-| `printAs` | `'parts'` | `parts`, `joined`: petals one by one, or joined over each base piece (1.0.10) |
+| `printAs` | `'parts'` | `parts`, `joined`, `solid`: petals one by one, joined over each base piece (1.0.10), or each base piece and its petals as one solid (1.0.13) |
 | `variation` | 0 | 0–1; scales the seed's per-petal changes (1.0.9). 1 until 1.0.10, and for older links and presets that leave it out |
-| `seed` | 1 | 0–999999, integer |
+| `seed` | 1 | 0–999999, integer. Not in the panel since 1.0.13: links and presets keep it, and New variation changes it |
 
 **Petal body**, in petal-local coordinates: x from the root (0) to the tip (L), y across, z toward the viewer. The body carries on to x = −`sink`, to be buried in the foot. With t = max(0, x/L):
 
@@ -451,8 +464,10 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `site/src/hexgrid.js` | layout, numbering, neighbours, rows |
 | `site/src/digits.js` | seven-segment outlines |
 | `site/src/base.js` | base solid, base envelope |
-| `site/src/petalShape.js` | leaf body mesh for six shapes |
-| `site/src/hornShape.js` | full-tile shapes: outside and hollow as stacks of rings |
+| `site/src/shapes/<id>.js` | one file per petal shape (1.0.13): its outline and section or profile, and how the Petals settings apply to it (labels, which it uses, suggested values) |
+| `site/src/shapes/index.js` | the list of shapes, in picker order; `shapeOf`, `isHorn`, `closeIn`, `sizeScale`, `petalControls`, `suggestedFor` |
+| `site/src/petalShape.js` | the engine for leaf shapes: one grid mesh per petal |
+| `site/src/hornShape.js` | the engine for full-tile shapes: outside and hollow as stacks of rings |
 | `site/src/looks.js` | whole designs to start from |
 | `site/src/pose.js` | per-base petal plan (no solids) |
 | `site/src/pin.js` | pin section, pin cutter, pin |

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import GUI from 'lil-gui';
 import { createPool } from './pool.js';
-import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
+import { PARAM_DEFS, decodeHash, defaults, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
 import { closeIn, isHorn, PETAL_KEYS, petalControls, SHAPE_LIST, suggestedFor } from './shapes/index.js';
 import { shapePicker } from './shapePicker.js';
@@ -23,28 +23,38 @@ import { allPrinting, problemLines } from './exporters.js';
 
 const $ = id => document.getElementById(id);
 
+const PETAL_ADVANCED = ['thickness', 'ruffleWaves']; // the Petals settings under Advanced, whatever the shape
+// Each section's settings, then those under its Advanced part: settings that rarely change. The seed is not here:
+// it stays in links and presets, and New variation changes it. The Petals labels are the shape's (see showUseful).
 const FOLDERS = {
-  Outline: { outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)' },
-  Base: { basePieces: 'Print bases as', printAs: 'Petals', depth: 'Depth (mm)', numbers: 'Numbers on bases' },
-  Petals: {
-    shape: 'Shape', reach: 'Reach (x hex size)', widthRatio: 'Width (x length)', tipSharpness: 'Tip sharpness',
-    ridgeCup: 'Ridge or cup depth', tipCurl: 'Tip curl', thickness: 'Thickness (mm)',
-  },
-  Layout: {
-    lean: 'Leaning', twist: 'Spiral twist (°)', blendSize: 'Centre petal size', tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)',
-    ringCount: 'Petals on inner bases', extraReach: 'Inner rings', variation: 'Variation (0: petals repeat)', seed: 'Seed',
-  },
-  Printing: { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' },
+  Outline: [{ outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)', hollow: 'Empty middle (rings)' }],
+  Base: [{ depth: 'Depth (mm)' }, { numbers: 'Numbers on bases' }],
+  Petals: [
+    { shape: 'Shape', ...Object.fromEntries(PETAL_KEYS.filter(k => !PETAL_ADVANCED.includes(k)).map(k => [k, k])) },
+    Object.fromEntries(PETAL_ADVANCED.map(k => [k, k])),
+  ],
+  Layout: [
+    {
+      lean: 'Leaning', twist: 'Spiral twist (°)', turn: 'Turn every petal (°)', blendSize: 'Centre petal size', rimSize: 'Rim petal size',
+      tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)', variation: 'Variation (0: petals repeat)',
+    },
+    {
+      tiltCurve: 'Tilt curve (1: even)', ringCount: 'Petals on inner bases', extraReach: 'Inner rings',
+      varyLength: 'Length variation (x)', varyTilt: 'Tilt variation (x)', varyTurn: 'Turn variation (x)',
+    },
+  ],
+  Printing: [{ basePieces: 'Model mode', printAs: 'Combine' }, { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' }],
 };
 const STEPS = {
   diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
-  thickness: 0.1, blendSize: 0.05, variation: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
+  thickness: 0.1, blendSize: 0.05, variation: 0.05, sideBend: 0.05, ruffle: 0.05, sway: 0.05, turn: 1, rimSize: 0.05, tiltCurve: 0.05,
+  varyLength: 0.05, varyTilt: 0.05, varyTurn: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
 
 const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile, not shell)': 'in', 'Sweep across': 'sweep' };
 const SHAPE_NAMES = Object.fromEntries(SHAPE_LIST.map(s => [s.name, s.id]));
 const BASE_PIECES = { 'Single bases': 'single', 'Rows, up to 4 bases': 'rows', 'Clusters, up to 7 bases': 'clusters' };
-const PRINT_AS = { 'One by one': 'parts', 'Joined over each base piece': 'joined' };
+const PRINT_AS = { 'Separate parts': 'parts', 'Petals joined over each piece': 'joined', 'Petals and bases as one solid': 'solid' };
 const CHOICES = { lean: LEANS, shape: SHAPE_NAMES, basePieces: BASE_PIECES, printAs: PRINT_AS };
 
 const params = decodeHash(location.hash);
@@ -203,6 +213,8 @@ let exploded = false, amount = 0, radius = 1, savedView = null, moving = 0;
 /** Lift of each kind of part, in hex widths: petals forward, LEDs, cleat and wall back. */
 const LIFT = { petal: 1.6, pin: 0.8, base: 0, led: -0.8, panel: -1.5, wall: -2.1 };
 const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
+/** Petals lift off their base when exploded, unless they print as one solid with it. */
+const petalLift = () => (params.printAs === 'solid' ? 'base' : 'petal');
 /**
  * Where each base's parts spread from when exploded, so a part printed as one moves as one. `base`: the middle
  * of the piece the base is printed in, for the base and its LED. `petal`: for the petal and the pins glued under
@@ -210,12 +222,12 @@ const awayFrom = (kind, x, y, A) => [SPREAD * x, SPREAD * y, LIFT[kind] * A];
  * or before that of its base piece.
  */
 function anchorsOf(settings, lay, plans = null, groups = null) {
-  const base = new Map(), petal = new Map(), joined = settings.printAs === 'joined';
+  const base = new Map(), petal = new Map(), joined = settings.printAs !== 'parts'; // one solid: petals move with their base
   for (const ns of basePieces(lay, settings.basePieces)) {
     const middle = pieceMiddle(ns.map(n => lay.bases[n - 1]));
     for (const n of ns) { base.set(n, middle); petal.set(n, joined ? middle : [lay.bases[n - 1].x, lay.bases[n - 1].y]); }
   }
-  if (joined && groups) for (const members of groups) {
+  if (settings.printAs === 'joined' && groups) for (const members of groups) {
     const middle = groupMiddle(plans, members);
     for (const i of members) petal.set(plans[i].n, middle);
   }
@@ -343,18 +355,20 @@ function showModel() {
     plans.forEach(({ n, x, y }, i) => {
       const home = [x, y, depth], [ax, ay] = anchors.base.get(n), [px, py] = anchors.petal.get(n);
       if (!built.baseParts) place(parts, baseShape, lightView.lit(white, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
-      const pins = place(parts, pinShape, white, home, awayFrom('pin', px, py, A));
-      pins.userData.pin = true;
-      pins.rotation.z = pieces[i].turn * Math.PI / 180; // a copy of a petal type is turned, and its pins with it
+      if (!checks.insertion.solid) { // one solid has no pins
+        const pins = place(parts, pinShape, white, home, awayFrom('pin', px, py, A));
+        pins.userData.pin = true;
+        pins.rotation.z = pieces[i].turn * Math.PI / 180; // a copy of a petal type is turned, and its pins with it
+      }
       placeLed(x, y, depth, i, [ax, ay]);
       const geometry = toGeometry(pieces[i].view);
       const material = lightView.lit(flagged.has(n) ? red : white, geometry, { x, y });
-      place(petals, geometry, material, home, awayFrom('petal', px, py, A));
+      place(petals, geometry, material, home, awayFrom(petalLift(), px, py, A));
       shaded.push({ geometry, material, mesh: pieces[i].mesh, x, y });
-      if (steepFaces.get(n).length) {
+      if (steepFaces.get(n)?.length) { // one solid has no report per petal: its parts are checked whole
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.BufferAttribute(steepFaces.get(n), 3));
-        place(steep, geometry, orange, home, awayFrom('petal', px, py, A));
+        place(steep, geometry, orange, home, awayFrom(petalLift(), px, py, A));
       }
     });
     for (const kind of ['panel', 'wall'])
@@ -380,13 +394,13 @@ function showDraft() {
     plans.forEach((plan, i) => {
       const { x, y } = plan, home = [x, y, depth], turn = of[i].turn * Math.PI / 180, [ax, ay] = anchors.base.get(plan.n), [px, py] = anchors.petal.get(plan.n);
       place(parts, baseShape, lightView.lit(sketch, baseShape, { x, y, front: depth, when: 'uncovered' }), [x, y, 0], awayFrom('base', ax, ay, A));
-      for (const [px, py] of PIN_SPOTS) {
+      if (params.printAs !== 'solid') for (const [px, py] of PIN_SPOTS) { // one solid has no pins
         const [tx, ty] = [px * Math.cos(turn) - py * Math.sin(turn), px * Math.sin(turn) + py * Math.cos(turn)];
         place(parts, pinShape, sketch, [x + tx, y + ty, depth], awayFrom('pin', px, py, A)).userData.pin = true;
       }
       placeLed(x, y, depth, i, [ax, ay]);
       for (const geometry of [footShape, ...draftPetals(params, plan).map(meshGeometry)])
-        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom('petal', px, py, A));
+        place(petals, geometry, lightView.lit(sketch, geometry, { x, y }), home, awayFrom(petalLift(), px, py, A));
     });
     frame(outlineRadius(lay, A));
     setAmount(amount);
@@ -450,7 +464,7 @@ function showStatus() {
   const { supports } = printingLines(model.checks.printing);
   const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
   $('status').replaceChildren(
-    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${petalCount(model.plans)}, ${PIN_SPOTS.length * model.plans.length} pins, ${model.plans.length} LEDs` }),
+    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.checks.insertion.solid ? `${model.plans.length} petals` : petalCount(model.plans)}, ${model.checks.insertion.solid ? `${model.checks.insertion.groups.length} solid parts` : `${PIN_SPOTS.length * model.plans.length} pins`}, ${model.plans.length} LEDs` }),
     ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
     ...(lines.length ? [note('bad', title, lines)] : []),
     supports.length ? note('warn', 'Needs supports to print', supports)
@@ -579,15 +593,28 @@ applyLights();
 const look = { name: '' };
 const lookControl = gui.add(look, 'name', { 'Choose…': '', ...Object.fromEntries(Object.keys(LOOKS).map(n => [n, n])) })
   .name('Start from a look').onChange(name => name && setParams(applyLook(params, name)));
+// Advanced settings are hidden until asked for; the choice is remembered on this computer.
+const ADVANCED_KEY = 'petal-wall-advanced';
+const view = { advanced: localStorage.getItem(ADVANCED_KEY) === 'on' };
+const advancedParts = [];
+gui.add(view, 'advanced').name('Show advanced settings').onChange(on => {
+  localStorage.setItem(ADVANCED_KEY, on ? 'on' : 'off');
+  for (const part of advancedParts) part.show(on);
+});
 const controls = new Map();
-for (const [folderName, labels] of Object.entries(FOLDERS)) {
+for (const [folderName, [main, advanced = {}]] of Object.entries(FOLDERS)) {
   const folder = gui.addFolder(folderName);
-  for (const [key, label] of Object.entries(labels)) {
-    const def = PARAM_DEFS.find(d => d.key === key);
-    const control = def.type === 'choice' ? folder.add(params, key, CHOICES[key] ?? def.choices)
-      : def.type === 'bool' ? folder.add(params, key)
-        : folder.add(params, key, def.min, def.max, STEPS[key] ?? 1);
-    controls.set(key, control.name(label).onChange(() => { showUseful(); changed(); }));
+  for (const [part, labels] of [['main', main], ['advanced', advanced]]) {
+    if (!Object.keys(labels).length) continue;
+    let where = folder;
+    if (part === 'advanced') { where = folder.addFolder('Advanced'); advancedParts.push(where); where.show(view.advanced); } // below the main settings
+    for (const [key, label] of Object.entries(labels)) {
+      const def = PARAM_DEFS.find(d => d.key === key);
+      const control = def.type === 'choice' ? where.add(params, key, CHOICES[key] ?? def.choices)
+        : def.type === 'bool' ? where.add(params, key)
+          : where.add(params, key, def.min, def.max, STEPS[key] ?? 1);
+      controls.set(key, control.name(label).onChange(() => { showUseful(); changed(); }));
+    }
   }
 }
 /** Only the settings that do something for this outline and shape. */
@@ -600,12 +627,15 @@ function showUseful() {
   controls.get('diameter').show(params.outline === 'round');
   for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
   for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn);
+  // The Petals settings this shape uses, by its names for them.
+  const used = new Map(petalControls(params.shape).map(c => [c.key, c.label]));
+  for (const key of PETAL_KEYS) controls.get(key).show(used.has(key)).name(used.get(key) ?? key);
+  controls.get('hollow').max(params.outline === 'hex' ? Math.max(0, params.rings - 1) : 4).updateDisplay();
   controls.get('tiltCentre').show(!(closeIn(params.shape) && params.lean === 'in'));
   // With no variation every seed gives the same petals, so a new one would change nothing.
   $('variation').disabled = params.variation === 0;
   $('variation').title = params.variation === 0 ? 'Variation is 0, so every seed gives the same petals' : '';
   // Petals are joined over each base piece, so with single bases there is nothing to join.
-  controls.get('printAs').show(params.basePieces !== 'single');
 }
 function setParams(next) {
   Object.assign(params, next);
@@ -613,7 +643,9 @@ function setParams(next) {
   showUseful();
   changed();
 }
-const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => { params.shape = shape; showUseful(); changed(); });
+// Picking a shape starts its Petals settings from what suits it.
+const petalDefaults = () => Object.fromEntries(PETAL_KEYS.map(k => [k, defaults()[k]]));
+const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => setParams({ shape, ...petalDefaults(), ...suggestedFor(shape) }));
 showUseful();
 $('version').textContent = `Version ${VERSION}`;
 /** A link from another version may come out differently here: say so. */

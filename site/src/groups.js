@@ -97,3 +97,54 @@ export function groupOrder(plans, groups, inPlace) {
   const petals = g => groups[g - 1].map(i => plans[i].n);
   return { order: order.flatMap(petals), stuck: stuck.flatMap(petals).sort((a, b) => a - b), groupOrder: order };
 }
+
+// ---------- Petals and bases as one solid (Combine: one solid) ----------
+
+/** The solid with any air sealed inside it filled: the pin holes and the marks under a foot, closed off by the base. */
+function filled(wasm, solid) {
+  const { min, max } = solid.boundingBox(), { Manifold } = wasm;
+  const box = Manifold.cube([0, 1, 2].map(k => max[k] - min[k] + 2)).translate(min.map(v => v - 1));
+  const air = box.subtract(solid).decompose();
+  if (air.length < 2) return solid;
+  const outside = air.reduce((a, b) => (a.volume() > b.volume() ? a : b));
+  return Manifold.union([solid, ...air.filter(a => a !== outside)]);
+}
+
+/**
+ * The parts of a design printed as one solid each: a base piece (one base, or a row or cluster, by Model mode)
+ * with the petals over it. `baseInPlace(members)` gives the base piece in place. Each: { members (plan indices),
+ * middle, inPlace, print }; printed with the open back of the bases on the bed.
+ */
+export function solidParts(wasm, params, lay, plans, worlds, baseInPlace) {
+  const byBase = new Map(plans.map((p, i) => [p.n, i]));
+  return basePieces(lay, params.basePieces).map(ns => {
+    const bases = ns.map(n => lay.bases[n - 1]), members = ns.map(n => byBase.get(n));
+    const middle = [0, 1].map(k => bases.reduce((s, b) => s + [b.x, b.y][k], 0) / bases.length);
+    const inPlace = filled(wasm, wasm.Manifold.union([baseInPlace(bases), ...members.map(i => worlds[i])]));
+    let print = inPlace.translate([-middle[0], -middle[1], 0]);
+    const { min, max } = print.boundingBox();
+    if (max[0] - min[0] > ROOM[0] || max[1] - min[1] > ROOM[1]) print = print.rotate([0, 0, 90]);
+    return { members, bases, middle, inPlace, print };
+  });
+}
+
+const SLIDE = [3, 8, 15, 25]; // mm back along the way a part slides in, where it must not touch its neighbour
+
+/**
+ * Parts that cannot slide in beside a neighbour: moved back the way it comes in (along the joints between
+ * them), part b would cut through part a. Returns [a, b] part numbers, from 1.
+ */
+export function blockedJoins(lay, parts) {
+  const partOf = new Map(parts.flatMap((p, k) => p.bases.map(b => [b.n, k])));
+  const blocked = [];
+  for (let a = 0; a < parts.length; a++)
+    for (let b = a + 1; b < parts.length; b++) {
+      const joints = parts[a].bases.flatMap(base => base.neighbours.filter(n => n !== null && partOf.get(n) === b)
+        .map(n => [lay.bases[n - 1].x - base.x, lay.bases[n - 1].y - base.y]));
+      if (!joints.length) continue;
+      const dx = joints.reduce((s, j) => s + j[0], 0), dy = joints.reduce((s, j) => s + j[1], 0), len = Math.hypot(dx, dy);
+      const away = [dx / len, dy / len], A = parts[a].inPlace, B = parts[b].inPlace;
+      if (SLIDE.some(d => A.intersect(B.translate([away[0] * d, away[1] * d, 0])).volume() > 0.5)) blocked.push([a + 1, b + 1]); // mm³: more than a graze
+    }
+  return blocked;
+}

@@ -1,7 +1,7 @@
 // Turns a design into downloadable files.
 import { VERSION } from './version.js';
 import { platesOf } from './plates.js';
-import { groupInPlace, groupOrder, groupToPrint, petalGroups } from './groups.js';
+import { blockedJoins, groupInPlace, groupOrder, groupToPrint, petalGroups, solidParts } from './groups.js';
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
 import { basePieces, layout, rows } from './hexgrid.js';
@@ -75,6 +75,7 @@ export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, p
  */
 export function orderOf(wasm, params, lay, plans, pieces) {
   const worlds = pieces.map(p => p.world);
+  if (params.printAs === 'solid') return solidOrder(wasm, params, lay, plans, worlds);
   const groups = petalGroups(params, lay, plans, worlds.map(w => w.boundingBox()));
   if (!groups) return insertionOrder(plans.map((p, i) => ({ n: p.n, ring: p.ring, world: worlds[i] })));
   const inPlace = groups.map(members => groupInPlace(wasm, params, lay, plans, worlds, members));
@@ -83,8 +84,30 @@ export function orderOf(wasm, params, lay, plans, pieces) {
     printing: groups.map((members, g) => reportOn(params, `petal group ${g + 1}`, groupToPrint(params, plans, inPlace[g], members))),
   };
 }
-/** Every print report: the petals, then the groups when petals are joined, then the rest. */
-export const allPrinting = (petals, insertion, frame) => [...petals, ...(insertion.printing ?? []), ...frame];
+/** A base piece in place on the wall, as one printed part. */
+export const basePieceInPlace = (wasm, params) => bases => {
+  const [x, y] = pieceMiddle(bases);
+  return buildBasePiece(wasm, params, bases).translate([x, y, 0]);
+};
+export const solidPartsOf = (wasm, params, lay, plans, worlds) => solidParts(wasm, params, lay, plans, worlds, basePieceInPlace(wasm, params));
+
+/**
+ * Petals and bases as one solid: nothing is pressed in, so no order; but each part has to slide in beside the
+ * ones bolted before it, under their petals. `parts` lists plan indices per part; `blocked`, parts that cannot.
+ */
+function solidOrder(wasm, params, lay, plans, worlds) {
+  const parts = solidPartsOf(wasm, params, lay, plans, worlds);
+  return {
+    order: plans.map(p => p.n), stuck: [], solid: true, groups: parts.map(p => p.members), groupOrder: parts.map((_, k) => k + 1),
+    blocked: blockedJoins(lay, parts),
+    printing: parts.map((p, k) => reportOn(params, `part ${k + 1}`, p.print)),
+  };
+}
+
+/** Every print report: the petals, then the groups when petals are joined, then the rest. One solid: the parts and the cleat. */
+export const allPrinting = (petals, insertion, frame) => (insertion.solid
+  ? [...insertion.printing, ...frame.filter(r => r.name.includes('cleat'))]
+  : [...petals, ...(insertion.printing ?? []), ...frame]);
 
 /** A whole design in one go. The page does the same steps side by side: see tasks.js. */
 export function generate(wasm, settings) {
@@ -111,6 +134,7 @@ export function problemLines({ clashes, insertion, thin, printing }) {
     ...clashes.pairs.map(p => `petal ${p.a} ${p.kind === 'clash' ? 'hits' : 'nearly touches'} petal ${p.b}`),
     ...clashes.baseHits.map(h => `petal ${h.petal} hits base ${h.base}`),
     ...insertion.stuck.map(n => `petal ${n} cannot be inserted in order`),
+    ...(insertion.blocked ?? []).map(([a, b]) => `part ${b} cannot slide in beside part ${a}: their petals are in the way`),
     ...thin,
     ...printingLines(printing).problems,
   ];
@@ -129,7 +153,7 @@ const mapKey = (numbers, typed) => [
 ];
 
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
-export function assemblyMapSvg(params, lay, plans, { order, groups = null, groupOrder = [] }) {
+export function assemblyMapSvg(params, lay, plans, { order, groups = null, groupOrder = [], solid = false }) {
   const { of, typed } = typesOf(plans), typeOf = new Map(plans.map((p, i) => [p.n, of[i]]));
   const parts = basePartsOf(params, lay), pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i + 1])));
   const inPieces = joinedBases(parts);
@@ -164,7 +188,7 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
       + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>`)
       + arrows
       + `<text x="${f(x)}" y="${f(y - 16.5)}" font-size="9" font-weight="bold">${label}</text>`
-      + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${groups ? `group ${groupOf.get(b.n)}, ` : ''}${place < 0 ? 'blocked' : `insert #${place + 1}`}${inPieces ? `, base piece ${pieceOf.get(b.n)}` : ''}</text></g>`;
+      + `<text x="${f(x)}" y="${f(y + 23.3)}" font-size="3">${solid ? `part ${groupOf.get(b.n)}` : `${groups ? `group ${groupOf.get(b.n)}, ` : ''}${place < 0 ? 'blocked' : `insert #${place + 1}`}`}${inPieces && !solid ? `, base piece ${pieceOf.get(b.n)}` : ''}</text></g>`;
   });
   const keyLines = MAP_KEY.map((line, i) =>
     `<text class="key" x="${f(x0 + pad)}" y="${f(y0 + pad + 5 * i)}" font-size="3.5">${line}</text>`).join('\n');
@@ -176,7 +200,49 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
     + `${keyLines}\n${cells.join('\n')}\n</svg>\n`;
 }
 
-export function orderText({ params, lay, plans, checks, cleat }) {
+/** The order sheet when petals and bases print as one solid: nothing to pin, glue or press in. */
+function solidOrderText({ params, lay, plans, checks, cleat }) {
+  const { groups } = checks.insertion, partOf = new Map(groups.flatMap((members, k) => members.map(i => [plans[i].n, k])));
+  const bolted = (a, b) => partOf.get(a) !== partOf.get(b);
+  const joints = lay.bases.reduce((n, b) => n + b.neighbours.filter(x => x > b.n && bolted(b.n, x)).length, 0);
+  const bolts = joints * boltHeights(params.depth).length, problems = problemLines(checks);
+  const grid = rows(lay.bases), middle = grid.findIndex(row => row[0].r === 0), { supports } = printingLines(checks.printing);
+  return [
+    'ASSEMBLY ORDER', `Made with the petal wall generator, version ${VERSION}.`, '',
+    'PRINT',
+    `   ${groups.length} part${groups.length > 1 ? 's' : ''}, each the base${params.basePieces === 'single' ? '' : 's'} and the petals over them as one solid, and the cleat:`,
+    ...groups.map((members, k) => `   part_${two(k + 1)}.stl: base${members.length > 1 ? 's' : ''} ${members.map(i => plans[i].n).join(', ')}`),
+    '   Print each with the open back of its base on the bed. The plate is then a roof over the',
+    "   LED's space, so turn on supports from the bed only: they come out through the open back.",
+    ...(supports.length ? ['   The print check flags:', ...supports.map(l => `   ${l}`)] : []), '',
+    'BUY',
+    `   ${lay.bases.length} x LED: 12 mm pixel in a 22 x 20 x 10 mm box, on a three-wire string`,
+    ...(bolts ? [`   ${bolts} x M3 x 8 mm socket-head screw and ${bolts} x M3 nut, to join the parts`,
+      '   (turn them with a 2.5 mm ball-end hex key)'] : []),
+    `   ${grid[middle].length} x M3 x 10 mm self-tapping screw, for the cleat on the panel`,
+    `   ${cleat.wallScrews} x wood screw, 4 mm, head up to 9 mm wide and 4 mm tall, for the cleat on the wall`, '',
+    'BUILD',
+    ...(groups.length > 1 ? [
+      '1. Bolt the parts together, working from behind, sliding each in beside the ones before it.',
+      '   assembly_map.svg shows where each part goes. Finish each row first, then join row to row.',
+      '   Row 1 is the top row. Each list runs left to right, seen from the front.',
+      ...joinOrder(lay, bolted).slice(0, -1).map(l => `   ${l}`), '',
+    ] : ['1. The whole wall is one part, so there is nothing to bolt.', '']),
+    '2. Push an LED into every base from behind until its tabs snap through the hole in the plate.',
+    '   Its box goes inside the cup, with the wires to the left and right and the ears up and down.',
+    '   The arrow on the box shows which way the signal runs. Lay the wires in the gaps in the walls;',
+    '   every joint has one.', '',
+    `3. Fit the cleat: screw the panel strip to the top post of each base in row ${middle + 1}.`,
+    '   Each screw goes through a slot, so the strip can sit a little to either side.',
+    '   Its sloped edge faces down and its wider face faces the wall.',
+    '   Screw the other strip to the wall, sloped edge up, wider face toward the room.', '',
+    ...(problems.length ? ['PROBLEMS IN THIS DESIGN', ...problems.map(l => `   ${l}`), ''] : []),
+  ].join('\n');
+}
+
+export function orderText(model) {
+  if (model.checks.insertion.solid) return solidOrderText(model);
+  const { params, lay, plans, checks, cleat } = model;
   const pins = PIN_SPOTS.length * plans.length, { types, of, typed } = typesOf(plans);
   const parts = basePartsOf(params, lay), inPieces = joinedBases(parts);
   const pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i])));
@@ -279,6 +345,14 @@ export function buildFiles(wasm, model) {
   const files = new Map();
   if (model.error) return files;
   const { params, lay, plans, pieces, cleat, checks } = model;
+  const solidOf = i => pieces[i].print ?? new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: pieces[i].mesh.positions, triVerts: pieces[i].mesh.indices }));
+  if (checks.insertion.solid) {
+    const worlds = plans.map((p, i) => solidOf(i).translate([p.x, p.y, params.depth]));
+    solidPartsOf(wasm, params, lay, plans, worlds).forEach((p, k) => files.set(`part_${two(k + 1)}.stl`, solidToStl(p.print)));
+    platesOf([...files.values()], Infinity).forEach((plate, i) => files.set(`plates/parts_${two(i + 1)}.stl`, plate));
+    addCleat(files, cleat);
+    return addSheets(files, model);
+  }
   const parts = basePartsOf(params, lay), inPieces = joinedBases(parts);
   const keep = (name, solid) => files.set(name, solidToStl(solid));
   const toBed = solid => baseToPrint(solid, params.depth);
@@ -289,7 +363,6 @@ export function buildFiles(wasm, model) {
   } else if (params.numbers) for (const b of lay.bases) keep(`base_${two(b.n)}.stl`, toBed(buildBase(wasm, params, b)));
   else keep('base.stl', toBed(buildBase(wasm, params, null)));
   const stlOf = i => stlBinary(pieces[i].mesh ?? toTriangles(pieces[i].print));
-  const solidOf = i => pieces[i].print ?? new wasm.Manifold(new wasm.Mesh({ numProp: 3, vertProperties: pieces[i].mesh.positions, triVerts: pieces[i].mesh.indices }));
   const { types, typed } = typesOf(plans);
   // A type's file is its first piece, which is not turned.
   if (typed) types.forEach((t, k) => files.set(`petal_${typeName(k)}.stl`, stlOf(t.first)));
@@ -300,9 +373,7 @@ export function buildFiles(wasm, model) {
     groups.forEach((members, g) => files.set(`petal_group_${two(g + 1)}.stl`,
       solidToStl(groupToPrint(params, plans, groupInPlace(wasm, params, lay, plans, worlds, members), members))));
   }
-  for (const part of ['panel', 'wall'])
-    cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
-  files.set('cleat_wall.dxf', cleat.dxf);
+  addCleat(files, cleat);
   const names = start => [...files.keys()].filter(name => name.startsWith(start));
   const times = (n, name) => Array(n).fill(name);
   const addPlates = (name, list, about) =>
@@ -310,6 +381,16 @@ export function buildFiles(wasm, model) {
   addPlates('petals', groups ? names('petal_group_') : typed ? types.flatMap((t, k) => times(t.count, `petal_${typeName(k)}.stl`))
     : names('petal_'), groups ? Infinity : PETALS_PER_PLATE); // groups: as many as fit
   addPlates('bases', inPieces || params.numbers ? names('base_') : times(lay.bases.length, 'base.stl'));
+  return addSheets(files, model);
+}
+
+function addCleat(files, cleat) {
+  for (const part of ['panel', 'wall'])
+    cleat[part].forEach((s, i, all) => files.set(`cleat_${part}${all.length > 1 ? `_${i + 1}` : ''}.stl`, solidToStl(s)));
+  files.set('cleat_wall.dxf', cleat.dxf);
+}
+function addSheets(files, model) {
+  const { params, lay, plans, checks } = model;
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion));
   files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));

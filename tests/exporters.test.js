@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { unzipSync } from 'fflate';
 import { loadKernel, toTriangles } from '../site/src/kernel.js';
 import { defaults, fromPreset } from '../site/src/params.js';
-import { stlBinary, generate, buildFiles, zipFiles, problemLines } from '../site/src/exporters.js';
+import { stlBinary, generate, buildFiles, zipFiles, problemLines, solidPartsOf } from '../site/src/exporters.js';
 
 const run = async over => {
   const wasm = await loadKernel(), p = { ...defaults(), ...over }, model = generate(wasm, p);
@@ -148,6 +148,27 @@ test('joined petals: one part per base piece, pressed in as one, and the map and
   assert.match(sheet, /petal_group_01\.stl: petals 1, 2, 3, 4, 5, 6, 7/); assert.match(sheet, /\d\. group \d: petals/);
   assert.ok(!/ x \d+$|Any copy of the type|turned six ways/m.test(sheet), 'no single-petal print counts or placing');
   assert.equal(files.get('assembly_map.svg').match(/group \d+, insert #\d/g).length, 19);
+});
+test('one solid: each base piece and its petals are one sealed part, with no pins in the sheet', async () => {
+  const wasm = await loadKernel(), p = { ...defaults(), rings: 2, printAs: 'solid', basePieces: 'rows', numbers: false }, model = generate(wasm, p);
+  const { groups, solid, blocked, printing } = model.checks.insertion;
+  assert.ok(solid); assert.deepEqual(blocked, []);
+  assert.equal(groups.flat().length, model.plans.length, 'every petal is in a part');
+  assert.equal(printing.length, groups.length); assert.ok(printing.every(r => r.fits && !r.topples));
+  const files = buildFiles(wasm, model), parts = [...files.keys()].filter(n => /^part_\d+\.stl$/.test(n));
+  assert.equal(parts.length, groups.length);
+  assert.ok(![...files.keys()].some(n => n.startsWith('petal') || n.startsWith('base')), 'no separate petals or bases');
+  const sheet = files.get('assembly_order.txt');
+  assert.match(sheet, /part_01\.stl: bases/); assert.match(sheet, /supports from the bed/);
+  assert.ok(!/pins?\b|filament|glue/i.test(sheet), 'nothing to pin or glue');
+  assert.equal(files.get('assembly_map.svg').match(/>part \d+</g).length, 19);
+  const one = solidPartsOf(wasm, p, model.lay, model.plans, model.plans.map((pl, i) => model.pieces[i].print.translate([pl.x, pl.y, p.depth])));
+  assert.ok(one.every(part => part.print.decompose().length === 1), 'one piece each');
+  assert.ok(one.every(part => part.print.boundingBox().min[2] > -0.01 && part.print.boundingBox().min[2] < 0.01), 'back on the bed');
+});
+test('one solid with single bases: one part per base', async () => {
+  const wasm = await loadKernel(), model = generate(wasm, { ...defaults(), printAs: 'solid' });
+  assert.equal(model.checks.insertion.groups.length, 7);
 });
 test('joined petals with single bases: nothing to join', async () => {
   const wasm = await loadKernel(), model = generate(wasm, { ...defaults(), printAs: 'joined' });

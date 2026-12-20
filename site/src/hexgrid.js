@@ -16,7 +16,8 @@ export function layout(params) {
   // Outlines cut from an endless grid keep every base whose middle is inside.
   const inside = { round: (x, y) => Math.hypot(x, y) <= R, rectangle: (x, y) => Math.abs(x) <= w && Math.abs(y) <= h }[params.outline];
   const bases = [];
-  for (let ring = 0; inside || ring <= params.rings; ring++) {
+  const hollow = params.hollow ?? 0; // rings left empty in the middle
+  for (let ring = hollow; inside || ring <= params.rings; ring++) {
     const before = bases.length;
     for (const [q, r] of ringCells(ring)) {
       const x = A * (q + r / 2), y = A * (Math.sqrt(3) / 2) * r;
@@ -27,6 +28,7 @@ export function layout(params) {
       return { bases: [], maxRing: 0, error: `Too many bases (max ${MAX_BASES})` };
     if (bases.length === before) break;
   }
+  if (!bases.length) return { bases: [], maxRing: 0, error: 'The empty middle takes the whole panel: make it smaller' };
   const numberAt = new Map(bases.map(b => [`${b.q},${b.r}`, b.n]));
   for (const b of bases)
     b.neighbours = DIRS.map(([dq, dr]) => numberAt.get(`${b.q + dq},${b.r + dr}`) ?? null);

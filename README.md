@@ -46,11 +46,13 @@ sets whether everything leans out from the centre, in toward it (full-tile shape
 
 ## Print it faster
 
-Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. Under **Base**, **Print bases as**
+Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. Under **Printing**, **Model mode**
 prints the bases in rows of up to 4 or clusters of up to 7, already joined, so there are fewer parts and fewer bolts:
-24 instead of 42 for a two-ring wall in clusters. Then **Petals** set to **Joined over each base piece** joins the
+24 instead of 42 for a two-ring wall in clusters. Then **Combine** set to **Petals joined over each piece** joins the
 petals over each piece into one part, their feet fused edge to edge, which goes onto the wall in one go; **Explode**
-then moves each group as one. A petal printed alone spends up to
+then moves each group as one. **Petals and bases as one solid** goes further: each base piece and the petals over it
+print as one part, `part_##.stl`, with no pins and nothing to glue. It prints back down, so the plate is a roof over
+the LED's space and needs supports from the bed. A petal printed alone spends up to
 half its time waiting for thin layers to cool. Estimates from PrusaSlicer for an MK3.5 with generic PLA and the 0.20 mm SPEED
 profile, for the default design:
 

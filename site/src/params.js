@@ -9,6 +9,7 @@ const choice = (key, def, choices) => ({ key, type: 'choice', def, choices });
 export const PARAM_DEFS = [
   choice('outline', 'hex', ['hex', 'round', 'rectangle']),
   int('rings', 1, 1, 5),
+  int('hollow', 0, 0, 4),     // rings left empty in the middle (1.0.13)
   num('diameter', 150, 80, 480),
   num('panelWidth', 300, 100, 440),
   num('panelHeight', 200, 100, 440),
@@ -30,6 +31,12 @@ export const PARAM_DEFS = [
   num('tiltRim', 50, 35, 75),
   choice('lean', 'out', ['out', 'in', 'sweep']),
   num('twist', 0, -90, 90),
+  num('turn', 0, -180, 180),   // every petal turned this far (1.0.13)
+  num('rimSize', 1, 0.5, 1.3), // petal size at the rim (1.0.13)
+  num('tiltCurve', 1, 0.4, 2.5), // how tilt goes from centre to rim: below 1 changes early, above 1 late (1.0.13)
+  num('varyLength', 1, 0, 2),  // how much Variation changes length, tilt and turn (1.0.13)
+  num('varyTilt', 1, 0, 2),
+  num('varyTurn', 1, 0, 2),
   int('ringCount', 2, 1, 3),
   int('extraReach', 1, 0, 3),
   num('minWall', 1.2, 0.8, 3),
@@ -37,7 +44,7 @@ export const PARAM_DEFS = [
   num('ledHole', 12.2, 10.5, 13),
   { key: 'numbers', type: 'bool', def: true },
   choice('basePieces', 'single', ['single', 'rows', 'clusters']), // bases printed one by one, or joined into bigger pieces (1.0.10)
-  choice('printAs', 'parts', ['parts', 'joined']), // petals one by one, or the petals over each base piece joined into one part (1.0.10)
+  choice('printAs', 'parts', ['parts', 'joined', 'solid']), // petals one by one, the petals over each base piece joined into one part (1.0.10), or bases and petals as one solid (1.0.13)
   num('variation', 0, 0, 1), // 1 until 1.0.10: see olderThan
   int('seed', 1, 0, 999999),
 ];

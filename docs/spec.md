@@ -334,7 +334,7 @@ Print orientation: rotate 180° about X, then lift by D, so the plate is on the 
 | `ruffle` | 0 | 0–1; leaves: the edges rise and fall by `ruffle · 0.12 · halfWidth · sin(2π · ruffleWaves · t) · smoothstep(0.15, 0.4, t) · u²` (1.0.13) |
 | `ruffleWaves` | 4 | 2–8, integer (1.0.13) |
 | `sway` | 0 | 0–1; full tiles: adds `0.08 · sway` to the shape's own sideways wave (1.0.13) |
-| `hollow` | 0 | 0–4, integer; rings left empty in the middle. An error if nothing is left (1.0.13) |
+| `hollow` | 0 | 0–4, integer; rings left empty in the middle. An error if nothing is left. The cleat gets separate strips either side of the gap (1.0.13) |
 | `turn` | 0 | −180–180; every petal turned this far, in degrees (1.0.13) |
 | `rimSize` | 1 | 0.5–1.3; petal size at the rim: length uses `lerp(blendSize, rimSize, b)` (1.0.13) |
 | `tiltCurve` | 1 | 0.4–2.5; tilt uses `b ^ tiltCurve` in place of b (1.0.13) |

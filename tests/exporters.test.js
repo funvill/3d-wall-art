@@ -162,6 +162,7 @@ test('one solid: each base piece and its petals are one sealed part, with no pin
   assert.match(sheet, /part_01\.stl: bases/); assert.match(sheet, /supports from the bed/);
   assert.ok(!/pins?\b|filament|glue/i.test(sheet), 'nothing to pin or glue');
   assert.equal(files.get('assembly_map.svg').match(/>part \d+</g).length, 19);
+  assert.ok(!/pins|Insert #|Press them/.test(files.get('assembly_map.svg')), 'the map key has nothing to press in');
   const one = solidPartsOf(wasm, p, model.lay, model.plans, model.plans.map((pl, i) => model.pieces[i].print.translate([pl.x, pl.y, p.depth])));
   assert.ok(one.every(part => part.print.decompose().length === 1), 'one piece each');
   assert.ok(one.every(part => part.print.boundingBox().min[2] > -0.01 && part.print.boundingBox().min[2] < 0.01), 'back on the bed');

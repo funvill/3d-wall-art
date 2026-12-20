@@ -50,3 +50,27 @@ test('edge ruffle, sideways bend and sway change the shape, and at 0 change noth
   assert.ok(flat(still).some((v, i) => v !== flat(swaying)[i]));
   assert.ok(flat(still).every((v, i) => v === flat(hornMesh('horn', { ...tile, sway: 0 }))[i]));
 });
+
+test('layout settings: empty middle, turn, rim size, tilt curve and variation amounts', async () => {
+  const { layout } = await import('../site/src/hexgrid.js');
+  const { petalPlan } = await import('../site/src/pose.js');
+  const { buildCleat } = await import('../site/src/cleat.js');
+  const { loadKernel } = await import('../site/src/kernel.js');
+  const p = { ...defaults(), rings: 2 }, plan = over => petalPlan({ ...p, ...over }, layout({ ...p, ...over }));
+  const base = plan({});
+  assert.equal(layout({ ...p, hollow: 1 }).bases.length, 18, 'ring 0 left out');
+  assert.equal(layout({ ...p, hollow: 2 }).bases.length, 12, 'only ring 2');
+  assert.ok(layout({ ...p, hollow: 3 }).error, 'nothing left is an error');
+  const wasm = await loadKernel(), cleat = buildCleat(wasm, { ...p, hollow: 1 }, layout({ ...p, hollow: 1 }));
+  assert.equal(cleat.panel.length, 2, 'a strip each side of the empty middle');
+  plan({ turn: 30 }).forEach((pl, i) => assert.ok(Math.abs(pl.members[0].yaw - base[i].members[0].yaw - 30) < 1e-9));
+  const len = pl => pl.members[0].length, rim = base.at(-1), small = plan({ rimSize: 0.5 }).at(-1);
+  assert.ok(len(small) < 0.6 * len(rim), 'rim petals shrink');
+  assert.equal(len(plan({ rimSize: 0.5 })[0]), len(base[0]), 'the centre does not');
+  const tilt = (over, i) => plan(over)[i].members[0].tilt;
+  const mid = base.findIndex(pl => pl.ring === 1); // halfway out on a two-ring wall
+  assert.ok(tilt({ tiltCurve: 2 }, mid) > tilt({}, mid) + 3, 'a late curve keeps the centre tilt longer');
+  assert.ok(tilt({ tiltCurve: 0.5 }, mid) < tilt({}, mid) - 3, 'an early one reaches the rim tilt sooner');
+  const vary = { variation: 1 }, flat = plan({ ...vary, varyLength: 0, varyTilt: 0, varyTurn: 0 });
+  assert.deepEqual(flat.map(pl => pl.members[0].length.toFixed(6)), plan({ variation: 0 }).map(pl => pl.members[0].length.toFixed(6)));
+});

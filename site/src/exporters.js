@@ -140,7 +140,11 @@ export function problemLines({ clashes, insertion, thin, printing }) {
   ];
 }
 
-const mapKey = (numbers, typed) => [
+const mapKey = (numbers, typed, solid) => (solid ? [
+  'Where every part goes, seen from the front, 1:1. Each hex is one base with its petal.',
+  'Big mark: the petal (its number, or its type letter). Arrow: the way it grows. Base, petal and part print as one.',
+  'Part #: the file it is in, part_##.stl. Bolt the parts together; nothing is pressed in.',
+] : [
   'Where every petal goes, seen from the front, 1:1. Each hex is one petal foot on its base.',
   ...(typed ? [
     'Big letter: the petal type, also cut under its foot. Any copy fits any hex with its letter.',
@@ -150,7 +154,7 @@ const mapKey = (numbers, typed) => [
     `Dashed: the triangle and number under the foot (triangle points up the wall) and its ${PIN_SPOTS.length} pins.`,
   ]),
   'Insert #: when the petal goes in. Press them in in that order, or one may block another.',
-];
+]);
 
 /** A 1:1 front view of where every petal's foot goes, each marked by its petal ID. */
 export function assemblyMapSvg(params, lay, plans, { order, groups = null, groupOrder = [], solid = false }) {
@@ -158,7 +162,7 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
   const parts = basePartsOf(params, lay), pieceOf = new Map(parts.flatMap((p, i) => p.members.map(b => [b.n, i + 1])));
   const inPieces = joinedBases(parts);
   const groupOf = new Map((groups ?? []).flatMap((members, g) => members.map(i => [plans[i].n, g + 1])));
-  const MAP_KEY = mapKey(params.numbers, typed), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
+  const MAP_KEY = mapKey(params.numbers, typed, solid), R = params.hexSize / Math.sqrt(3), pad = 8, key = 5 * MAP_KEY.length + 6, foot = R - FOOT_GAP * 2 / Math.sqrt(3);
   const xs = lay.bases.map(b => b.x), ys = lay.bases.map(b => -b.y); // SVG y runs down
   const x0 = Math.min(...xs) - params.hexSize / 2 - pad, y0 = Math.min(...ys) - R - pad - key;
   const w = Math.max(Math.max(...xs) + params.hexSize / 2 + pad - x0, 190), h = Math.max(...ys) + R + pad - y0;
@@ -183,7 +187,7 @@ export function assemblyMapSvg(params, lay, plans, { order, groups = null, group
       + `<polygon class="foot" points="${hexAt(x, y, foot)}"/>`
       + `<circle cx="${f(x)}" cy="${f(y)}" r="${f(LED_WELL_D / 2)}"/>`
       // What is under the foot. A type's copies are turned every which way, so its letter on top says it all.
-      + (typed ? '' : PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
+      + (typed || solid ? '' : PIN_SPOTS.map(([px, py]) => { const [cx, cy] = at(px, py); return `<circle class="under" cx="${f(cx)}" cy="${f(cy)}" r="${f(PIN_D / 2)}"/>`; }).join('')
       + `<path class="under" d="M${f(tx - s)} ${f(ty + s)}L${f(tx + s)} ${f(ty + s)}L${f(tx)} ${f(ty - s)}Z"/>`
       + `<text class="under" x="${f(nx)}" y="${f(ny + 2)}" font-size="5">${label}</text>`)
       + arrows

@@ -68,7 +68,10 @@ function dxfText(list) {
 
 export function buildCleat(wasm, params, lay) {
   const row = lay.bases.filter(b => b.r === 0).sort((a, b) => a.q - b.q);
-  const { length, list } = segments(row, params.hexSize);
+  // An empty middle (or an outline) can leave gaps in the row: each run of bases gets its own strips.
+  const runs = row.reduce((all, b, i) => (i && b.q === row[i - 1].q + 1 ? all.at(-1).push(b) : all.push([b]), all), []);
+  const parts = runs.map(run => segments(run, params.hexSize));
+  const length = parts.reduce((s, p) => s + p.length, 0), list = parts.flatMap(p => p.list);
   const { Manifold } = wasm;
   const flat = (solid, cuts) => solid.subtract(Manifold.union(cuts)).translate([0, 0, T]);
   const panel = list.map(s => flat(strip(wasm, PANEL, s.x0, s.x1), s.bases.flatMap(b => [

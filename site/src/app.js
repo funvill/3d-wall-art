@@ -630,7 +630,7 @@ function showUseful() {
   // The Petals settings this shape uses, by its names for them.
   const used = new Map(petalControls(params.shape).map(c => [c.key, c.label]));
   for (const key of PETAL_KEYS) controls.get(key).show(used.has(key)).name(used.get(key) ?? key);
-  controls.get('hollow').max(params.outline === 'hex' ? Math.max(0, params.rings - 1) : 4).updateDisplay();
+  controls.get('hollow').max(params.outline === 'hex' ? params.rings : 4).updateDisplay();
   controls.get('tiltCentre').show(!(closeIn(params.shape) && params.lean === 'in'));
   // With no variation every seed gives the same petals, so a new one would change nothing.
   $('variation').disabled = params.variation === 0;

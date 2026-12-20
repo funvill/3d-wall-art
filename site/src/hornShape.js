@@ -1,91 +1,28 @@
 // Bodies that fill the whole hexagon and stand over the LED like a lantern: a stack of
 // closed rings from the foot to the tip. They are hollow, so the LED lights them from inside.
-// Angles are those of the panel; heights start at the top of the foot.
-export const HORNS = ['horn', 'sprout', 'tentacle', 'crystal', 'lotus', 'shell', 'flame'];
-export const isHorn = shape => HORNS.includes(shape);
-/**
- * Leaning in, how far a tip may move toward the middle, as a share of its distance from it: wide shapes less.
- * 0 for shapes that cannot lean in: leaves would meet over the middle, and shells fan out into their neighbours.
- */
-export const closeIn = shape => (!isHorn(shape) || shape === 'shell' ? 0 : ({ crystal: 0.25, lotus: 0.15 })[shape] ?? 0.4);
+// Angles are those of the panel; heights start at the top of the foot. The shapes themselves are in shapes/.
+import { HORNS, closeIn, isHorn, shapeOf } from './shapes/index.js';
+import { clamp, lerp, smoothstep } from './shapes/math.js';
+
+export { HORNS, closeIn, isHorn };
 
 const AROUND = 48, RINGS = 30, CAP = 6; // points per ring (so the hexagon's corners are among them), rings, rings in the rounded tip
 const STEEPEST = 0.93;  // sideways per mm up that still prints without supports
 const MIN_HEIGHT = 28;  // room for the LED and a roof over it
-const SUNK = 0.5;       // how far the body starts inside the foot
+const SUNK = 0.5;
+const SWAY = 0.08;      // sideways wave at Sway 1, as a share of the height, on top of the shape's own       // how far the body starts inside the foot
 const RAD = Math.PI / 180;
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const smoothstep = (a, b, t) => { const s = clamp((t - a) / (b - a), 0, 1); return s * s * (3 - 2 * s); };
 const angles = Array.from({ length: AROUND }, (_, i) => 2 * Math.PI * i / AROUND);
 /** Distance to the side of a hexagon whose sides are 1 from the middle. */
 const hexagon = a => 1 / Math.cos(((a / RAD + 30) % 60 - 30) * RAD);
-
-/**
- * profile: share of the hexagon filled at height s (0 to 1), where `tip` is the share at the end and
- * `full` (0 to 1) says how far up the body stays wide. section: outline at angle a from the lean, at most 1.
- */
-const KINDS = {
-  // A ridged horn, sharp along its front, back and sides.
-  horn: {
-    flick: 0.45,
-    profile: (s, tip, full) => tip + (1 - tip) * (1 - s) ** lerp(1.9, 0.8, full),
-    section: (a, s, ridge) => {
-      const p = lerp(2, 1.15, Math.min(1, 1.4 * ridge));
-      return (Math.abs(Math.cos(a)) ** p + Math.abs(Math.sin(a)) ** p) ** (-1 / p);
-    },
-  },
-  // A bulb that draws out into a finger with a round end.
-  sprout: {
-    flick: 0.35,
-    profile: (s, tip, full) => lerp(1, tip, smoothstep(0.02, lerp(0.6, 1, full), s)) + 0.2 * tip * smoothstep(0.85, 0.97, s),
-    section: () => 1,
-  },
-  // Three lobes winding up a wavy arm.
-  tentacle: {
-    flick: 0, wave: 0.05,
-    profile: (s, tip, full) => tip + (1 - tip) * (1 - s) ** lerp(1.8, 0.9, full),
-    section: (a, s, ridge) => { const g = 0.08 + 0.2 * ridge; return (1 + g * Math.cos(3 * (a - 2.6 * s))) / (1 + g); },
-  },
-  // A closed lotus bud: five folded petals that meet in a point.
-  lotus: {
-    flick: 0.3,
-    profile: (s, tip, full) => (s < 0.4 ? lerp(1, 0.92, s / 0.4) : lerp(0.92, tip, ((s - 0.4) / 0.6) ** lerp(2.2, 1.2, full))),
-    section: (a, s, ridge) => 1 - (0.08 + 0.14 * ridge) * (1 - Math.abs(Math.cos(2.5 * a))),
-  },
-  // A ribbed fan, flat across the way it leans, with a round top.
-  shell: {
-    flick: 0.25,
-    profile: (s, tip, full) => {
-      const edge = lerp(0.5, 0.8, full);
-      return s < edge ? 1 : Math.max(tip, Math.sqrt(Math.max(0, 1 - ((s - edge) / (1 - edge)) ** 2)));
-    },
-    section: (a, s, ridge) => (1 - (0.04 + 0.08 * ridge) * (1 - Math.abs(Math.cos(3.5 * a))))
-      / Math.sqrt((Math.cos(a) / 0.5) ** 2 + Math.sin(a) ** 2),
-  },
-  // A teardrop that turns as it rises and sways like a flame.
-  flame: {
-    flick: 0.2, wave: 0.07,
-    profile: (s, tip, full) => tip + (1 - tip) * (1 - s) ** lerp(1.6, 0.8, full),
-    section: (a, s, ridge) => (1 + (0.25 + 0.2 * ridge) * Math.cos(a - Math.PI - 1.8 * s)) / (1.25 + 0.2 * ridge),
-  },
-  // A six-sided shard with a bevelled point. It stays lined up with its hexagon.
-  crystal: {
-    flick: 0, flat: true,
-    profile: (s, tip, full) => {
-      const knee = lerp(0.35, 0.8, full);
-      return s < knee ? lerp(1, 0.66, s / knee) : lerp(0.66, tip, (s - knee) / (1 - knee));
-    },
-  },
-};
 
 /**
  * o: { across (of the foot), z0 (top of the foot), length, width, tilt, yaw, tipSharpness, ridgeCup, tipCurl,
  * thickness, minWall }. Gives the rings of the outside: { z, x, y, r[] }.
  */
 export function outsideRings(shape, o) {
-  const kind = KINDS[shape], half = o.across / 2 - 0.05, yaw = o.yaw * RAD;
+  const kind = shapeOf(shape), half = o.across / 2 - 0.05, yaw = o.yaw * RAD;
   const high = Math.max(MIN_HEIGHT, o.length * Math.sin(o.tilt * RAD)), lean = o.length * Math.cos(o.tilt * RAD);
   const tipR = Math.max(o.minWall + 0.3, half * lerp(0.24, 0.09, o.tipSharpness)), tip = tipR / half;
   const full = clamp((o.width / o.length - 0.2) / 0.6, 0, 1);
@@ -111,7 +48,8 @@ export function outsideRings(shape, o) {
   const slope = s => smoothstep(0, 0.3, s) * (1 - bend * smoothstep(0.4, 1, s));
   let sum = 0;
   for (let i = 0; i < 100; i++) sum += slope((i + 0.5) / 100) / 100;
-  const wave = s => (kind.wave ?? 0) * high * Math.sin(2 * Math.PI * s) * smoothstep(0, 0.4, s);
+  const sway = o.sway ? (kind.wave ?? 0) + SWAY * o.sway : kind.wave ?? 0; // shapes that sway sway more
+  const wave = s => sway * high * Math.sin(2 * Math.PI * s) * smoothstep(0, 0.4, s);
   for (let j = 2; j < rings.length; j++) {
     const a = rings[j - 1], b = rings[j], dz = b.z - a.z, s0 = (a.z - o.z0) / high, s1 = (b.z - o.z0) / high;
     let go = lean * slope((s0 + s1) / 2) / sum * (s1 - s0), side = wave(s1) - wave(s0);

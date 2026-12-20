@@ -5,7 +5,7 @@ import GUI from 'lil-gui';
 import { createPool } from './pool.js';
 import { PARAM_DEFS, decodeHash, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
-import { closeIn, isHorn } from './hornShape.js';
+import { closeIn, isHorn, PETAL_KEYS, petalControls, SHAPE_LIST, suggestedFor } from './shapes/index.js';
 import { shapePicker } from './shapePicker.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
@@ -42,12 +42,7 @@ const STEPS = {
 };
 
 const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile, not shell)': 'in', 'Sweep across': 'sweep' };
-const SHAPE_NAMES = {
-  'Agave leaf': 'agave', 'Echeveria spoon': 'echeveria', 'Dahlia quill': 'quill', Teardrop: 'teardrop', 'Faceted blade': 'faceted',
-  'Pinecone scale': 'pinecone',
-  'Horn, full tile': 'horn', 'Sprout, full tile': 'sprout', 'Tentacle, full tile': 'tentacle', 'Crystal, full tile': 'crystal',
-  'Lotus bud, full tile': 'lotus', 'Scallop shell, full tile': 'shell', 'Flame, full tile': 'flame',
-};
+const SHAPE_NAMES = Object.fromEntries(SHAPE_LIST.map(s => [s.name, s.id]));
 const BASE_PIECES = { 'Single bases': 'single', 'Rows, up to 4 bases': 'rows', 'Clusters, up to 7 bases': 'clusters' };
 const PRINT_AS = { 'One by one': 'parts', 'Joined over each base piece': 'joined' };
 const CHOICES = { lean: LEANS, shape: SHAPE_NAMES, basePieces: BASE_PIECES, printAs: PRINT_AS };

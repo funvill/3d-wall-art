@@ -1,5 +1,5 @@
 // The user-facing settings, and their coding as a link and as a preset file.
-import { SHAPES } from './petalShape.js';
+import { SHAPES } from './shapes/index.js';
 import { VERSION } from './version.js';
 
 const num = (key, def, min, max) => ({ key, type: 'number', def, min, max });
@@ -14,13 +14,17 @@ export const PARAM_DEFS = [
   num('panelHeight', 200, 100, 440),
   num('hexSize', 50, 50, 50), // one size for every base, so any petal fits any base,
   num('depth', 16, 16, 40),
-  choice('shape', 'agave', SHAPES),
+  choice('shape', SHAPES[0], SHAPES), // the first in shapes/index.js
   num('reach', 1.6, 0.8, 2.5),
   num('widthRatio', 0.6, 0.2, 0.8),
   num('tipSharpness', 0.6, 0, 1),
   num('ridgeCup', 0.35, 0, 1),
   num('tipCurl', 0, -1, 1),
   num('thickness', 2.5, 1.2, 6),
+  num('sideBend', 0, -1, 1),  // leaves bend sideways (1.0.13)
+  num('ruffle', 0, 0, 1),     // leaves' edges rise and fall (1.0.13)
+  int('ruffleWaves', 4, 2, 8), // ruffles along an edge
+  num('sway', 0, 0, 1),       // full tiles wave sideways as they rise (1.0.13)
   num('blendSize', 0.8, 0.3, 1),
   num('tiltCentre', 65, 35, 75),
   num('tiltRim', 50, 35, 75),

@@ -22,6 +22,7 @@ function bodyOf(params, m) {
     sink: (rootT * Math.cos(tilt) + 4) / Math.sin(tilt), // far enough to end inside the foot
     tipSharpness: params.tipSharpness, ridgeCup: params.ridgeCup, tipCurl: params.tipCurl,
     thickness: params.thickness, minWall: params.minWall,
+    sideBend: params.sideBend, ruffle: params.ruffle, ruffleWaves: params.ruffleWaves,
   };
 }
 

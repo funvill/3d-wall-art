@@ -1,7 +1,7 @@
 // Decides, for every base, how many petals it carries and how each one is
 // sized, tilted and turned. Pure numbers: no solids are built here.
 import { mulberry32 } from './rng.js';
-import { closeIn, isHorn } from './hornShape.js';
+import { closeIn, isHorn, sizeScale } from './shapes/index.js';
 
 const MIN_TILT = 35, MAX_TILT = 75; // any flatter and a petal cannot clear the LED under it
 const HORN_MIN = 45, UPRIGHT = 88;   // horns stand over the LED, so they can be as steep as they like
@@ -29,7 +29,7 @@ const alongSweep = ({ x, y }) => x * Math.cos(SWEEP * Math.PI / 180) + y * Math.
 /** The centre tile: a ring of six petals round the LED, one leaning out over each edge of the hexagon. */
 function cluster(params) {
   const rand = mulberry32(params.seed + 1000003); // its own numbers, so the other petals keep theirs
-  const size = 0.7 * params.reach * params.hexSize * params.blendSize * (params.shape === 'pinecone' ? 0.6 : 1);
+  const size = 0.7 * params.reach * params.hexSize * params.blendSize * sizeScale(params.shape);
   const v = params.variation;
   return Array.from({ length: 6 }, (_, edge) => {
     const length = size * (1 + 0.1 * v * (rand() - 0.5));
@@ -54,7 +54,7 @@ export function petalPlan(params, lay) {
     const [r1, r2, r3] = [rand(), rand(), rand()].map(r => 0.5 + vary * (r - 0.5));
     const { theta, b } = leaning(params, { x, y, ring }, maxDist);
     const length = params.reach * A * lerp(params.blendSize, 1, b) * (1 + 0.16 * (r1 - 0.5))
-      * (params.shape === 'pinecone' ? 0.6 : 1);
+      * sizeScale(params.shape);
     let tilt = horn && ring === 0 && !sweep ? UPRIGHT
       : clamp(lerp(tiltMiddle, params.tiltRim, b) + 8 * (r2 - 0.5), horn ? HORN_MIN : MIN_TILT, horn ? UPRIGHT : MAX_TILT);
     if (lean === 'in') { // tips may close up only so far, or they would meet

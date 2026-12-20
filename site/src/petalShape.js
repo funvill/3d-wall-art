@@ -1,72 +1,44 @@
-// The leaf-like petal bodies: one grid mesh with a different outline and section per shape.
+// The engine for leaf-like petal bodies: one grid mesh, with the outline and section of the shape (see shapes/).
 // Shapes that fill the whole hexagon are in hornShape.js.
 // x runs from the root (0) to the tip (length), y across, z toward the viewer.
 // The body carries on below x = 0 by `sink`, to be buried in the petal's foot.
-import { HORNS } from './hornShape.js';
+import { LEAVES, SHAPES, shapeOf } from './shapes/index.js';
+import { lerp, smoothstep } from './shapes/math.js';
 
-export const LEAVES = ['agave', 'echeveria', 'quill', 'teardrop', 'faceted', 'pinecone'];
-export const SHAPES = [...LEAVES, ...HORNS];
+export { LEAVES, SHAPES };
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const smoothstep = (a, b, t) => {
-  const s = Math.min(1, Math.max(0, (t - a) / (b - a)));
-  return s * s * (3 - 2 * s);
-};
 const MIN_HALF_WIDTH = 0.6; // blunt tip
 const FLARE = 2.5, FLARE_LEN = 9; // fillet where the petal leaves its foot
-
-/** Half width along the petal, as a share of the widest point; `root` is that share at the foot. */
-function outline(shape, t, sharpness, root) {
-  if (shape === 'pinecone') return 1 - Math.abs(2 * t - 1) ** 1.5;
-  if (shape !== 'agave') return Math.sin(Math.PI * t ** 0.7) ** (0.5 + sharpness);
-  // Spade: swells to the shoulders, then an S-curve runs out into the point.
-  const shoulder = 0.58;
-  if (t < shoulder) return lerp(root, 1, Math.sin(Math.PI / 2 * t / shoulder) ** 1.3);
-  return ((1 + Math.cos(Math.PI * (t - shoulder) / (1 - shoulder))) / 2) ** (0.5 + 0.6 * sharpness);
-}
-
-/**
- * Back and front heights across the petal; u runs from -1 to 1. `crest` is how far the
- * sides have risen so far: they never fall back, so the back never leans out more than the petal.
- */
-const SECTIONS = {
-  teardrop: (u, T, k) => [0, T * lerp(1, 0.35 + 0.65 * (1 - u * u), k)],
-  echeveria: (u, T, k, d) => [0, T * lerp(1, 1 - 0.5 * d * (1 - u * u), k)],
-  pinecone: (u, T, k) => [0, T * lerp(1, 2 * (1 - 0.6 * Math.abs(u)), k)],
-  faceted: (u, T, k) => [0, T * lerp(1, 0.4 + 0.6 * (1 - Math.abs(u)), k)],
-  quill: (u, T, rise, crest) => { const h = crest - rise * (1 - u * u); return [h, h + T]; },
-  // A channel folded down the middle, inside a raised rim that closes before the tip.
-  agave: (u, T, rise, crest, k, t) => {
-    const fold = crest - rise * (1 - Math.abs(u));
-    const rim = k * 0.5 * T * smoothstep(0.7, 0.85, Math.abs(u) + 0.85 * smoothstep(0.68, 0.84, t));
-    return [fold, fold + T + rim];
-  },
-};
+const RUFFLE = 0.12;   // edge ruffle at 1: up and down by this share of the half width
+const SIDE_BEND = 0.25; // sideways bend at 1: the tip moves this share of the length
 
 /** The closed surface of a petal, as corner positions and triangles. */
 export function petalMesh(shape, o) {
-  const [N, M] = { faceted: [8, 3], agave: [40, 21]}[shape] ?? [32, 9];
-  const { length: L, sink, rootHalf, minWall } = o;
+  const leaf = shapeOf(shape), [N, M] = leaf.grid ?? [32, 9];
+  const { length: L, sink, rootHalf, minWall } = o, ruffle = o.ruffle ?? 0, bend = o.sideBend ?? 0;
 
-  const CUP = { agave: 1, quill: 1.2 }[shape] ?? 0;
+  const CUP = leaf.cup ?? 0;
   let crest = 0;
   const verts = new Float32Array(N * M * 2 * 3);
   const top = (j, i) => j * M + i, bottom = (j, i) => N * M + j * M + i;
   for (let j = 0; j < N; j++) {
     const x = lerp(-sink, L, j / (N - 1)), t = Math.max(0, x / L);
-    const flare = shape === 'faceted' ? 0 : FLARE * Math.max(0, 1 - Math.max(0, x) / FLARE_LEN) ** 2;
-    const free = (o.width / 2) * outline(shape, Math.min(t, 1), o.tipSharpness, Math.min(1, 2 * rootHalf / o.width));
+    const flare = leaf.flare === false ? 0 : FLARE * Math.max(0, 1 - Math.max(0, x) / FLARE_LEN) ** 2;
+    const free = (o.width / 2) * leaf.outline(Math.min(t, 1), o.tipSharpness, Math.min(1, 2 * rootHalf / o.width));
     const hw = Math.max(free, rootHalf * (1 - smoothstep(0.2, 0.8, t)), MIN_HALF_WIDTH) + flare;
-    const k = smoothstep(0, 0.35, t), cup = shape === 'agave' ? smoothstep(-0.1, 0.2, t) : k;
+    const k = smoothstep(0, 0.35, t), cup = leaf.cupEarly ? smoothstep(-0.1, 0.2, t) : k;
     const T = Math.max(minWall, lerp(o.rootT, o.thickness, k) * (1 - 0.6 * t ** 3));
     const rise = cup * CUP * o.ridgeCup * hw;
     crest = Math.max(crest, rise);
     const curl = o.tipCurl * 0.25 * L * Math.max(0, (t - 0.5) / 0.5) ** 2;
+    const side = bend ? bend * SIDE_BEND * L * t * t : 0; // the whole section moves sideways
+    const waves = ruffle ? ruffle * RUFFLE * hw * Math.sin(2 * Math.PI * (o.ruffleWaves ?? 4) * t) * smoothstep(0.15, 0.4, t) : 0;
     for (let i = 0; i < M; i++) {
       const u = -1 + 2 * i / (M - 1);
-      const [back, front] = CUP ? SECTIONS[shape](u, T, rise, crest, cup, t) : SECTIONS[shape](u, T, k, o.ridgeCup);
-      verts.set([x, u * hw, curl + Math.max(back + minWall, front) + flare], 3 * top(j, i));
-      verts.set([x, u * hw, curl + back - flare], 3 * bottom(j, i));
+      const [back, front] = CUP ? leaf.section(u, T, rise, crest, cup, t) : leaf.section(u, T, k, o.ridgeCup);
+      const y = side ? u * hw + side : u * hw, lift = waves ? curl + waves * u * u : curl; // the edges rise and fall, the middle does not
+      verts.set([x, y, lift + Math.max(back + minWall, front) + flare], 3 * top(j, i));
+      verts.set([x, y, lift + back - flare], 3 * bottom(j, i));
     }
   }
 

@@ -178,7 +178,7 @@ test('one solid: posts standing on the bed have spokes out 3 mm, inside the base
   const islands = s => s.slice(0.1).decompose().map(a => a.area()).sort((x, y) => x - y);
   assert.ok(islands(spoked)[0] > islands(plain)[0] + 20, `smallest first-layer island ${islands(plain)[0].toFixed(0)} -> ${islands(spoked)[0].toFixed(0)} mm²`);
   const spokes = postSpokes(wasm, p, [b]), { min, max } = spokes.boundingBox();
-  assert.ok(max[2] <= 0.41 && min[2] >= 0, 'one layer or two, at the back');
+  assert.ok(max[2] <= 1.51 && min[2] >= 0, 'low ribs, at the back');
   assert.ok(Math.max(...max.slice(0, 2).map(Math.abs), ...min.slice(0, 2).map(Math.abs)) < p.hexSize / Math.sqrt(3), 'inside the base');
   for (const [x, y] of [[0, 19.05], [0, -19.05]]) assert.ok(spokes.slice(0.2).subtract(wasm.CrossSection.circle(1.3, 32).translate([x, y])).area() > spokes.slice(0.2).area() - 1e-6, 'pilot hole left open');
   assert.ok(Math.abs(spoked.volume() - plain.add(spokes).volume()) < 0.01 && spoked.volume() > plain.volume() + 10, 'the spokes are all that is added');

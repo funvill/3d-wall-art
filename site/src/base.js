@@ -119,12 +119,13 @@ export function buildBase(wasm, params, base) {
 
 /**
  * When bases print with the open back on the bed (one solid), each post stands on the bed as a small ring round its
- * pilot hole, too small to stay stuck: it was knocked loose and gummed up the first layer. These spokes, one layer
- * or two high, run POST_SPOKES.reach out from each post, like a spider's web, so it holds to the bed (1.0.19). They
+ * pilot hole, too small to stay stuck: it was knocked loose and gummed up the first layer. These spokes, low ribs
+ * as thick as the minimum wall allows, run POST_SPOKES.reach out from each post, like a spider's web, so it holds to the bed (1.0.19). They
  * stay in the base, flush with its back. In the coordinates of buildBasePiece(members).
  */
 export function postSpokes(wasm, params, members) {
-  const { Manifold } = wasm, { count, wide, high, reach } = C.POST_SPOKES, long = C.POST_D / 2 + reach;
+  const { Manifold } = wasm, { count, reach } = C.POST_SPOKES, long = C.POST_D / 2 + reach;
+  const wide = Math.max(C.POST_SPOKES.wide, params.minWall + 0.3), high = Math.max(C.POST_SPOKES.high, params.minWall + 0.3);
   const [cx, cy] = pieceMiddle(members);
   const spokes = Manifold.union(Array.from({ length: count }, (_, k) =>
     Manifold.cube([long, wide, high]).translate([0, -wide / 2, 0]).rotate([0, 0, 360 * k / count + 360 / count / 2])));

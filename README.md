@@ -80,6 +80,8 @@ feedback can name the version it is about. Change `site/src/version.js` and `pac
 ## Publish it
 
 Every push to `main` publishes `site/` to GitHub Pages, once `npm test` passes: see `.github/workflows/pages.yml`.
+On the way, `tools/stamp.mjs` adds `?v=<commit>` to every link between the site's files, so a browser that
+cached one release never runs its scripts with another's (GitHub Pages lets browsers keep scripts for a day).
 To host it somewhere else, upload the contents of `site/` to any static host. Nothing needs building. The page does not
 work when opened straight from disk (`file://`), because browsers block modules, workers and WebAssembly there.
 

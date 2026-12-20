@@ -78,6 +78,8 @@ button:disabled { opacity: .5; cursor: default; }
 .note.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
 .note.info { background: var(--info-bg); border-color: var(--info-line); color: var(--info-ink); }
 .note.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+.note .copy { margin-top: 8px; font-size: 12px; padding: 3px 8px; border: 1px solid var(--bad-line); border-radius: 4px;
+  background: #fff; color: var(--bad-ink); cursor: pointer; }
 
 details { margin-top: 8px; }
 summary { cursor: pointer; }

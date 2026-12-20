@@ -116,6 +116,7 @@ A static page (HTML + JavaScript files, no server) using a JavaScript 3D library
 - **Explode:** separates every part and shows them from the side.
 - **View buttons** (1.0.10): Top, 45° and Side, over the top right of the view, turn the camera to look at the wall from the front, from 45° below the top edge, or edge-on, framed to fit. They work exploded too.
 - **Hide settings** (1.0.10): hides the settings panel so the view fills the window; the same button shows it again.
+- **Errors** (1.0.12): every error message has a **Copy this error** button. It copies the message, the version, the link to the design, the browser and, for a failed build, where in the code it failed, ready to paste into an issue.
 - **Printability check:** flags surfaces past 45°, parts that start in mid-air, fall over, are too thin or do not fit the printer, and can highlight the overhangs.
 - **Variations:** a seed number with a "new variation" button that reshuffles twist, size and tilt within the slider limits; save and load presets as small files; a shareable link that encodes every setting.
 - **Clashes:** colliding petals turn red and a list names each pair (e.g. "petal 14 hits petal 21"). Nothing changes automatically. Download still works but warns first. The check intersects the solids and also flags near-misses (gaps under 0.4 mm), so it errs cautious. It covers petal against petal and petal against neighbouring bases.

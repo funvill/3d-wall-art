@@ -9,11 +9,11 @@ export function createPool() {
   const crew = Array.from({ length: size }, () => {
     const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     const member = { worker, job: null };
-    worker.onmessage = ({ data: { id, result, error } }) => {
+    worker.onmessage = ({ data: { id, result, error, stack } }) => {
       const job = running.get(id);
       running.delete(id);
       if (member.job?.id === id) member.job = null;
-      if (job && !job.cancelled) error === undefined ? job.resolve(result) : job.reject(new Error(error));
+      if (job && !job.cancelled) error === undefined ? job.resolve(result) : job.reject(Object.assign(new Error(error), stack ? { stack } : {}));
       feed();
     };
     worker.onerror = event => { // the worker itself could not start

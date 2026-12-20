@@ -26,7 +26,7 @@ onmessage = ({ data: { id, kind, data } }) => {
     } catch (error) {
       console.error(error);
       round = -1; // the kernel may have run out of memory
-      postMessage({ id, error: error.message });
+      postMessage({ id, error: error.message, stack: error.stack }); // the stack goes into a copied error report
     }
   });
 };

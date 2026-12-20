@@ -407,9 +407,40 @@ const el = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-const note = (kind, title, lines = []) => el('div', { className: `note ${kind}` },
+/** A message box. Errors (`bad`) carry a button that copies them, with what is needed to look into them. */
+const note = (kind, title, lines = [], detail = '') => el('div', { className: `note ${kind}` },
   el('p', { textContent: `${{ good: '✓', info: '✎' }[kind] ?? '⚠'} ${title}` }),
-  ...(lines.length ? [el('ul', {}, ...lines.map(l => el('li', { textContent: l })))] : []));
+  ...(lines.length ? [el('ul', {}, ...lines.map(l => el('li', { textContent: l })))] : []),
+  ...(kind === 'bad' ? [copyButton(() => errorReport(title, lines, detail))] : []));
+
+/** An error as plain text, to paste into an issue: the message, the version and the link to the design. */
+const errorReport = (title, lines, detail) => [
+  title, ...lines.map(l => `- ${l}`), '', `Version ${VERSION}`, `Link: ${location.href}`, `Browser: ${navigator.userAgent}`,
+  ...(detail ? ['', detail] : []),
+].join('\n');
+
+function copyButton(text) {
+  const button = el('button', { type: 'button', className: 'copy', textContent: 'Copy this error' });
+  button.addEventListener('click', async () => {
+    const said = await copyText(text()) ? 'Copied' : 'Could not copy: select the text instead';
+    button.textContent = said;
+    setTimeout(() => { button.textContent = 'Copy this error'; }, 2000);
+  });
+  return button;
+}
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { // no clipboard access, as on a page not served over https: the old way
+    const area = el('textarea', { value: text });
+    document.body.append(area);
+    area.select();
+    const done = document.execCommand('copy');
+    area.remove();
+    return done;
+  }
+}
 
 /** "19 petal pieces", or, where pieces repeat, "19 petals of 4 types". */
 function petalCount(plans) {
@@ -418,7 +449,7 @@ function petalCount(plans) {
 }
 
 function showStatus() {
-  if (model.error) return $('status').replaceChildren(note('bad', model.error));
+  if (model.error) return $('status').replaceChildren(note('bad', model.error, [], model.errorDetail));
   const lines = problemLines(model.checks);
   const { pairs, baseHits } = model.checks.clashes;
   const { supports } = printingLines(model.checks.printing);
@@ -450,7 +481,7 @@ async function busy(text, work) {
     await work();
   } catch (error) {
     console.error(error);
-    $('status').prepend(note('bad', `That did not work: ${error.message}`));
+    $('status').prepend(note('bad', `That did not work: ${error.message}`, [], error.stack ?? ''));
   } finally {
     say('');
   }
@@ -489,7 +520,7 @@ async function regenerate() {
     next = await build(params, round);
   } catch (error) {
     console.error(error);
-    next = { error: `Could not build this design: ${error.message}`, params: { ...params }, lay: layout(params) };
+    next = { error: `Could not build this design: ${error.message}`, errorDetail: error.stack ?? '', params: { ...params }, lay: layout(params) };
   }
   if (round !== revision) return; // given up: the settings have changed since
   model = next;

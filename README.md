@@ -44,6 +44,12 @@ Leaves (agave, echeveria, quill, teardrop, faceted, pinecone) lean over the LED 
 translucent filament (choose **Filament** under **Lights** to preview it) and use about 35–50 g of plastic each, against 20–30 g for a leaf. Under **Layout**, **Leaning**
 sets whether everything leans out from the centre, in toward it (full-tile shapes except the shell) or sweeps across the panel.
 
+## Light it up
+
+`firmware/` holds FastLED firmware for an ESP32: five patterns and one button. The zip
+has the map of your design's LEDs for it, `firmware/flower_map.h`, and the cable route, `firmware/wiring.svg`. See
+[firmware/README.md](firmware/README.md).
+
 ## Print it faster
 
 Use the files in `plates/`: petals and bases laid out for a 250 x 210 mm bed. Under **Printing**, **Model mode**

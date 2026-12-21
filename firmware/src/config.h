@@ -1,0 +1,30 @@
+// Everything you might want to change.
+#pragma once
+
+#define FIRMWARE_VERSION "0.1.0"
+
+// Pins (GPIO numbers). The button goes between its pin and ground; it needs no resistor.
+#define DATA_PIN 18
+#define BUTTON_PIN 19
+
+// The LEDs. If red shows as green, change RGB to GRB.
+#define LED_CHIP WS2811
+#define LED_ORDER RGB
+
+// The power supply. FastLED dims the LEDs to stay under this. Set it below what your supply gives.
+#define SUPPLY_VOLTS 5
+#define SUPPLY_MILLIAMPS 2000
+
+// The two colours, as in the editor's Lights settings (Colour and Second colour).
+#define COLOUR_A 0xFFA04D
+#define COLOUR_B 0x6A5CFF
+
+// Brightness steps for a long press, out of 255, and the one a new board starts on (0 is the first).
+#define BRIGHTNESS_STEPS { 40, 90, 160, 255 }
+#define FIRST_BRIGHTNESS 2
+
+// The pattern a new board starts on: 0 One colour, 1 Centre to rim, 2 Ripple, 3 Rainbow, 4 Twinkle.
+#define FIRST_PATTERN 1
+
+#define LONG_PRESS_MS 600
+#define SAVE_AFTER_MS 5000

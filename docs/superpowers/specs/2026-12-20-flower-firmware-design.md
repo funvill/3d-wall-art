@@ -1,6 +1,6 @@
 # Flower wall firmware: design
 
-Status: waiting for approval. "Decided" marks what the owner said; everything else is a proposal.
+Status: approved Dec 20, 2026. "Decided" marks what the owner said; everything else is a proposal.
 
 ## Why
 
@@ -30,8 +30,9 @@ Phone or network control, sound, WLED or Lotus maps, the electronics enclosure, 
   - ring by ring from the outside in, each ring entered next to where the last one ended.
 - Checked on 40 layouts: on full panels, and on hexagon and round panels with an empty middle, every hop is to a touching base. Only a rectangle with an empty middle needs a longer hop (100 mm across the gap).
 - The zip gains `firmware/flower_map.h`: the number of LEDs and, for each in cable order, its base number and x and y in mm, with the design's link and version in a comment.
-- `assembly_order.txt` gains a wiring section: the base numbers in cable order, any hop longer than one base, and a note that the route reads mirrored from behind, where the cable is.
+- `assembly_order.txt` gains a wiring section: the base numbers in cable order, any hop longer than one base, and a pointer to the picture of the route from behind.
 - `assembly_map.svg` does not change.
+- Added while building: the zip also gains `firmware/wiring.svg`, the route drawn from behind. The petal map shows type letters, not base numbers, when petals repeat, so a list of numbers alone could not be followed.
 
 ## Firmware
 
@@ -50,14 +51,14 @@ Behaviour:
 - FastLED limits the total current: 5 V, 2 A by default.
 - The button connects its pin to ground and uses the internal pull-up.
 
-Hardware assumed: WS2811 pixels at 5 V, 12 mm (the chip is not confirmed). Settings for three boards: Arduino Nano, Raspberry Pi Pico and ESP32. Pico and ESP32 give a 3.3 V signal, so the first pixel may need a level shifter. The README covers wiring, copying the map, uploading, and checking the colour order.
+Hardware assumed: WS2811 pixels at 5 V, 12 mm (the chip is not confirmed). Board: an ESP32 dev board, the only one (decided; Nano and Pico were dropped while building). It gives a 3.3 V signal, so the first pixel may need a level shifter. The README covers wiring, copying the map, uploading, and checking the colour order.
 
 ## Checks
 
 - Route: every base once, and no hop past a touching base on full panels.
 - Map: positions match the layout, and the file is in the zip.
 - Patterns: `patterns.h`, built on the PC, matches `glow.js` within 2 of 255 over a set of times and layouts, if a C++ compiler is available; otherwise this is reported as not checked.
-- The firmware compiles for all three boards.
+- The firmware compiles for the ESP32.
 - Not possible here: running on real LEDs.
 
 ## Versions

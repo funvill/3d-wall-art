@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defaults } from '../site/src/params.js';
+import { layout } from '../site/src/hexgrid.js';
+import { EFFECTS, ledColours } from '../site/src/glow.js';
+import { flowerMap } from '../site/src/ledRoute.js';
+
+const here = path => fileURLToPath(new URL(path, import.meta.url));
+const compiler = ['g++', 'clang++'].find(c => spawnSync(c, ['--version']).status === 0);
+const linear = hex => [16, 8, 0].map(s => { const v = (hex >> s & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+
+test('the map that comes with the firmware is the default design', () => {
+  const rows = text => text.replaceAll('\r', '').split('\n').filter(l => !l.startsWith('//')).join('\n'), params = defaults();
+  assert.equal(rows(readFileSync(here('../firmware/src/flower_map.h'), 'utf8')), rows(flowerMap(params, layout(params))));
+});
+
+test('the firmware lights every LED as the editor does, even after weeks', { skip: !compiler && 'no C++ compiler' }, () => {
+  const times = [0, 1, 700, 3333, 12345, 49999, 50000, 628318, 628320, 3600000, 1814400123];
+  const a = linear(0xffa04d), b = linear(0x6a5cff), effects = Object.values(EFFECTS);
+  for (const over of [{ rings: 1 }, { rings: 5 }, { rings: 3, hollow: 1 }, { outline: 'rectangle', panelWidth: 300, panelHeight: 200 }]) {
+    const params = { ...defaults(), ...over }, lay = layout(params), dir = mkdtempSync(join(tmpdir(), 'flower-'));
+    try {
+      writeFileSync(join(dir, 'flower_map.h'), flowerMap(params, lay));
+      const exe = join(dir, 'patterns.exe');
+      execFileSync(compiler, ['-std=c++11', '-Wall', '-I', dir, '-I', here('../firmware/src'), here('firmware_patterns.cpp'), '-o', exe]);
+      const lines = execFileSync(exe, times.map(String), { encoding: 'utf8', maxBuffer: 1 << 26 }).trim().split(/\r?\n/).map(l => l.split(' ').map(Number));
+      assert.equal(lines.length, times.length * effects.length * lay.bases.length);
+      // Twinkle repeats every 200 pi s, which the firmware rounds to 628319 ms: half a millisecond a round, too little
+      // to see as it comes round (the times either side of it check that), but over weeks it falls behind the editor's clock.
+      const clock = (e, ms) => (e === 'twinkle' && ms > 3600000 ? ms % 628319 : ms) / 1000;
+      const want = new Map(times.flatMap(ms => effects.map((e, p) => [`${p} ${ms}`, ledColours(e, lay.bases, clock(e, ms), a, b)])));
+      for (const [p, n, ms, ...got] of lines) want.get(`${p} ${ms}`)[n - 1].forEach((v, k) =>
+        assert.ok(Math.abs(v * 255 - got[k]) < 2, `${effects[p]}, base ${n}, ${ms} ms: ${got[k]} vs ${(v * 255).toFixed(1)}`));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});

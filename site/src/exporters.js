@@ -5,6 +5,7 @@ import { blockedJoins, groupInPlace, groupOrder, groupToPrint, petalGroups, soli
 import { zipSync, strToU8 } from '../vendor/fflate.js';
 import { toTriangles } from './kernel.js';
 import { basePieces, layout, rows } from './hexgrid.js';
+import { flowerMap, routeLines, wiringSvg } from './ledRoute.js';
 import { buildBase, buildBasePiece, baseToPrint, boltHeights, pieceMiddle, postSpokes } from './base.js';
 import { petalPlan, typeName } from './pose.js';
 import { isHorn } from './shapes/index.js';
@@ -238,7 +239,7 @@ function solidOrderText({ params, lay, plans, checks, cleat }) {
     '2. Push an LED into every base from behind until its tabs snap through the hole in the plate.',
     '   Its box goes inside the cup, with the wires to the left and right and the ears up and down.',
     '   The arrow on the box shows which way the signal runs. Lay the wires in the gaps in the walls;',
-    '   every joint has one.', '',
+    '   every joint has one.', ...routeLines(lay), '',
     `3. Fit the cleat: screw the panel strip to the top post of each base in row ${middle + 1}.`,
     '   Each screw goes through a slot, so the strip can sit a little to either side.',
     '   Its sloped edge faces down and its wider face faces the wall.',
@@ -317,7 +318,7 @@ export function orderText(model) {
     '2. Push an LED into every base from behind until its tabs snap through the hole in the plate.',
     '   Its box goes inside the cup, with the wires to the left and right and the ears up and down.',
     '   The arrow on the box shows which way the signal runs. Lay the wires in the gaps in the walls;',
-    '   every joint has one.', '',
+    '   every joint has one.', ...routeLines(lay), '',
     `3. Fit the cleat: screw the panel strip to the top post of each base in row ${middle + 1}.`,
     '   Each screw goes through a slot, so the strip can sit a little to either side.',
     '   Its sloped edge faces down and its wider face faces the wall.',
@@ -406,6 +407,8 @@ function addSheets(files, model) {
   files.set('assembly_map.svg', assemblyMapSvg(params, lay, plans, checks.insertion));
   files.set('assembly_order.txt', orderText(model));
   files.set('preset.json', toPreset(params));
+  files.set('firmware/flower_map.h', flowerMap(params, lay));
+  files.set('firmware/wiring.svg', wiringSvg(params, lay));
   return files;
 }
 

@@ -12,7 +12,7 @@ Each petal is unique and sits on an identical-shaped hex base. The bases bolt to
 
 The first physical build is a one-day test: 7 bases (a centre hex plus one ring, about 15 cm across) carrying 12 petals: a cluster of six on the centre base and one petal on each of the six ring bases.
 
-Out of scope for v1: LED control and wiring plans (each base holds one LED and passes its cable), CNC-cut wood backplates, and any automatic fixing of petal clashes.
+Out of scope for v1: LED control and wiring plans (each base holds one LED and passes its cable; both added in 1.0.21), CNC-cut wood backplates, and any automatic fixing of petal clashes.
 
 ## Layout and outline
 
@@ -147,6 +147,8 @@ The page exports STLs only, ready to slice, both one by one and laid out on plat
 | `assembly_map.svg` | 1 | the petal map: print at 100%. A front view of where every petal's foot goes: each hex is a foot on its base, with the petal ID large, an arrow the way the petal grows, the triangle, number and pins under the foot shown dashed where they fall, and its place in the insertion order (1.0.4; before, it showed only base numbers) |
 | `assembly_order.txt` | 1 | bolt join order and petal insertion order |
 | `preset.json` | 1 | all settings, reloadable |
+| `firmware/flower_map.h` | 1 | for the ESP32 firmware in `firmware/`: each LED's base number and x, y in mm, in cable order (1.0.21) |
+| `firmware/wiring.svg` | 1 | the cable route, seen from behind, with each LED's place on the string (1.0.21) |
 | `all_parts.zip` | 1 | every file above |
 | `test_pack.zip` | 1 | separate download; the test pack described under "Risks and de-risking" |
 
@@ -213,7 +215,9 @@ The earlier open questions now have proposed values, pinned in "Conventions and 
 - [ ] The hex foot sitting flush on its base, and the centre cluster looking acceptable.
 - [ ] Self-tapping M3 screws holding in the cleat post.
 
-**Future (after v1):** an LED map and cable route export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
+**LED map and firmware (1.0.21):** `site/src/ledRoute.js` puts the bases in cable order, along the rows and back or ring by ring from the outside, whichever has the shorter longest hop. The zip has `firmware/flower_map.h` (each LED's base number and x, y in mm, in that order) and `firmware/wiring.svg` (the route from behind), and the order sheet lists the order. `firmware/` is a PlatformIO project that reads the map; its patterns match `glow.js`, and `tests/firmware.test.js` compares them. The design is in `docs/superpowers/specs/2026-12-20-flower-firmware-design.md`.
+
+**Future (after v1):** an LED map export for WLED or the Lotus firmware; a CNC-cut wood backplate option; larger outlines (37 and 61 bases).
 
 ## Implementation plan
 

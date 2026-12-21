@@ -13,7 +13,7 @@ const numbered = (stem, n) => Array.from({ length: n }, (_, i) => `${stem}_${Str
 const expected = () => [
   ...numbered('petal', 7),
   'plates/petals_01.stl', 'plates/bases_01.stl',
-  'cleat_panel.stl', 'cleat_wall.stl', 'cleat_wall.dxf', 'assembly_map.svg', 'assembly_order.txt', 'preset.json',
+  'cleat_panel.stl', 'cleat_wall.stl', 'cleat_wall.dxf', 'assembly_map.svg', 'assembly_order.txt', 'preset.json', 'firmware/flower_map.h', 'firmware/wiring.svg',
 ];
 
 test('binary STL of a cube', async () => {

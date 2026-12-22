@@ -46,7 +46,12 @@ void homeReport() {
   state["brightness"] = level;
   state["effect"] = PATTERN_NAMES[pattern];
   state["speed"] = speed;
-  char text[160];
+  const uint32_t full = scaled(rgbA, strengthOf(rgbA), 255); // the first colour, as its hue
+  state["color_mode"] = "rgb";
+  state["color"]["r"] = full >> 16;
+  state["color"]["g"] = (full >> 8) & 0xFF;
+  state["color"]["b"] = full & 0xFF;
+  char text[240];
   const size_t size = serializeJson(state, text);
   mqtt.publish(stateTopic, (const uint8_t *)text, size, true);
   reportColour(0);
@@ -78,6 +83,11 @@ void homeCommand(char *topic, uint8_t *payload, unsigned int size) {
     }
   if (command["state"].is<const char *>()) setOn(strcmp(command["state"], "ON") == 0, now);
   if (command["brightness"].is<int>()) setLevel(constrain(command["brightness"].as<int>(), 1, 255), now);
+  JsonObject c = command["color"]; // the light's colour is the first colour; it keeps its own strength
+  if (c["r"].is<int>() && c["g"].is<int>() && c["b"].is<int>()) {
+    const uint32_t hue = (c["r"].as<uint32_t>() & 0xFF) << 16 | (c["g"].as<uint32_t>() & 0xFF) << 8 | (c["b"].as<uint32_t>() & 0xFF);
+    setColour(0, scaled(hue, strengthOf(hue), max<uint8_t>(1, strengthOf(rgbA))), now);
+  }
   if (command["effect"].is<const char *>())
     for (uint8_t p = 0; p < PATTERN_COUNT; p++)
       if (strcmp(command["effect"], PATTERN_NAMES[p]) == 0) setPattern(p, now);
@@ -94,7 +104,7 @@ void homeAnnounce() {
   about["cmd_t"] = commandTopic;
   about["stat_t"] = stateTopic;
   about["avty_t"] = aliveTopic;
-  about["brightness"] = true;
+  about["supported_color_modes"].to<JsonArray>().add("rgb"); // brightness comes with it
   about["effect"] = true;
   JsonArray effects = about["effect_list"].to<JsonArray>();
   for (const char *name : PATTERN_NAMES) effects.add(name);

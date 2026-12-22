@@ -10,56 +10,94 @@
 { "imports": {
   "three": "./vendor/three.module.js",
   "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
-  "lil-gui": "./vendor/lil-gui.module.min.js",
   "manifold-3d": "./vendor/manifold.js",
   "fflate": "./vendor/fflate.js"
 } }
 </script>
 </head>
 <body>
+<header id="top">
+  <h1>Petal wall</h1>
+  <nav aria-label="Steps"><ol id="steps"></ol></nav>
+  <div class="top-tools">
+    <button id="undo" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button id="redo" title="Redo (Ctrl+Y)">↷ Redo</button>
+    <span class="about"><span id="version"></span> · <button id="about-open" class="link">About</button></span>
+  </div>
+</header>
+
+<aside id="sidebar">
+  <div id="notices">
+    <section id="old-link"></section>
+    <section id="slow" hidden>
+      <div class="note info"><p>✎ This browser is not using the graphics card</p>
+        <ul><li>Shadows start switched off, and the picture is coarser while it moves. To make it fast, turn on graphics (or hardware) acceleration in the browser settings and restart the browser.</li></ul></div>
+    </section>
+  </div>
+  <div id="pages"></div>
+  <nav class="step-nav" aria-label="Step">
+    <button id="back">‹ Back</button>
+    <button id="next" class="primary">Next</button>
+  </nav>
+</aside>
+
 <main id="view" aria-label="3D view of the sculpture. Drag to orbit, scroll to zoom, right-drag to pan.">
-  <p id="busy" role="status">Loading…</p>
-  <div id="view-tools">
-    <div class="buttons" role="group" aria-label="Look from">
-      <button data-look="top" title="Straight at the petals, as if the wall lay flat on a table">Top</button>
+  <p id="busy" role="status" hidden></p>
+  <figure id="closeup" hidden><img alt="One petal as set, close up"><figcaption>One rim petal, as set</figcaption></figure>
+  <div class="tools top-right">
+    <div class="seg" role="group" aria-label="Look from">
+      <button data-look="top" title="Straight at the petals, as if the wall lay flat on a table">Front</button>
       <button data-look="angle" title="From 45 degrees">45°</button>
       <button data-look="side" title="Edge on, to see how far the petals stand out">Side</button>
     </div>
-    <button id="panel" aria-expanded="true" aria-controls="sidebar">Hide settings</button>
+  </div>
+  <div class="tools bottom-left">
+    <span id="check-chip" class="chip info busy">Checking…</span>
+  </div>
+  <div class="tools bottom-right">
+    <button id="explode" aria-pressed="false">Explode</button>
+    <button id="hide" aria-pressed="false">Hide petals</button>
+    <button id="hide-leds" aria-pressed="false">Hide LEDs</button>
+    <button id="overhangs" aria-pressed="false" hidden>Show overhangs</button>
+    <button id="lights-open" aria-expanded="false" aria-controls="lights-panel">Lights ▾</button>
+    <div id="lights-panel" hidden role="group" aria-label="Lights, preview only">
+      <p class="small">Preview only: the lights are not part of the design or its files.</p>
+      <label class="check"><input type="checkbox" id="light-on"> LEDs on</label>
+      <label>Effect <select id="light-effect"></select></label>
+      <label>Colour <input type="color" id="light-colour"></label>
+      <label>Second colour <input type="color" id="light-second"></label>
+      <label>LED brightness <input type="range" id="light-brightness" min="0.1" max="3" step="0.1"></label>
+      <label>Room light <input type="range" id="light-room" min="0" max="1" step="0.05"></label>
+      <label class="check"><input type="checkbox" id="light-shadows"> Shadows</label>
+      <label>Filament <select id="light-filament"></select></label>
+    </div>
   </div>
 </main>
-<aside id="sidebar">
-  <header>
-    <div class="title"><h1>Petal wall generator</h1><p><span id="version"></span> · <button id="about-open" class="link">About</button></p></div>
-    <div class="buttons">
-      <button id="apply" class="primary" disabled>Apply</button>
-      <button id="variation">New variation</button>
-    </div>
-    <div class="buttons">
-      <button id="explode" aria-pressed="false">Explode</button>
-      <button id="hide" aria-pressed="false">Hide petals</button>
-      <button id="hide-leds" aria-pressed="false">Hide LEDs</button>
-      <button id="lights" aria-pressed="true">Turn lights off</button>
-      <button id="overhangs" aria-pressed="false" hidden>Show overhangs</button>
-    </div>
-  </header>
-  <section id="old-link"></section>
-  <section id="status" aria-live="polite"></section>
-  <section id="slow" hidden>
-    <div class="note info"><p>✎ This browser is not using the graphics card</p>
-      <ul><li>Shadows start switched off, and the picture is coarser while it moves. To make it fast, turn on graphics (or hardware) acceleration in the browser settings and restart the browser.</li></ul></div>
+
+<!-- Parts the steps use; app.js moves each into its step. -->
+<div hidden>
+  <div id="checks" role="status" aria-live="polite"></div>
+  <div id="versions" class="versions">
+    <div class="buttons"><button id="prev-version">◀ Previous version</button><button id="new-version">New version</button></div>
+    <p id="versions-note" class="small"></p>
+  </div>
+  <section id="looks" class="looks">
+    <h3>Or start from a look</h3>
+    <p class="small">A look replaces the wall, petals and arrangement; how the parts print stays. Undo brings your design back.</p>
+    <div id="looks-list" class="buttons"></div>
   </section>
-  <div id="controls"></div>
-  <section>
-    <h2>Download</h2>
+  <section id="downloads">
+    <h3>Download</h3>
     <div class="buttons">
-      <button id="zip" class="primary">Download all (zip)</button>
-      <button id="testpack">Download test pack</button>
+      <button id="zip" class="primary">Download all parts (zip)</button>
+      <button id="testpack">Download a test pack</button>
     </div>
+    <p id="download-wait" class="small">Download is ready once the check finishes.</p>
+    <p class="small">The test pack is a few parts to try the fit before printing the lot.</p>
     <details id="parts"><summary>Single parts</summary><ul></ul></details>
   </section>
-  <section>
-    <h2>Save and share</h2>
+  <section id="share">
+    <h3>Save and share</h3>
     <div class="buttons">
       <button id="save">Save preset</button>
       <button id="load">Load preset</button>
@@ -67,7 +105,8 @@
     </div>
     <input id="file" type="file" accept=".json,application/json" hidden>
   </section>
-</aside>
+</div>
+
 <dialog id="about" aria-labelledby="about-title">
   <h2 id="about-title">Petal wall generator</h2>
   <p class="version">Version <span id="about-version"></span></p>

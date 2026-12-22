@@ -1,12 +1,13 @@
-// The page: 3D view, controls, status and downloads.
+// The page: 3D view, the four steps of settings, checks and downloads.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import GUI from 'lil-gui';
 import { createPool } from './pool.js';
-import { PARAM_DEFS, decodeHash, defaults, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
+import { decodeHash, defaults, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
-import { closeIn, isHorn, PETAL_KEYS, petalControls, SHAPE_LIST, suggestedFor } from './shapes/index.js';
-import { shapePicker } from './shapePicker.js';
+import { PETAL_KEYS, SHAPE_LIST, suggestedFor } from './shapes/index.js';
+import { petalPicture, shapePictures } from './pictures.js';
+import { STEP_NAMES, settingsOf, labelOf, endsOf, describe, choicesOf, summaryOf, problemGroups } from './steps.js';
+import { createHistory } from './history.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
 import { basePieces, layout } from './hexgrid.js';
@@ -22,40 +23,6 @@ import { createLightView, LAMP_Z } from './lightView.js';
 import { allPrinting, problemLines } from './exporters.js';
 
 const $ = id => document.getElementById(id);
-
-const PETAL_ADVANCED = ['thickness', 'ruffleWaves']; // the Petals settings under Advanced, whatever the shape
-// Each section's settings, then those under its Advanced part: settings that rarely change. The seed is not here:
-// it stays in links and presets, and New variation changes it. The Petals labels are the shape's (see showUseful).
-const FOLDERS = {
-  Outline: [{ outline: 'Outline', rings: 'Rings', diameter: 'Diameter (mm)', panelWidth: 'Width (mm)', panelHeight: 'Height (mm)', hollow: 'Empty middle (rings)' }],
-  Base: [{ depth: 'Depth (mm)' }, { numbers: 'Numbers on bases', footMarks: 'Marks under petal feet' }],
-  Petals: [
-    { shape: 'Shape', ...Object.fromEntries(PETAL_KEYS.filter(k => !PETAL_ADVANCED.includes(k)).map(k => [k, k])) },
-    Object.fromEntries(PETAL_ADVANCED.map(k => [k, k])),
-  ],
-  Layout: [
-    {
-      lean: 'Leaning', twist: 'Spiral twist (°)', turn: 'Turn every petal (°)', blendSize: 'Centre petal size', rimSize: 'Rim petal size',
-      tiltCentre: 'Tilt at centre (°)', tiltRim: 'Tilt at rim (°)', variation: 'Variation (0: petals repeat)',
-    },
-    {
-      tiltCurve: 'Tilt curve (1: even)', ringCount: 'Petals on inner bases', extraReach: 'Inner rings',
-      varyLength: 'Length variation (x)', varyTilt: 'Tilt variation (x)', varyTurn: 'Turn variation (x)',
-    },
-  ],
-  Printing: [{ basePieces: 'Model mode', printAs: 'Combine' }, { minWall: 'Minimum wall (mm)', clearance: 'Fit clearance (mm)', ledHole: 'LED hole (mm)' }],
-};
-const STEPS = {
-  diameter: 5, panelWidth: 5, panelHeight: 5, hexSize: 1, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
-  thickness: 0.1, blendSize: 0.05, variation: 0.05, sideBend: 0.05, ruffle: 0.05, sway: 0.05, turn: 1, rimSize: 0.05, tiltCurve: 0.05,
-  varyLength: 0.05, varyTilt: 0.05, varyTurn: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
-};
-
-const LEANS = { 'Outward from the centre': 'out', 'Inward (full-tile, not shell)': 'in', 'Sweep across': 'sweep' };
-const SHAPE_NAMES = Object.fromEntries(SHAPE_LIST.map(s => [s.name, s.id]));
-const BASE_PIECES = { 'Single bases': 'single', 'Rows, up to 4 bases': 'rows', 'Clusters, up to 7 bases': 'clusters' };
-const PRINT_AS = { 'Separate parts': 'parts', 'Petals joined over each piece': 'joined', 'Petals and bases as one solid': 'solid' };
-const CHOICES = { lean: LEANS, shape: SHAPE_NAMES, basePieces: BASE_PIECES, printAs: PRINT_AS };
 
 const params = decodeHash(location.hash);
 const pool = createPool();
@@ -406,8 +373,8 @@ function showDraft() {
     setAmount(amount);
   }
   redraw();
-  $('status').replaceChildren(lay.error ? note('bad', lay.error) : note('info', 'Draft, not checked',
-    [`${lay.bases.length} bases. Press Apply to build the real parts, check them and download.`]));
+  draftError = lay.error ?? '';
+  showStatus();
 }
 
 // ---------- status ----------
@@ -457,40 +424,98 @@ function petalCount(plans) {
   return typed ? `${plans.length} petals of ${types.length} type${types.length > 1 ? 's' : ''}` : `${plans.length} petal pieces`;
 }
 
+let draftError = ''; // the outline cannot be laid out: nothing can be built
+let page = 1;        // the step on screen
+
+/** Where the checks stand: 'error', 'checking' (or about to), 'problems' or 'ready'. */
+function checkState() {
+  if (draftError || (model && built === revision && model.error)) return 'error';
+  if (running || !model || built !== revision) return 'checking';
+  return groupsNow().some(g => g.kind === 'bad') ? 'problems' : 'ready';
+}
+/** The findings of the last check, current or not. */
+const groupsNow = () => (model && !model.error ? problemGroups(model.checks, model.lay) : []);
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** One finding, with the steps whose settings can fix it. `full`: its list of parts too. */
+function groupBox(group, full) {
+  const box = el('div', { className: `note ${group.kind}` }, el('p', { textContent: `⚠ ${group.title}` }));
+  const to = group.steps.filter(n => n !== page);
+  if (to.length) {
+    box.append(el('div', { className: 'go' }, el('span', { textContent: to.length === group.steps.length ? 'Fix it in' : 'Fix it here, or in' }),
+      ...to.map(n => el('button', { type: 'button', textContent: STEP_NAMES[n - 1], onclick: () => go(n, true) }))));
+  } else if (group.steps.includes(page)) {
+    box.append(el('p', { className: 'hint', textContent: 'The settings on this page can fix it.' }));
+  }
+  if (full) {
+    const list = el('ul', {}, ...group.lines.map(l => el('li', { textContent: l })));
+    box.append(group.lines.length > 3 ? el('details', {}, el('summary', { textContent: `Show all ${group.lines.length}` }), list) : list);
+    if (group.kind === 'bad') box.append(copyButton(() => errorReport(group.title, group.lines, '')));
+  }
+  return box;
+}
+
+const STATE_CHIP = {
+  error: ['bad', '⚠ Could not build'], checking: ['info busy', 'Checking…'],
+};
 function showStatus() {
-  if (model.error) return $('status').replaceChildren(note('bad', model.error, [], model.errorDetail));
-  const lines = problemLines(model.checks);
-  const { pairs, baseHits } = model.checks.clashes;
-  const { supports } = printingLines(model.checks.printing);
-  const title = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
-  $('status').replaceChildren(
-    el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${model.checks.insertion.solid ? `${model.plans.length} petals` : petalCount(model.plans)}, ${model.checks.insertion.solid ? `${model.checks.insertion.groups.length} solid parts` : `${PIN_SPOTS.length * model.plans.length} pins`}, ${model.plans.length} LEDs` }),
-    ...(pairs.length + baseHits.length === 0 ? [note('good', 'No clashes')] : []),
-    ...(lines.length ? [note('bad', title, lines)] : []),
-    supports.length ? note('warn', 'Needs supports to print', supports)
-      : note('good', `Prints without supports (${BED.join(' x ')} mm printer)`));
+  const state = checkState(), groups = groupsNow(), bad = groups.filter(g => g.kind === 'bad');
+  const supports = groups.some(g => g.kind === 'warn');
+  // The chip on the view
+  const [kind, words] = STATE_CHIP[state]
+    ?? (state === 'problems' ? ['bad', `⚠ ${plural(bad.length, 'problem')}`] : supports ? ['warn', '✓ Checked, needs supports'] : ['good', '✓ Checked, ready to print']);
+  $('check-chip').className = `chip ${kind}`;
+  $('check-chip').textContent = words;
+  // Step 4's summary, and a mark on every step that can fix a problem
+  const say = { error: 'could not build', checking: 'checking…', problems: plural(bad.length, 'problem'), ready: supports ? 'needs supports' : 'ready to download' };
+  stepSummary(4, say[state]);
+  for (let n = 1; n <= 4; n++) $('steps').children[n - 1].classList.toggle('flag', bad.some(g => g.steps.includes(n)));
+  // Notes on steps 2 and 3: what the last check found that they can fix
+  for (const n of [1, 2, 3]) {
+    const mine = groups.filter(g => g.steps.includes(n));
+    $(`notes-${n}`).replaceChildren(...(mine.length ? [
+      el('p', { className: 'as-of', textContent: state === 'checking' ? 'The last check found:' : 'The check found:' }),
+      ...mine.map(g => groupBox(g, false))] : []));
+  }
+  // Step 4: the checks in full
+  const checks = $('checks');
+  if (state === 'error') {
+    checks.replaceChildren(note('bad', draftError || model.error, [], draftError ? '' : model.errorDetail));
+  } else if (state === 'checking') {
+    checks.replaceChildren(note('info', 'Building and checking the parts…', ['Download is ready when this finishes. You can keep changing settings.']));
+  } else {
+    const { pairs, baseHits } = model.checks.clashes, solid = model.checks.insertion.solid;
+    checks.replaceChildren(
+      el('p', { className: 'counts', textContent: `${model.lay.bases.length} bases, ${solid ? `${model.plans.length} petals` : petalCount(model.plans)}, ${solid ? `${model.checks.insertion.groups.length} solid parts` : `${PIN_SPOTS.length * model.plans.length} pins`}, ${model.plans.length} LEDs` }),
+      ...(pairs.length + baseHits.length === 0 ? [note('good', 'Nothing clashes')] : []),
+      ...groups.map(g => groupBox(g, true)),
+      ...(supports ? [] : [note('good', `Prints without supports (${BED.join(' x ')} mm printer)`)]));
+  }
+  updateButtons();
 }
 
 // ---------- generating ----------
 let running = false;
 
 /** Nothing can be downloaded unless the screen shows the current settings. */
-const ready = () => !running && built === revision && !model.error;
+const ready = () => !running && built === revision && model && !model.error;
 function updateButtons() {
-  $('apply').disabled = running || built === revision;
   $('overhangs').hidden = !ready() || steep.children.length === 0;
   $('zip').disabled = $('testpack').disabled = !ready();
   $('parts').hidden = !ready();
+  $('download-wait').hidden = ready();
 }
 
 const say = text => { $('busy').textContent = text; $('busy').hidden = !text; };
+/** How far the check has got, on the chip, while it is still the check of what is on screen. */
+const progress = text => { if (checkState() === 'checking') $('check-chip').textContent = text; };
 async function busy(text, work) {
   say(text);
   try {
     await work();
   } catch (error) {
     console.error(error);
-    $('status').prepend(note('bad', `That did not work: ${error.message}`, [], error.stack ?? ''));
+    $('checks').prepend(note('bad', `That did not work: ${error.message}`, [], error.stack ?? ''));
   } finally {
     say('');
   }
@@ -506,10 +531,10 @@ async function build(settings, round) {
   framed.catch(() => {}); // reported where it is awaited
   const pieces = await Promise.all(plans.map(async (_, index) => {
     const piece = await run('piece', { index, step: SHADE_STEP });
-    if (round === revision) say(`Building petal ${++done} of ${plans.length}…`);
+    if (round === revision) progress(`Checking petal ${++done} of ${plans.length}…`);
     return piece;
   }));
-  if (round === revision) say('Checking that everything fits…');
+  if (round === revision) progress('Checking that everything fits…');
   const meshes = pieces.map(p => p.mesh);
   const [frame, clashes, insertion] = await Promise.all([framed, run('clashes', { meshes }), run('insertion', { meshes })]);
   return {
@@ -519,10 +544,10 @@ async function build(settings, round) {
 }
 
 async function regenerate() {
-  if (running || built === revision) return;
+  if (running || built === revision || draftError) return;
   running = true;
-  updateButtons();
-  say('Building…');
+  showStatus();
+  progress('Checking…');
   const round = revision;
   let next;
   try {
@@ -536,12 +561,11 @@ async function regenerate() {
   files = null;
   built = round;
   running = false;
-  say('');
+
   showModel();
   showStatus();
   setTimeout(checkSpeed, 100);
   $('parts').open = false;
-  updateButtons();
 }
 
 /** Settings have changed: whatever is being built is out of date. */
@@ -549,104 +573,275 @@ function giveUp() {
   if (!running) return;
   pool.cancel('build');
   running = false;
-  say('');
+
 }
 
-let timer = 0, drafting = false;
+// The parts are built and checked by themselves, once the settings have been still for a moment.
+const SETTLE_MS = 700;
+let timer = 0, settle = 0, drafting = false;
 function changed() {
   giveUp();
   revision++;
-  updateButtons();
   if (!drafting) { // at most one draft per frame while a slider moves
     drafting = true;
     setTimeout(() => { drafting = false; showDraft(); }, 16);
   }
+  clearTimeout(settle);
+  settle = setTimeout(regenerate, SETTLE_MS);
   clearTimeout(timer);
   timer = setTimeout(() => history.replaceState(null, '', encodeHash(params)), 300);
+  showStatus();
 }
 
-// ---------- controls ----------
-const gui = new GUI({ container: $('controls'), title: 'Settings' });
-
+// ---------- lights ----------
 // The lights only change the picture, so they are not part of the design, its link or its files.
 const linear = colour => new THREE.Color(colour).toArray();
 function applyLights() {
   const { on, effect, colour, second, brightness, room, shadows, soak } = lights;
-  secondColour.show(COLOURS_USED[effect].includes('b'));
-  firstColour.show(COLOURS_USED[effect].includes('a'));
+  $('light-colour').closest('label').hidden = !COLOURS_USED[effect].includes('a');
+  $('light-second').closest('label').hidden = !COLOURS_USED[effect].includes('b');
   sun.castShadow = shadows;
   lightView.set({ on, effect, brightness, room, shadows, soak, a: linear(colour), b: linear(second) });
-  $('lights').setAttribute('aria-pressed', String(on));
-  $('lights').textContent = on ? 'Turn lights off' : 'Turn lights on';
   redraw();
 }
-const lightFolder = gui.addFolder('Lights (preview only)').onChange(applyLights);
-lightFolder.add(lights, 'effect', EFFECTS).name('Effect');
-const firstColour = lightFolder.addColor(lights, 'colour').name('Colour');
-const secondColour = lightFolder.addColor(lights, 'second').name('Second colour');
-lightFolder.add(lights, 'brightness', 0.1, 3, 0.1).name('LED brightness');
-lightFolder.add(lights, 'room', 0, 1, 0.05).name('Room light');
-lightFolder.add(lights, 'shadows').name('Shadows');
-lightFolder.add(lights, 'soak', FILAMENTS).name('Filament');
+function lightControls() {
+  const bind = (id, key, read = e => e.value) => {
+    const input = $(id);
+    input.addEventListener('input', () => { lights[key] = read(input); applyLights(); });
+    return input;
+  };
+  $('light-effect').append(...Object.entries(EFFECTS).map(([name, value]) => el('option', { value, textContent: name })));
+  $('light-filament').append(...Object.keys(FILAMENTS).map(name => el('option', { value: name, textContent: name })));
+  Object.assign(bind('light-on', 'on', e => e.checked), { checked: lights.on });
+  Object.assign(bind('light-effect', 'effect'), { value: lights.effect });
+  Object.assign(bind('light-colour', 'colour'), { value: lights.colour });
+  Object.assign(bind('light-second', 'second'), { value: lights.second });
+  Object.assign(bind('light-brightness', 'brightness', e => Number(e.value)), { value: lights.brightness });
+  Object.assign(bind('light-room', 'room', e => Number(e.value)), { value: lights.room });
+  Object.assign(bind('light-shadows', 'shadows', e => e.checked), { checked: lights.shadows });
+  $('light-filament').value = Object.keys(FILAMENTS).find(k => FILAMENTS[k] === lights.soak);
+  $('light-filament').addEventListener('input', () => { lights.soak = FILAMENTS[$('light-filament').value]; applyLights(); });
+  $('lights-open').onclick = () => {
+    const open = $('lights-panel').hidden;
+    $('lights-panel').hidden = !open;
+    $('lights-open').setAttribute('aria-expanded', String(open));
+  };
+  $('lights-panel').addEventListener('keydown', e => { if (e.key === 'Escape') { $('lights-open').click(); $('lights-open').focus(); } });
+}
+lightControls();
 applyLights();
 
-const look = { name: '' };
-const lookControl = gui.add(look, 'name', { 'Choose…': '', ...Object.fromEntries(Object.keys(LOOKS).map(n => [n, n])) })
-  .name('Start from a look').onChange(name => name && setParams(applyLook(params, name)));
-// Advanced settings are hidden until asked for; the choice is remembered on this computer.
-const ADVANCED_KEY = 'petal-wall-advanced';
-const view = { advanced: localStorage.getItem(ADVANCED_KEY) === 'on' };
-const advancedParts = [];
-gui.add(view, 'advanced').name('Show advanced settings').onChange(on => {
-  localStorage.setItem(ADVANCED_KEY, on ? 'on' : 'off');
-  for (const part of advancedParts) part.show(on);
-});
-const controls = new Map();
-for (const [folderName, [main, advanced = {}]] of Object.entries(FOLDERS)) {
-  const folder = gui.addFolder(folderName);
-  for (const [part, labels] of [['main', main], ['advanced', advanced]]) {
-    if (!Object.keys(labels).length) continue;
-    let where = folder;
-    if (part === 'advanced') { where = folder.addFolder('Advanced'); advancedParts.push(where); where.show(view.advanced); } // below the main settings
-    for (const [key, label] of Object.entries(labels)) {
-      const def = PARAM_DEFS.find(d => d.key === key);
-      const control = def.type === 'choice' ? where.add(params, key, CHOICES[key] ?? def.choices)
-        : def.type === 'bool' ? where.add(params, key)
-          : where.add(params, key, def.min, def.max, STEPS[key] ?? 1);
-      controls.set(key, control.name(label).onChange(() => { showUseful(); changed(); }));
-    }
-  }
-}
-/** Only the settings that do something for this outline and shape. */
-function showUseful() {
-  const horn = isHorn(params.shape);
-  picker?.update();
-  look.name = ''; // a look is a starting point, not a setting
-  lookControl.updateDisplay();
-  controls.get('rings').show(params.outline === 'hex');
-  controls.get('diameter').show(params.outline === 'round');
-  for (const key of ['panelWidth', 'panelHeight']) controls.get(key).show(params.outline === 'rectangle');
-  for (const key of ['ringCount', 'extraReach']) controls.get(key).show(!horn);
-  // The Petals settings this shape uses, by its names for them.
-  const used = new Map(petalControls(params.shape).map(c => [c.key, c.label]));
-  for (const key of PETAL_KEYS) controls.get(key).show(used.has(key)).name(used.get(key) ?? key);
-  controls.get('hollow').max(params.outline === 'hex' ? params.rings : 4).updateDisplay();
-  controls.get('tiltCentre').show(!(closeIn(params.shape) && params.lean === 'in'));
-  // With no variation every seed gives the same petals, so a new one would change nothing.
-  $('variation').disabled = params.variation === 0;
-  $('variation').title = params.variation === 0 ? 'Variation is 0, so every seed gives the same petals' : '';
-  // Petals are joined over each base piece, so with single bases there is nothing to join.
-}
-function setParams(next) {
+// ---------- settings: the four steps ----------
+const undo = createHistory();
+let gesture = false; // a slider is being dragged: one undo step for the whole drag
+const snapshot = () => ({ ...params });
+/** Changes settings as one undoable step. */
+function setParams(next, { record = true } = {}) {
+  if (record) undo.record(snapshot());
   Object.assign(params, next);
-  for (const c of controls.values()) c.updateDisplay();
-  showUseful();
+  refresh();
   changed();
 }
-// Picking a shape starts its Petals settings from what suits it.
 const petalDefaults = () => Object.fromEntries(PETAL_KEYS.map(k => [k, defaults()[k]]));
-const picker = shapePicker(controls.get('shape'), SHAPE_NAMES, shape => setParams({ shape, ...petalDefaults(), ...suggestedFor(shape) }));
-showUseful();
+
+const fields = []; // { setting, root, update }
+
+function rangeField(s) {
+  const id = `set-${s.key}`;
+  const input = el('input', { type: 'range', id, step: String(s.inc) });
+  const label = el('label', { htmlFor: id }), value = el('output');
+  value.setAttribute('for', id);
+  const ends = el('div', { className: 'ends', ariaHidden: 'true' }, el('span'), el('span'));
+  input.addEventListener('input', () => {
+    if (!gesture) { undo.record(snapshot()); gesture = true; }
+    params[s.key] = s.type === 'int' ? Math.round(Number(input.value)) : Number(input.value);
+    refresh();
+    changed();
+  });
+  input.addEventListener('change', () => { gesture = false; });
+  const update = () => {
+    Object.assign(input, { min: String(s.min(params)), max: String(s.max(params)) });
+    input.value = String(params[s.key]);
+    label.textContent = labelOf(s, params);
+    const words = describe(s, params[s.key], params);
+    value.textContent = words;
+    input.setAttribute('aria-valuetext', words);
+    const pair = endsOf(s, params);
+    ends.hidden = !pair;
+    if (pair) pair.forEach((t, i) => { ends.children[i].textContent = t; });
+  };
+  return { root: el('div', { className: 'field range' }, el('div', { className: 'top' }, label, value), input, ends), update };
+}
+
+function boolField(s) {
+  const input = el('input', { type: 'checkbox', id: `set-${s.key}` }), text = el('span');
+  input.addEventListener('change', () => setParams({ [s.key]: input.checked }));
+  const update = () => { input.checked = params[s.key]; text.textContent = labelOf(s, params); };
+  return { root: el('label', { className: 'field check' }, input, text), update };
+}
+
+/** A choice as radio buttons; `inline` sets them side by side, without notes. */
+function choiceField(s, inline) {
+  const legend = el('legend'), box = el('div', { className: inline ? 'seg' : 'choices' });
+  const options = choicesOf(s, params).map(c => {
+    const input = el('input', { type: 'radio', name: `set-${s.key}`, value: c.value });
+    input.addEventListener('change', () => input.checked && setParams({ [s.key]: c.value }));
+    const small = el('small');
+    const label = el('label', {}, input, el('span', { className: 'text' }, el('b', { textContent: c.label }), ...(inline ? [] : [small])));
+    box.append(label);
+    return { value: c.value, input, label, small };
+  });
+  const update = () => {
+    legend.textContent = labelOf(s, params);
+    const list = choicesOf(s, params);
+    for (const o of options) {
+      const c = list.find(x => x.value === o.value), current = params[s.key] === o.value;
+      o.input.checked = current;
+      o.input.disabled = Boolean(c.disabled) && !current;
+      o.label.classList.toggle('off', Boolean(c.disabled));
+      o.small.textContent = c.disabled || c.note;
+    }
+  };
+  return { root: el('fieldset', { className: 'field choice' }, legend, box), update };
+}
+
+/** The 13 shapes as pictures. The pictures are drawn the first time the Petals step opens. */
+let shapeImages = null;
+function shapeField() {
+  const filter = { kind: 'all' };
+  const kinds = el('div', { className: 'seg filter', role: 'group', ariaLabel: 'Show' }, ...[['all', `All ${SHAPE_LIST.length}`], ['leaf', 'Leaves'], ['tile', 'Full tiles']]
+    .map(([kind, text]) => el('button', {
+      type: 'button', textContent: text, onclick: () => { filter.kind = kind; update(); },
+    })));
+  const cards = SHAPE_LIST.map(shape => {
+    const input = el('input', { type: 'radio', name: 'set-shape', value: shape.id });
+    input.addEventListener('change', () => input.checked && setParams({ shape: shape.id, ...petalDefaults(), ...suggestedFor(shape.id) }));
+    const img = el('img', { alt: '' });
+    const label = el('label', { className: 'shape-card', title: shape.name }, input, img, el('span', { textContent: shape.name.split(',')[0] }));
+    return { shape, input, img, label };
+  });
+  const grid = el('div', { className: 'shapes' }, ...cards.map(c => c.label));
+  const update = () => {
+    for (const [i, b] of [...kinds.children].entries()) b.setAttribute('aria-pressed', String(['all', 'leaf', 'tile'][i] === filter.kind));
+    for (const c of cards) {
+      c.input.checked = params.shape === c.shape.id;
+      c.label.hidden = filter.kind !== 'all' && c.shape.kind !== filter.kind && !c.input.checked;
+      if (shapeImages && !c.img.src) c.img.src = shapeImages[c.shape.id];
+    }
+  };
+  return { root: el('fieldset', { className: 'field shape-field' }, el('legend', { textContent: 'Shape' }), kinds, grid), update };
+}
+
+function fieldFor(s) {
+  if (s.key === 'shape') return shapeField();
+  if (s.type === 'choice') return choiceField(s, s.key === 'outline');
+  if (s.type === 'bool') return boolField(s);
+  return rangeField(s);
+}
+
+const TITLES = ['How big is the wall?', 'Pick a petal', 'How do the petals sit?', 'Check and print'];
+const HELP = [
+  'Every base is a 50 mm hexagon with one LED in it. Pick the outline and its size; the bases fill it.',
+  'Every base gets a petal. Leaves sit on the base; full tiles cover it.',
+  'How far the petals stand up from the wall, which way they point, and how much they differ.',
+  'The parts are built and checked as you go. Choose how they print, then download.',
+];
+const VIEW_OF = [null, 'top', 'angle', 'angle', 'angle']; // where each step looks from
+const seeds = []; // the seeds tried this visit, for Previous version
+
+function buildPages() {
+  for (let n = 1; n <= 4; n++) {
+    const heading = el('h2', { id: `title-${n}`, tabIndex: -1, textContent: TITLES[n - 1] });
+    const section = el('section', { className: 'page', id: `page-${n}`, hidden: true },
+      heading, el('p', { className: 'help', textContent: HELP[n - 1] }), el('div', { className: 'step-notes', id: `notes-${n}` }));
+    section.setAttribute('aria-labelledby', `title-${n}`);
+    if (n === 4) section.append($('checks'));
+    const more = el('div', { className: 'inner' });
+    const moreBox = el('details', { className: 'more' }, el('summary', {}, el('span', { textContent: 'More settings' }), el('small', { id: `more-count-${n}` })), more);
+    for (const s of settingsOf(n)) {
+      const f = { setting: s, ...fieldFor(s) };
+      fields.push(f);
+      (s.more(params) ? more : section).append(f.root);
+      f.home = () => (s.more(params) ? more : section);
+      if (s.key === 'variation') section.append($('versions'));
+      if (s.key === 'panelHeight') section.append(el('p', { className: 'readout', id: 'counts-1' }));
+    }
+    section.append(moreBox);
+    if (n === 1) section.append($('looks'));
+    if (n === 4) section.append($('downloads'), $('share'));
+    $('pages').append(section);
+  }
+  $('looks-list').append(...Object.keys(LOOKS).map(name => el('button', {
+    type: 'button', textContent: name, onclick: () => setParams(applyLook(params, name)),
+  })));
+  $('steps').append(...STEP_NAMES.map((name, i) => el('li', {}, el('button', { type: 'button', onclick: () => go(i + 1, true) },
+    el('span', { className: 'n', textContent: String(i + 1) }), el('span', { className: 'name' }, el('b', { textContent: name }), el('small'))))));
+}
+
+const stepSummary = (n, text) => { $('steps').children[n - 1].querySelector('small').textContent = text; };
+
+/** Brings every control in line with the settings: values, words, what shows and what is allowed. */
+function refresh() {
+  for (const f of fields) {
+    const shown = f.setting.show(params), home = f.home();
+    if (f.root.parentNode !== home) home.append(f.root); // a shape's settings can move under More and back
+    f.root.hidden = !shown;
+    if (shown) f.update();
+  }
+  for (let n = 1; n <= 4; n++) {
+    const extra = settingsOf(n).filter(s => s.more(params) && s.show(params)).length;
+    $(`more-count-${n}`).textContent = `${extra}`;
+    $(`more-count-${n}`).closest('details').hidden = extra === 0;
+    if (n < 4) stepSummary(n, summaryOf(n, params));
+  }
+  const lay = layout(params);
+  $('counts-1').textContent = lay.error ? '' : `${plural(lay.bases.length, 'base')}, ${plural(lay.bases.length, 'LED')}`;
+  const same = params.variation === 0;
+  $('new-version').disabled = same;
+  $('prev-version').disabled = same || !seeds.length;
+  $('versions-note').textContent = same ? 'Raise Variety to try other versions of this design.' : `Version ${seeds.length + 1} of the ones you tried.`;
+  $('undo').disabled = !undo.canUndo();
+  $('redo').disabled = !undo.canRedo();
+  if (page === 2) showCloseUp();
+}
+
+// The close-up of one petal, on the Petals step. Drawn a moment after the petal settings stop changing.
+let closeUpTimer = 0, closeUpOf = '';
+function showCloseUp() {
+  clearTimeout(closeUpTimer);
+  closeUpTimer = setTimeout(() => {
+    const key = JSON.stringify(PETAL_KEYS.map(k => params[k]).concat(params.shape, params.tiltRim, params.rimSize));
+    if (key === closeUpOf) return;
+    closeUpOf = key;
+    $('closeup').querySelector('img').src = petalPicture(params);
+  }, 120);
+}
+
+/** Opens step `n`; `moved`: the user asked, so the view and focus follow. */
+function go(n, moved = false) {
+  page = n;
+  sessionStorage.setItem('petal-wall-step', String(n));
+  for (let k = 1; k <= 4; k++) {
+    $(`page-${k}`).hidden = k !== n;
+    const item = $('steps').children[k - 1];
+    if (k === n) item.querySelector('button').setAttribute('aria-current', 'step');
+    else item.querySelector('button').removeAttribute('aria-current');
+  }
+  if (n === 2 && !shapeImages) shapeImages = shapePictures(SHAPE_LIST.map(s => s.id));
+  $('closeup').hidden = n !== 2;
+  $('back').disabled = n === 1;
+  $('next').hidden = n === 4;
+  $('next').textContent = n < 4 ? `Next: ${STEP_NAMES[n].toLowerCase()}` : '';
+  refresh();
+  showStatus();
+  $('pages').scrollTop = 0;
+  if (moved) {
+    $(`title-${n}`).focus();
+    if (VIEW_OF[n]) lookFrom(VIEW_OF[n]);
+  }
+}
+
+buildPages();
 $('version').textContent = `Version ${VERSION}`;
 /** A link from another version may come out differently here: say so. */
 function showLinkVersion() {
@@ -670,22 +865,37 @@ function okToDownload() {
   const n = problemLines(model.checks).length;
   return n === 0 || confirm(`This design has ${n} ${n === 1 ? 'problem' : 'problems'}. Download anyway?`);
 }
-$('apply').onclick = regenerate;
+$('back').onclick = () => go(Math.max(1, page - 1), true);
+$('next').onclick = () => go(Math.min(4, page + 1), true);
+function stepBack() {
+  const before = undo.undo(snapshot());
+  if (before) setParams(before, { record: false });
+}
+function stepAhead() {
+  const after = undo.redo(snapshot());
+  if (after) setParams(after, { record: false });
+}
+$('undo').onclick = stepBack;
+$('redo').onclick = stepAhead;
+addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'z' && e.key.toLowerCase() !== 'y') return;
+  if (e.target.closest?.('input[type="color"], select, textarea')) return;
+  e.preventDefault();
+  if (e.key.toLowerCase() === 'y' || e.shiftKey) stepAhead(); else stepBack();
+});
+$('new-version').onclick = () => {
+  seeds.push(params.seed);
+  setParams({ seed: Math.floor(Math.random() * 1000000) });
+};
+$('prev-version').onclick = () => seeds.length && setParams({ seed: seeds.pop() });
 $('explode').onclick = () => setExploded(!exploded);
 for (const button of document.querySelectorAll('[data-look]')) button.onclick = () => lookFrom(button.dataset.look);
-$('panel').onclick = () => {
-  const hidden = document.body.classList.toggle('panel-hidden');
-  $('panel').setAttribute('aria-expanded', String(!hidden));
-  $('panel').textContent = hidden ? 'Show settings' : 'Hide settings';
-};
 $('overhangs').onclick = () => {
   steep.visible = !steep.visible;
   $('overhangs').setAttribute('aria-pressed', String(steep.visible));
   $('overhangs').textContent = steep.visible ? 'Hide overhangs' : 'Show overhangs';
   draw();
 };
-$('lights').onclick = () => { lights.on = !lights.on; applyLights(); };
-$('variation').onclick = () => setParams({ seed: Math.floor(Math.random() * 1000000) });
 $('hide-leds').onclick = () => {
   leds.visible = !leds.visible;
   $('hide-leds').setAttribute('aria-pressed', String(!leds.visible));
@@ -732,5 +942,8 @@ $('link').onclick = async () => {
 };
 addEventListener('hashchange', () => { showLinkVersion(); setParams(decodeHash(location.hash)); });
 
+// A shared link opens on Check and print, ready to download; a reload stays on its step.
+const stored = Number(sessionStorage.getItem('petal-wall-step'));
+go(stored >= 1 && stored <= 4 ? stored : new URLSearchParams(location.hash.slice(1)).size > 1 ? 4 : 1);
 showDraft(); // something to look at while the first build runs
 regenerate();

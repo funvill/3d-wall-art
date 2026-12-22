@@ -1,12 +1,14 @@
 // Everything you might want to change.
 #pragma once
 
-#define FIRMWARE_VERSION "0.1.1"
+#define FIRMWARE_VERSION "0.1.2"
 
 // Pins (GPIO numbers) on a Seeed XIAO ESP32-C3. Data: D7, which is GPIO 20.
-// The button goes between its pin and ground and needs no resistor. GPIO 9 is the board's own BOOT button.
+// The button goes between its pin and ground and needs no resistor: D10, which is GPIO 10. The board's own BOOT
+// button (GPIO 9) does the same. Avoid D0, D8 and D9 for a button: held down at power-up, they stop the board starting.
 #define DATA_PIN 20
-#define BUTTON_PIN 9
+#define BUTTON_PIN 10
+#define BOOT_BUTTON_PIN 9
 
 // The LEDs. If red shows as green, change RGB to GRB.
 #define LED_CHIP WS2812B

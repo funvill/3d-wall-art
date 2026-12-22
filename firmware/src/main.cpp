@@ -36,6 +36,7 @@ void saveSettings() { // flash wears: a value that has not changed is not writte
 void changed(uint32_t now) {
   unsaved = true;
   changedAt = now;
+  Serial.printf("pattern %d, brightness %d\n", pattern, BRIGHTNESSES[brightness]);
 }
 
 void nextPattern(uint32_t now) {
@@ -57,14 +58,13 @@ void readSerial(uint32_t now) {
     else if (c == 'b') nextBrightness(now);
     else if (c >= '0' && c < '0' + PATTERN_COUNT) { pattern = c - '0'; patternMs = 0; changed(now); }
     else continue;
-    Serial.printf("pattern %d, brightness %d\n", pattern, BRIGHTNESSES[brightness]);
   }
 }
 
 void readButton(uint32_t now) {
   static bool steady = false, last = false, handled = false;
   static uint32_t movedAt = 0, downAt = 0;
-  const bool down = digitalRead(BUTTON_PIN) == LOW;
+  const bool down = digitalRead(BUTTON_PIN) == LOW || digitalRead(BOOT_BUTTON_PIN) == LOW;
   if (down != last) { last = down; movedAt = now; }
   if (now - movedAt >= 25 && down != steady) { // held still long enough to be more than a bounce
     steady = down;
@@ -98,6 +98,7 @@ void draw() {
 void setup() {
   Serial.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
   loadSettings();
   colourA = screenColour(COLOUR_A);
   colourB = screenColour(COLOUR_B);

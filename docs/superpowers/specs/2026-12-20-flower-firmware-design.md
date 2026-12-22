@@ -51,7 +51,7 @@ Behaviour:
 - FastLED limits the total current: 5 V, 2 A by default.
 - The button connects its pin to ground and uses the internal pull-up.
 
-Hardware (found on the real wall, Dec 21, 2026): a Seeed XIAO ESP32-C3, data on D7 (GPIO 20), WS2812B pixels in RGB order, 50 on the string with the 19 flowers last (LEDs 31 to 49), wired ring by ring from the outside in. The C3's GPIO 18 and 19 are its USB port. FastLED 3.10.10 does not link for the C3, so the firmware uses 3.9.20. Until a button is fitted, the BOOT button (GPIO 9) is the button, and USB serial can change patterns too. The C3 gives a 3.3 V signal, so the first pixel may need a level shifter. The README covers wiring, copying the map, uploading, and checking the colour order.
+Hardware (found on the real wall, Dec 21, 2026): a Seeed XIAO ESP32-C3, data on D7 (GPIO 20), WS2812B pixels in RGB order, 50 on the string with the 19 flowers last (LEDs 31 to 49), wired ring by ring from the outside in. The C3's GPIO 18 and 19 are its USB port. FastLED 3.10.10 does not link for the C3, so the firmware uses 3.9.20. The button is on D10 (GPIO 10, not a boot pin); the BOOT button (GPIO 9) does the same, and USB serial can change patterns too. Fitted and tried on the wall Dec 21, 2026. The C3 gives a 3.3 V signal, so the first pixel may need a level shifter. The README covers wiring, copying the map, uploading, and checking the colour order.
 
 ## Checks
 

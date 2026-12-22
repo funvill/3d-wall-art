@@ -16,7 +16,7 @@ It runs on the first wall: 19 flowers, at the end of a string of 50 WS2812B LEDs
 
 - A Seeed XIAO ESP32-C3. Another ESP32-C3 board needs its `board` in `platformio.ini` and its pins in `src/config.h`.
 - The wall's LEDs: 5 V WS2812B pixels, 12 mm.
-- A push button, or the board's own BOOT button until one is fitted.
+- A push button. The board's own BOOT button does the same, so it works before one is fitted.
 - A 5 V supply. Allow up to 60 mA for each LED: 0.5 A for 7, 1.2 A for 19, 2.3 A for 37. FastLED keeps the total under
   `SUPPLY_MILLIAMPS` in `src/config.h` (850 mA, as the board's earlier WLED setup had).
 
@@ -29,9 +29,9 @@ Do this with the power off.
 | Supply + | the string's + wire, and the board's 5V pin |
 | Supply − | the string's − wire, and the board's GND |
 | D7 (GPIO 20) | the data wire at the **input** end of the string (the arrow on each LED points away from the board) |
-| Button | between GPIO 9 and GND (GPIO 9 is the BOOT button already on the board) |
+| Button | between D10 (GPIO 10) and GND, two pins below GND on the same edge |
 
-Do not use GPIO 18 or 19: on the C3 they are the USB port. The LEDs draw too much to run from USB alone for long at full
+Do not move the button to D0, D8 or D9: held down at power-up, they stop the board starting. Do not use GPIO 18 or 19: on the C3 they are the USB port. The LEDs draw too much to run from USB alone for long at full
 brightness. The C3 sends a 3.3 V signal, a little under what 5 V LEDs ask for; if the first LED flickers or shows wrong
 colours, put a 74AHCT125 level shifter, powered from 5 V, between D7 and the string.
 

@@ -6,32 +6,86 @@
 <title>Mockup C: guided steps</title>
 <link rel="stylesheet" href="mock.css">
 <style>
+  [hidden] { display: none !important; }
   .screen { grid-template-rows: auto 1fr; }
   .steps { display: flex; gap: 6px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
-  .steps h1 { font-size: 17px; margin: 0 16px 0 0; }
+  .steps h1 { font-size: 17px; margin: 0 12px 0 0; white-space: nowrap; }
   .steps ol { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; flex: 1; }
-  .steps li { flex: 1; }
-  .steps li button { width: 100%; display: flex; gap: 8px; align-items: center; padding: 7px 10px; text-align: left; }
-  .steps .n { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; font-weight: 700; }
+  .steps li { flex: 1; min-width: 0; }
+  .steps li button { width: 100%; display: flex; gap: 8px; align-items: center; padding: 6px 10px; text-align: left; overflow: hidden; }
+  .steps .n { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); font-size: 12px; font-weight: 700; }
   .steps .done .n { background: var(--good-bg); border-color: var(--good-line); color: var(--good-ink); }
-  .steps .now button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
-  .steps .now .n { border-color: #fff; color: #fff; }
-  .steps small { color: var(--muted); font-size: 12px; }
-  .steps .now small { color: #d7e7e0; }
+  .steps .bad .n { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+  .steps [aria-current="step"] button { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .steps [aria-current="step"] .n { border-color: #fff; color: #fff; background: transparent; }
+  .steps small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .steps [aria-current="step"] small { color: #d7e7e0; }
+  .steps .lookbtn { margin-left: 6px; }
+
   .body { display: grid; grid-template-columns: 360px 1fr; min-height: 0; }
   .panel { position: relative; border-right: 1px solid var(--line); display: grid; grid-template-rows: 1fr auto; min-height: 0; }
-  .panel .in { overflow: auto; padding: 14px 16px; display: grid; gap: 14px; align-content: start; }
+  .panel .in { grid-auto-rows: max-content; overflow: auto; padding: 14px 16px 18px; display: grid; gap: 14px; align-content: start; }
   .panel h2 { font-size: 19px; margin: 0; }
-  .panel p.help { margin: -6px 0 0; color: var(--muted); font-size: 13px; }
+  .panel h3 { font-size: 15px; margin: 4px 0 0; }
+  .panel p.help { margin: -8px 0 0; color: var(--muted); font-size: 13px; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--paper); }
+
+  .looks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .looks img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 5px; display: block; border: 1px solid var(--line); }
+  .readout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .readout div { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .readout b { display: block; font-family: var(--head); font-size: 18px; font-weight: 600; }
+  .readout span { font-size: 12px; color: var(--muted); }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+  .presets button { font-size: 12.5px; padding: 3px 9px; }
+  .presets button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); }
+  details.more { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+  details.more summary { cursor: pointer; padding: 8px 12px; font-weight: 600; }
+  details.more summary span { color: var(--muted); font-weight: 400; font-size: 13px; }
+  details.more .inner { padding: 4px 12px 12px; display: grid; gap: 12px; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+
   .shapes { grid-template-columns: repeat(5, 1fr); }
   .shapes .card { padding: 0; }
   .shapes .sprite { width: 100%; aspect-ratio: 1; background-size: 1024px 768px; }
   .shapes .card .name { font-size: 10.5px; padding: 2px 3px 3px; line-height: 1.2; }
-  .kind { display: flex; gap: 6px; font-size: 13px; color: var(--muted); align-items: center; }
-  .nav { display: flex; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--paper); }
-  .closeup { position: absolute; top: 14px; left: 14px; width: 196px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .closeup .big { height: 160px; background: url(img/shapes-grid.jpg) no-repeat; background-size: 2048px 1536px; background-position: -1612px -700px; }
-  .closeup p { margin: 0; padding: 6px 10px; font-size: 12.5px; border-top: 1px solid var(--line); }
+
+  .choice { display: grid; gap: 6px; }
+  .choice button { display: grid; grid-template-columns: 20px 1fr; gap: 2px 8px; text-align: left; white-space: normal; padding: 8px 10px; }
+  .choice button::before { content: ''; grid-row: span 2; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; border: 2px solid var(--line); background: #fff; box-sizing: border-box; }
+  .choice button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .choice button[aria-pressed="true"]::before { border: 5px solid var(--accent); }
+  .choice small { color: var(--muted); font-size: 12px; }
+  .seedrow { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .seedrow button { padding: 3px 9px; }
+
+  .result { border-radius: 10px; padding: 10px 12px; border: 1px solid; display: grid; gap: 6px; }
+  .result.good { background: var(--good-bg); border-color: var(--good-line); color: var(--good-ink); }
+  .result.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-ink); }
+  .result p { margin: 0; }
+  .result button { justify-self: start; }
+  .stack { display: grid; gap: 8px; }
+  .counts { margin: 0; font-size: 13px; color: var(--muted); }
+  .dl { display: grid; gap: 6px; }
+  .dl .primary { padding: 9px 12px; font-size: 15px; }
+  .dl .primary:disabled { opacity: .45; cursor: not-allowed; }
+  .dl small { color: var(--muted); font-size: 12px; }
+  .dl button small { display: block; font-weight: 400; }
+  .links { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .inset { position: absolute; top: 14px; left: 14px; width: 210px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .inset .pic { height: 170px; background-repeat: no-repeat; }
+  .inset p { margin: 0; padding: 6px 10px; font-size: 12.5px; border-top: 1px solid var(--line); }
+  .closeup .pic { width: 156px; height: 150px; margin: 10px auto; background-image: url(img/shapes-grid.jpg); background-size: 2048px 1536px; background-position: -1616px -708px; }
+  .profile { width: 170px; }
+  .profile .pic { height: 300px; background-color: #47494c; background-image: url(img/lotus-side.jpg); background-size: 647px 485px; background-position: -222px -93px; }
+  .dim { position: absolute; color: #fff; font: 600 13px/1 system-ui; display: flex; align-items: center; gap: 6px; }
+  .dim.w { left: 30%; right: 30%; top: 17%; justify-content: center; border-bottom: 2px solid rgb(255 255 255 / .7); padding-bottom: 6px; }
+  .dim.h { top: 25%; bottom: 25%; right: 14%; writing-mode: vertical-rl; justify-content: center; border-left: 2px solid rgb(255 255 255 / .7); padding-left: 6px; }
+
+  .demo { display: flex; gap: 10px; align-items: center; margin: 0 0 12px; font-size: 14px; flex-wrap: wrap; }
+  .demo .seg button { font-size: 13px; }
+  .legend h2 { font-size: 17px; margin: 4px 0 8px; }
 </style>
 </head>
 <body>
@@ -39,25 +93,58 @@
   <p class="crumbs"><a href="index.html">All mockups</a></p>
   <header>
     <h1>C. Guided steps</h1>
-    <p>Four steps in the order a wall is really made: how big, which petal, how they sit, then check and print. Each step shows only its own few settings and the view that suits it, and you can jump back to any step.</p>
+    <p>Four steps in the order a wall is made: how big, which petal, how they sit, then check and print. Each step shows only its own settings and the view that suits it. Click the steps, Next and Back: the mockup moves between all four, and nothing is lost by going back.</p>
   </header>
 
-  <div class="screen" role="img" aria-label="Mockup of the guided steps editor">
-    <nav class="steps">
+  <div class="demo">
+    <span>Mockup state:</span>
+    <div class="seg" id="state"><button aria-pressed="true" data-state="ok">Design checks out</button><button data-state="bad">Design has a clash</button></div>
+    <span style="color:var(--muted)">Switch to see how step 4 sends you back to fix a problem. (The clash picture is from another design.)</span>
+  </div>
+
+  <div class="screen" aria-label="Mockup of the guided steps editor">
+    <nav class="steps" aria-label="Steps">
       <h1>Petal wall</h1>
       <ol>
-        <li class="done"><button><span class="n">✓</span><span>Wall<br><small>hexagon, 19 bases</small></span></button></li>
-        <li class="now"><button><span class="n">2</span><span>Petals<br><small>pick and shape one</small></span></button></li>
-        <li><button><span class="n">3</span><span>Arrangement<br><small>tilt, lean, spiral</small></span></button></li>
-        <li><button><span class="n">4</span><span>Check and print<br><small>parts, pieces, fit</small></span></button></li>
+        <li class="done" data-step="1"><button><span class="n">✓</span><span>Wall<small>rectangle, 360 × 260 mm</small></span></button></li>
+        <li class="done" data-step="2"><button><span class="n">✓</span><span>Petals<small>lotus bud</small></span></button></li>
+        <li class="done" data-step="3"><button><span class="n">✓</span><span>Arrangement<small>outward, 48° to 62°</small></span></button></li>
+        <li data-step="4"><button><span class="n">4</span><span>Check and print<small>ready to download</small></span></button></li>
       </ol>
+      <button class="lookbtn" title="Start again from one of the built-in looks">Looks</button>
     </nav>
+
     <div class="body">
       <div class="panel">
-        <div class="in">
+        <!-- Step 1: wall -->
+        <div class="in page-step" data-page="1">
+          <h2>How big is the wall?</h2>
+          <p class="help">Every base is a 50 mm hexagon with one LED. Pick the outline and size; the bases fill it.</p>
+          <div class="seg"><button>⬡ Hexagon</button><button>◯ Round</button><button aria-pressed="true">▭ Rectangle</button></div>
+          <div class="row"><div class="top"><b>Width</b><span>360 mm</span></div>
+            <div class="slider"><i style="width:76%"></i><s style="left:76%"></s></div><div class="ends"><span>100</span><span>440 mm</span></div></div>
+          <div class="row"><div class="top"><b>Height</b><span>260 mm</span></div>
+            <div class="slider"><i style="width:47%"></i><s style="left:47%"></s></div><div class="ends"><span>100</span><span>440 mm</span></div></div>
+          <div class="presets"><button>300 × 200</button><button aria-pressed="true">360 × 260</button><button>440 × 440</button></div>
+          <div class="readout"><div><b>53</b><span>bases</span></div><div><b>53</b><span>LEDs</span></div><div><b>53</b><span>petals</span></div></div>
+          <details class="more"><summary>More about the wall <span>3 settings</span></summary><div class="inner">
+            <div class="row"><div class="top"><b>Empty middle</b><span>none</span></div>
+              <div class="slider"><i style="width:0%"></i><s style="left:0%"></s></div><div class="ends"><span>none</span><span>4 rings</span></div></div>
+            <div class="row"><div class="top"><b>Base depth</b><span>16 mm</span></div>
+              <div class="slider"><i style="width:0%"></i><s style="left:0%"></s></div><div class="ends"><span>16</span><span>40 mm</span></div></div>
+            <label class="check"><input type="checkbox" checked> Numbers on the bases</label>
+          </div></details>
+          <h3>Or start from a look</h3>
+          <div class="looks">
+            <img src="img/succulent.jpg" alt="Succulent"><img src="img/lotus-buds.jpg" alt="Lotus buds"><img src="img/crystal-burst.jpg" alt="Crystal burst"><img src="img/tentacles.jpg" alt="Tentacles"><img src="img/scallop-shells.jpg" alt="Scallop shells">
+          </div>
+        </div>
+
+        <!-- Step 2: petals -->
+        <div class="in page-step" data-page="2" hidden>
           <h2>Pick a petal</h2>
           <p class="help">Every base gets one. Leaves sit on the base; full tiles cover it.</p>
-          <div class="kind"><div class="seg"><button aria-pressed="true">All 13</button><button>Leaves</button><button>Full tiles</button></div></div>
+          <div class="seg"><button aria-pressed="true">All 13</button><button>Leaves</button><button>Full tiles</button></div>
           <div class="cards shapes">
             <button class="card"><div class="sprite" style="background-position:-717px -16px"></div><div class="name">Agave</div></button>
             <button class="card"><div class="sprite" style="background-position:-811px -16px"></div><div class="name">Echeveria</div></button>
@@ -73,7 +160,7 @@
             <button class="card"><div class="sprite" style="background-position:-905px -356px"></div><div class="name">Shell</div></button>
             <button class="card"><div class="sprite" style="background-position:-717px -478px"></div><div class="name">Flame</div></button>
           </div>
-          <h2 style="font-size:16px">Shape it</h2>
+          <h3>Shape it</h3>
           <div class="row"><div class="top"><b>Height</b><span>1.9 × base</span></div>
             <div class="slider"><i style="width:65%"></i><s style="left:65%"></s></div><div class="ends"><span>low</span><span>tall</span></div></div>
           <div class="row"><div class="top"><b>Fullness</b><span>slim</span></div>
@@ -82,47 +169,184 @@
             <div class="slider"><i style="width:100%"></i><s style="left:100%"></s></div><div class="ends"><span>round</span><span>sharp</span></div></div>
           <div class="row"><div class="top"><b>Tip flick</b><span>none</span></div>
             <div class="slider"><i style="width:50%"></i><s style="left:50%"></s></div><div class="ends"><span>down</span><span>up</span></div></div>
-          <button class="quiet" style="justify-self:start">+ 3 more petal settings</button>
+          <details class="more"><summary>More petal shaping <span>3 settings</span></summary><div class="inner">
+            <div class="row"><div class="top"><b>Folds</b><span>some</span></div><div class="slider"><i style="width:35%"></i><s style="left:35%"></s></div></div>
+            <div class="row"><div class="top"><b>Sway</b><span>none</span></div><div class="slider"><i style="width:0%"></i><s style="left:0%"></s></div></div>
+            <div class="row"><div class="top"><b>Wall thickness</b><span>2.5 mm</span></div><div class="slider"><i style="width:27%"></i><s style="left:27%"></s></div></div>
+          </div></details>
+          <p class="help" style="margin:0">Picking another shape asks first, then keeps what it can of your settings. Undo brings them back.</p>
         </div>
-        <div class="nav"><button>‹ Wall</button><button class="primary">Next: arrangement ›</button></div>
-        <span class="pin" style="top:120px;right:14px">2</span>
-        <span class="pin" style="top:352px;right:14px">3</span>
+
+        <!-- Step 3: arrangement -->
+        <div class="in page-step" data-page="3" hidden>
+          <h2>How do the petals sit?</h2>
+          <p class="help">How far each ring stands up from the wall, which way the petals point, and how much they vary.</p>
+          <div class="result bad state-bad" hidden><p><b>⚠ 45 rim petals clash</b><br>Stand the rim up more. The check reruns as you drag, and this note goes when they clear.</p></div>
+          <h3>Tilt</h3>
+          <div class="row"><div class="top"><b>At the centre</b><span>48°, half open</span></div>
+            <div class="slider"><i style="width:33%"></i><s style="left:33%"></s></div><div class="ends"><span>flat, 35°</span><span>upright, 75°</span></div></div>
+          <div class="row"><div class="top"><b>At the rim</b><span>62°, standing up</span></div>
+            <div class="slider"><i style="width:68%"></i><s style="left:68%"></s></div><div class="ends"><span>flat, 35°</span><span>upright, 75°</span></div></div>
+          <h3>Pointing</h3>
+          <div class="choice">
+            <button aria-pressed="true"><b>Outward</b><small>away from the centre, like a flower</small></button>
+            <button><b>Inward</b><small>toward the centre (full tiles only)</small></button>
+            <button><b>Sweep across</b><small>all one way, like grass in wind</small></button>
+          </div>
+          <div class="row"><div class="top"><b>Spiral</b><span>none</span></div>
+            <div class="slider"><i style="width:50%"></i><s style="left:50%"></s></div><div class="ends"><span>left</span><span>right</span></div></div>
+          <h3>Variety</h3>
+          <div class="row"><div class="top"><b>How much petals differ</b><span>not at all</span></div>
+            <div class="slider"><i style="width:0%"></i><s style="left:0%"></s></div><div class="ends"><span>all the same</span><span>each one different</span></div></div>
+          <div class="seedrow"><button disabled title="Previous version">◀</button><span>Raise variety to try different versions</span><button disabled title="Next version">▶</button></div>
+          <details class="more"><summary>More arrangement <span>8 settings</span></summary><div class="inner">
+            <div class="row"><div class="top"><b>Centre petal size</b><span>1.0</span></div><div class="slider"><i style="width:100%"></i><s style="left:100%"></s></div></div>
+            <div class="row"><div class="top"><b>Rim petal size</b><span>1.0</span></div><div class="slider"><i style="width:63%"></i><s style="left:63%"></s></div></div>
+            <div class="row"><div class="top"><b>Tilt change</b><span>even from centre to rim</span></div><div class="slider"><i style="width:29%"></i><s style="left:29%"></s></div><div class="ends"><span>early</span><span>late</span></div></div>
+            <div class="row"><div class="top"><b>Turn every petal</b><span>0°</span></div><div class="slider"><i style="width:50%"></i><s style="left:50%"></s></div></div>
+            <p class="help" style="margin:0">Also: length, tilt and turn variety; petals on inner bases.</p>
+          </div></details>
+        </div>
+
+        <!-- Step 4: check and print -->
+        <div class="in page-step" data-page="4" hidden>
+          <h2>Check and print</h2>
+          <p class="counts">53 bases, 53 petals of 12 types, 159 pins, 53 LEDs</p>
+          <div class="stack state-ok">
+            <div class="result good"><p><b>✓ Nothing clashes</b></p></div>
+            <div class="result good"><p><b>✓ Prints without supports</b><br>on a 250 × 210 × 210 mm printer</p></div>
+          </div>
+          <div class="stack state-bad" hidden>
+            <div class="result bad">
+              <p><b>⚠ Rim petals hit their neighbours</b><br>45 clashes, all in the outer rings: long petals lying flat overlap.</p>
+              <p style="color:var(--ink);font-size:13px">Usually fixed by standing the rim up more (step 3) or by shorter petals (step 2).</p>
+              <button class="primary" data-go="3">Fix in Arrangement</button>
+            </div>
+            <div class="result good"><p><b>✓ Prints without supports</b></p></div>
+          </div>
+          <h3>How to print the parts</h3>
+          <div class="choice">
+            <button aria-pressed="true"><b>Each base on its own</b><small>53 small prints, easiest to fit on the bed</small></button>
+            <button><b>Bases in rows of up to 4</b><small>fewer parts to line up</small></button>
+            <button><b>Bases in clusters of up to 7</b><small>fewest parts; needs a bigger bed</small></button>
+          </div>
+          <div class="row"><div class="top"><b>Petals</b><span>how they join the bases</span></div>
+            <div class="seg"><button aria-pressed="true">Separate</button><button>Joined per piece</button><button>One solid</button></div></div>
+          <details class="more"><summary>Fit and tolerances <span>4 settings</span></summary><div class="inner">
+            <div class="row"><div class="top"><b>Minimum wall</b><span>1.2 mm</span></div><div class="slider"><i style="width:18%"></i><s style="left:18%"></s></div></div>
+            <div class="row"><div class="top"><b>Fit clearance</b><span>0.15 mm</span></div><div class="slider"><i style="width:37%"></i><s style="left:37%"></s></div></div>
+            <div class="row"><div class="top"><b>LED hole</b><span>12.2 mm</span></div><div class="slider"><i style="width:68%"></i><s style="left:68%"></s></div></div>
+            <label class="check"><input type="checkbox"> Marks under petal feet</label>
+          </div></details>
+          <div class="dl">
+            <button class="primary" id="zip">⤓ Download all parts (zip)</button>
+            <small class="state-bad" hidden>Fix the clash first, or <a href="#">download anyway</a>.</small>
+            <button>Download a test pack<small>a few parts to try the fit before printing the lot</small></button>
+          </div>
+          <div class="links"><button>Save preset</button><button>Load preset</button><button>Copy link</button></div>
+        </div>
+
+        <div class="nav"><button id="back">‹ Back</button><button class="primary" id="next">Next</button></div>
       </div>
+
       <div class="stage">
-        <img class="render" src="img/lotus-45.jpg" alt="">
-        <div class="closeup"><div class="big"></div><p>One petal, close up. Turn it with the mouse.</p></div>
-        <div class="overlay" style="top:14px;right:14px"><div class="seg"><button>Front</button><button aria-pressed="true">45°</button><button>Side</button></div></div>
-        <div class="overlay" style="bottom:14px;left:14px"><span class="chip">✎ Draft: checked at step 4</span></div>
-        <span class="pin" style="top:24px;left:220px">1</span>
-        <span class="pin" style="bottom:52px;left:24px">4</span>
+        <img class="render" data-view="bases" src="img/lotus-bases.jpg" alt="">
+        <img class="render" data-view="angle" src="img/lotus-45.jpg" alt="" hidden>
+        <img class="render" data-view="exploded" src="img/lotus-exploded.jpg" alt="" hidden>
+        <div data-view="clash" style="position:absolute;inset:0;background:#3f4143 url(img/clash.jpg) no-repeat 0 100% / auto 125%" hidden></div>
+        <div class="dim w" data-for="1">360 mm</div>
+        <div class="dim h" data-for="1">260 mm</div>
+        <div class="inset closeup" data-for="2" hidden><div class="pic"></div><p>One petal, close up. Drag to turn it.</p></div>
+        <div class="inset profile" data-for="3" hidden><div class="pic"></div><p>From the side: how far the petals stand out.</p></div>
+        <div class="overlay" style="top:14px;right:14px"><span class="chip" id="viewname">Front, petals hidden</span></div>
+        <div class="overlay" style="bottom:14px;left:14px"><span class="chip" id="status">✓ Checks pass so far</span></div>
+        <div class="overlay" style="bottom:14px;right:14px"><span class="chip dark">💡 Lights ▾</span></div>
       </div>
     </div>
   </div>
 
-  <div class="legend"><ol>
-    <li>A single petal close up beside the whole wall, so a change to the tip is visible at the size it matters. The shape picker already draws one petal like this.</li>
-    <li>All 13 shapes always in view, with a filter for leaves or full tiles, instead of a pop-out list.</li>
-    <li>Only the settings this step and this shape use, in words. Changing shape here asks before throwing away your petal settings.</li>
-    <li>Checks belong to the last step, but a clash found there sends you back to the step that can fix it.</li>
-  </ol></div>
+  <div class="legend">
+    <h2>What each step does</h2>
+    <ol>
+      <li><b>Wall.</b> Outline and size in millimetres, with the base, LED and petal count as you drag. Petals are hidden so the layout is clear. The looks are here too, as a shortcut past steps 1 to 3.</li>
+      <li><b>Petals.</b> All 13 shapes in view, a close-up of one petal, and only the settings that shape uses, in words.</li>
+      <li><b>Arrangement.</b> Tilt at centre and rim side by side with a side view, so you see how far petals stand out. Pointing is three described choices. Variety explains why there are no versions to try yet, instead of a greyed-out button.</li>
+      <li><b>Check and print.</b> The checks in words, with a button that takes you to the step that fixes a problem. Print choices say what each one means. Download, test pack and saving sit together at the end.</li>
+    </ol>
+  </div>
 
   <div class="notes">
     <section><h2>What changes</h2><ul>
-      <li>One long list becomes four short pages: wall, petals, arrangement, check and print.</li>
-      <li>Each step picks the right view: front for the wall, petal close-up for petals, side for tilt, exploded for print.</li>
-      <li>Printing settings move out of the way until the end.</li>
+      <li>One long list becomes four short pages, in the order a wall is made.</li>
+      <li>Each step picks the view that suits it: bases from the front, a petal close up, the side profile, the parts exploded.</li>
+      <li>Preview lights move onto the view; print and fit settings wait for the end.</li>
+      <li>A problem found at the end points to the step that can fix it.</li>
+      <li>The step bar shows a summary of each step, so you can jump straight back.</li>
     </ul></section>
     <section><h2>Why</h2><ul>
       <li>The current order (Lights, Outline, Base, Petals, Layout, Printing) mixes preview, design and print. The steps make the order obvious.</li>
-      <li>Easiest for a first-time visitor to the public page: it tells you what to do next.</li>
+      <li>Each page fits on screen without scrolling under a sticky header.</li>
+      <li>Clearest for a first-time visitor: it always says what to do next.</li>
     </ul></section>
     <section class="cost"><h2>⚖ What it costs</h2><ul>
-      <li>Medium: about 1 week. New page layout and own controls instead of lil-gui; the engine is unchanged.</li>
-      <li>The petal close-up needs a second small 3D view (or reuses the picker's renderer).</li>
-      <li>Slow for you as a repeat user: tilt and petal length work together, and here they are on different pages. Expect to bounce between steps 2 and 3.</li>
-      <li>Does not by itself help find a good-looking design.</li>
+      <li>About 1 week. New page layout and plain HTML controls instead of lil-gui, which also ends the scroll-wheel bug. The engine stays as it is.</li>
+      <li>The petal close-up needs a second small 3D view, or reuses the shape picker's renderer.</li>
+      <li>Checks run in the background from step 1, so step 4 opens with results ready, not a 2 to 10 s wait.</li>
+      <li>Tilt (step 3) and petal length (step 2) work together; expect to go back and forth. The step bar makes that one click.</li>
+      <li>Old links still work: they open at step 4 with everything filled in.</li>
     </ul></section>
   </div>
 </div>
+
+<script>
+  // Moves the mockup between its four steps. It only switches what is shown: nothing here is a real editor.
+  const VIEWS = {
+    1: { img: 'bases', name: 'Front, petals hidden' },
+    2: { img: 'angle', name: '45°' },
+    3: { img: 'angle', name: '45°, with side view' },
+    4: { img: 'exploded', name: 'Exploded' },
+  };
+  const NEXT = { 1: 'Next: petals', 2: 'Next: arrangement', 3: 'Next: check and print', 4: 'Back to step 1' };
+  const $$ = s => [...document.querySelectorAll(s)];
+  const $ = id => document.getElementById(id);
+  let step = 1, bad = false;
+
+  function show(n) {
+    step = n;
+    for (const li of $$('.steps li')) {
+      if (+li.dataset.step === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+    }
+    for (const p of $$('.page-step')) p.hidden = +p.dataset.page !== n;
+    for (const o of $$('[data-for]')) o.hidden = +o.dataset.for !== n;
+    const view = n === 4 && bad ? { img: 'clash', name: 'Front, clashing petals in red' } : VIEWS[n];
+    for (const img of $$('[data-view]')) img.hidden = img.dataset.view !== view.img;
+    $('viewname').textContent = view.name;
+    $('back').disabled = n === 1;
+    $('next').textContent = NEXT[n];
+    const status = $('status');
+    status.className = 'chip ' + (bad ? 'bad' : 'good');
+    status.textContent = n === 4 ? (bad ? '⚠ 45 clashes' : '✓ Checked') : (bad ? '⚠ The checks found a clash: see step 4' : '✓ Checks pass so far');
+    document.querySelector('.page-step:not([hidden])').scrollTop = 0;
+  }
+  function setState(isBad) {
+    bad = isBad;
+    for (const b of $$('#state button')) b.setAttribute('aria-pressed', String((b.dataset.state === 'bad') === bad));
+    for (const e of $$('.state-ok')) e.hidden = bad;
+    for (const e of $$('.state-bad')) e.hidden = !bad;
+    $('zip').disabled = bad;
+    const last = document.querySelector('.steps li[data-step="4"]');
+    last.classList.toggle('bad', bad);
+    last.classList.toggle('done', !bad);
+    last.querySelector('.n').textContent = bad ? '!' : '✓';
+    last.querySelector('small').textContent = bad ? '45 clashes to fix' : 'ready to download';
+    show(step);
+  }
+  for (const li of $$('.steps li')) li.querySelector('button').onclick = () => show(+li.dataset.step);
+  $('next').onclick = () => show(step === 4 ? 1 : step + 1);
+  $('back').onclick = () => show(Math.max(1, step - 1));
+  for (const b of $$('[data-go]')) b.onclick = () => show(+b.dataset.go);
+  for (const b of $$('#state button')) b.onclick = () => setState(b.dataset.state === 'bad');
+  setState(false);
+</script>
 </body>
 </html>

@@ -626,6 +626,7 @@ function lightControls() {
     $('lights-panel').hidden = !open;
     $('lights-open').setAttribute('aria-expanded', String(open));
   };
+  $('lights-close').onclick = () => { $('lights-open').click(); $('lights-open').focus(); };
   $('lights-panel').addEventListener('keydown', e => { if (e.key === 'Escape') { $('lights-open').click(); $('lights-open').focus(); } });
 }
 lightControls();

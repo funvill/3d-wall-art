@@ -157,6 +157,7 @@ details.more .inner { padding: 4px 12px 12px; display: grid; gap: 14px; }
 #lights-panel > label.check { display: flex; gap: 8px; align-items: center; }
 #lights-panel select, #lights-panel input[type="range"] { width: 100%; accent-color: var(--accent); }
 #lights-panel .small { margin: 0; }
+#lights-panel .panel-top { display: flex; gap: 8px; align-items: start; justify-content: space-between; }
 
 /* ---------- buttons ---------- */
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -186,11 +187,21 @@ summary { cursor: pointer; }
 #about form { display: flex; justify-content: flex-end; margin-top: 16px; }
 
 @media (max-width: 860px) {
-  body { display: block; height: auto; }
+  body { display: flex; flex-direction: column; height: auto; }
   #top { flex-wrap: wrap; }
   #top nav { order: 3; flex-basis: 100%; }
   #steps small { display: none; }
-  #view { height: 60vh; }
+  #steps li { flex: none; }
+  #steps li:has([aria-current]) { flex: 1; }
+  #steps button:not([aria-current]) .name { display: none; }
+  /* The view stays in sight while the settings under it scroll. */
+  #view { order: 1; position: sticky; top: 0; z-index: 3; height: 42vh; flex: none; border-bottom: 1px solid var(--line); }
+  aside { order: 2; }
+  #lights-panel { position: fixed; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 70vh; overflow-y: auto; z-index: 10; }
+  #closeup { display: none; } /* no room: the shape cards show the petal */
+  .tools.bottom-right { max-width: 100%; left: 12px; }
+  .tools.bottom-left { bottom: auto; top: 12px; }
+  .step-nav { position: sticky; bottom: 0; }
   aside { border-right: 0; border-top: 1px solid var(--line); }
   #pages { overflow: visible; }
 }

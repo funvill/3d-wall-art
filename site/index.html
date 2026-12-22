@@ -61,7 +61,8 @@
     <button id="overhangs" aria-pressed="false" hidden>Show overhangs</button>
     <button id="lights-open" aria-expanded="false" aria-controls="lights-panel">Lights ▾</button>
     <div id="lights-panel" hidden role="group" aria-label="Lights, preview only">
-      <p class="small">Preview only: the lights are not part of the design or its files.</p>
+      <div class="panel-top"><p class="small">Preview only: the lights are not part of the design or its files.</p>
+        <button id="lights-close" class="link">Close</button></div>
       <label class="check"><input type="checkbox" id="light-on"> LEDs on</label>
       <label>Effect <select id="light-effect"></select></label>
       <label>Colour <input type="color" id="light-colour"></label>

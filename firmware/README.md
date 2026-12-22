@@ -66,15 +66,22 @@ to `GRB`. Then go on to Ripple: rings should move out from the middle. If they j
 The wall talks to Home Assistant over MQTT and announces itself, so there is nothing to add by hand in Home Assistant.
 Without WiFi, or when Home Assistant is down, the button and patterns work as before.
 
-1. In Home Assistant, install the broker: **Settings > Add-ons > Add-on store > Mosquitto broker**, then **Install**
-   and **Start**. Home Assistant then offers the **MQTT** integration under **Settings > Devices & services**:
+1. In Home Assistant, install the broker: **Settings > Apps > Install app > Mosquitto broker** (called Add-ons in older
+   versions), then **Install** and **Start**. Home Assistant then offers the **MQTT** integration under **Settings > Devices & services**:
    **Configure** it.
 2. Make a user for the wall: **Settings > People > Users > Add user**, for example `petalwall`, with a password of its
    own. (Users are under **People** once **Advanced mode** is on in your profile.)
 3. Copy `src/secrets.example.h` to `src/secrets.h` and fill it in: your WiFi, Home Assistant's IP address
    (**Settings > System > Network**), and the user from step 2. Git ignores `secrets.h`.
 4. Load the firmware again (`pio run -t upload`). Over USB it reports `WiFi: <address>` and then `MQTT: connected`.
+5. To show it on the Overview page, give the **Petal wall** device an area (its pencil button, then **Area**).
 
 The wall then appears under **Settings > Devices & services > MQTT** as **Petal wall**. Its light shows the pattern
 and brightness, and changes there reach the wall at once. Changes from the button show up in Home Assistant too.
+
+If it does not join, it says why over USB every 10 seconds, and `w` then Enter scans for your network.
+- **Status 1, or "yours not heard":** check the network name letter for letter; capitals count.
+- **Weak signal (below about -70 dBm):** the XIAO ESP32-C3 needs its separate antenna clicked onto the small gold
+  socket. Without it the first wall heard its router at -75 dBm and timed out joining (reason 15); with it, -53 dBm.
+- **Reason 15 or 202 with a good signal:** the WiFi password is wrong.
 

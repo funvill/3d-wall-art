@@ -23,6 +23,12 @@ inline Light mixed(const Light &a, const Light &b, float t) {
   return { a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t };
 }
 
+inline Light dimmed(const Light &c, float k) { return { c.r * k, c.g * k, c.b * k }; }
+
+// Light spreads from flower to flower through the petals, softening every difference, so the moving patterns dip
+// nearly to dark and the second colour of Centre to rim is turned down.
+const float RIM = 0.55f, RIPPLE_LOW = 0.06f, TWINKLE_LOW = 0.05f;
+
 inline float huePart(float h, float offset) {
   const float distance = fabsf(fmodf(fmodf(h - offset, 1.0f) + 1.5f, 1.0f) - 0.5f);
   return distance < 1.0f / 3 ? 1.0f - 3.0f * distance : 0.0f;
@@ -43,15 +49,19 @@ inline uint32_t periodOf(uint8_t pattern) {
 inline Light patternColour(uint8_t pattern, float out, float turn, uint8_t base, uint32_t ms, const Light &a, const Light &b) {
   const float time = ms / 1000.0f;
   switch (pattern) {
-    case CENTRE_TO_RIM: return mixed(a, b, out);
-    case RIPPLE: return mixed(b, a, 0.5f + 0.5f * cosf(TURN * (out - 0.3f * time)));
+    case CENTRE_TO_RIM: return mixed(a, dimmed(b, RIM), out * out);
+    case RIPPLE: {
+      const float wave = 0.5f + 0.5f * cosf(TURN * (out - 0.3f * time));
+      return dimmed(mixed(b, a, wave), RIPPLE_LOW + (1 - RIPPLE_LOW) * wave * wave);
+    }
     case RAINBOW: {
       const float h = turn + 0.35f * out - 0.06f * time;
       return { huePart(h, 0.0f), huePart(h, 1.0f / 3), huePart(h, 2.0f / 3) };
     }
     case TWINKLE: {
       const int i = base - 1;
-      return mixed(a, b, 0.5f + 0.5f * sinf(time * (0.8f + 0.37f * (i * 7 % 5)) + 2.4f * i));
+      const float phase = time * (0.8f + 0.37f * (i * 7 % 5)) + 2.4f * i, glow = 0.5f + 0.5f * sinf(phase + 2.1f);
+      return dimmed(mixed(a, b, 0.5f + 0.5f * sinf(phase)), TWINKLE_LOW + (1 - TWINKLE_LOW) * glow * glow);
     }
     default: return a;
   }

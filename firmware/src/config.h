@@ -1,7 +1,7 @@
 // Everything you might want to change.
 #pragma once
 
-#define FIRMWARE_VERSION "0.4.2"
+#define FIRMWARE_VERSION "0.5.0"
 
 // Pins (GPIO numbers) on a Seeed XIAO ESP32-C3. Data: D7, which is GPIO 20.
 // The button goes between its pin and ground and needs no resistor: D10, which is GPIO 10. The board's own BOOT
@@ -28,6 +28,12 @@
 // How fast the patterns run, in per cent of the editor's speed. Home Assistant can change it.
 #define SPEED_MIN 25
 #define SPEED_MAX 400
+
+// Demo mode, for filming: each pattern in turn for DEMO_SHOW_MS, then a fade to black over DEMO_FADE_MS. The next
+// pattern rises from black over DEMO_RISE_MS, inside its DEMO_SHOW_MS.
+#define DEMO_SHOW_MS 10000
+#define DEMO_FADE_MS 2000
+#define DEMO_RISE_MS 500
 
 // Brightness steps for a long press, out of 255, and the one a new board starts on (0 is the first).
 // Home Assistant can set any brightness; a long press then goes to the next step up.

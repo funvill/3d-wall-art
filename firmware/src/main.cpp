@@ -1,6 +1,6 @@
-// Lights a petal wall. Short press: next pattern. Long press: next brightness step.
+// Lights a petal wall. Short press: next pattern, and after the last, Demo. Long press: next brightness step.
 // Over USB serial, "p" and "b" do the same, and a number then Enter picks that pattern. "r" puts the colours and
-// speed back to config.h's.
+// speed back to config.h's. "d" turns demo mode on or off.
 // With src/secrets.h, Home Assistant can see and change it too (home_assistant.h).
 #include <Arduino.h>
 #include <FastLED.h>
@@ -21,10 +21,13 @@ Light colourA, colourB;
 // What the wall is doing: what Home Assistant sees, and what is saved.
 uint8_t pattern = FIRST_PATTERN, level = BRIGHTNESSES[FIRST_BRIGHTNESS];
 bool on = true;
+bool demo = false; // cycling through every pattern, for filming; `pattern` is kept for when it ends
 uint32_t rgbA = COLOUR_A, rgbB = COLOUR_B; // the two colours some patterns use, as 0xRRGGBB
 uint16_t speed = 100;                       // per cent of the editor's speed, SPEED_MIN to SPEED_MAX
 
 uint32_t patternMs = 0, lastFrame = 0;
+uint8_t demoPattern = 0; // the one demo mode is showing
+uint32_t demoMs = 0;     // time into it, its fade included
 bool unsaved = false;
 uint32_t changedAt = 0;
 
@@ -40,6 +43,7 @@ void loadSettings() {
     if (step < BRIGHTNESS_COUNT) level = BRIGHTNESSES[step];
   }
   on = memory.getBool("on", true);
+  demo = memory.getBool("demo", false);
   rgbA = memory.getUInt("colourA", COLOUR_A) & 0xFFFFFF;
   rgbB = memory.getUInt("colourB", COLOUR_B) & 0xFFFFFF;
   speed = constrain(memory.getUShort("speed", 100), SPEED_MIN, SPEED_MAX);
@@ -49,6 +53,7 @@ void saveSettings() { // flash wears: a value that has not changed is not writte
   if (memory.getUChar("pattern", 255) != pattern) memory.putUChar("pattern", pattern);
   if (!memory.isKey("level") || memory.getUChar("level") != level) memory.putUChar("level", level);
   if (!memory.isKey("on") || memory.getBool("on") != on) memory.putBool("on", on);
+  if (memory.getBool("demo", false) != demo) memory.putBool("demo", demo);
   if (memory.getUInt("colourA", COLOUR_A) != rgbA) memory.putUInt("colourA", rgbA);
   if (memory.getUInt("colourB", COLOUR_B) != rgbB) memory.putUInt("colourB", rgbB);
   if (memory.getUShort("speed", 100) != speed) memory.putUShort("speed", speed);
@@ -60,14 +65,23 @@ void changed(uint32_t now) {
   FastLED.setBrightness(on ? level : 0);
   colourA = screenColour(rgbA);
   colourB = screenColour(rgbB);
-  Serial.printf("pattern %d (%s), brightness %d, %s, colours #%06lX #%06lX, speed %d%%\n", pattern, PATTERN_NAMES[pattern],
+  Serial.printf("%spattern %d (%s), brightness %d, %s, colours #%06lX #%06lX, speed %d%%\n", demo ? "demo, " : "", pattern,
+                PATTERN_NAMES[pattern],
                 level, on ? "on" : "off", (unsigned long)rgbA, (unsigned long)rgbB, speed);
   homeReport();
 }
 
 void setPattern(uint8_t p, uint32_t now) {
-  if (p != pattern) patternMs = 0;
+  if (p != pattern || demo) patternMs = 0;
   pattern = p;
+  demo = false;
+  changed(now);
+}
+
+void setDemo(bool d, uint32_t now) {
+  if (d && !demo) { demoPattern = 0; demoMs = 0; patternMs = 0; }
+  if (!d && demo) patternMs = 0;
+  demo = d;
   changed(now);
 }
 
@@ -94,8 +108,10 @@ void setSpeed(int percent, uint32_t now) {
 
 /** The button and serial turn the wall on as well, so a press is never lost on a dark wall. */
 void nextPattern(uint32_t now) {
-  if (on) setPattern((pattern + 1) % PATTERN_COUNT, now);
-  else setOn(true, now);
+  if (!on) setOn(true, now);
+  else if (demo) setPattern(0, now);
+  else if (pattern + 1 == PATTERN_COUNT) setDemo(true, now);
+  else setPattern(pattern + 1, now);
 }
 
 void nextBrightness(uint32_t now) {
@@ -114,6 +130,7 @@ void readSerial(uint32_t now) {
     if (c == 'p') nextPattern(now);
     else if (c == 'b') nextBrightness(now);
     else if (c == 'w') homeScan();
+    else if (c == 'd') setDemo(!demo, now);
     else if (c == 'r') { rgbA = COLOUR_A; rgbB = COLOUR_B; setSpeed(100, now); } // colours and speed from config.h
     else if (c >= '0' && c <= '9') number = (number < 0 ? 0 : number * 10) + (c - '0');
     else if (c == '\n' || c == '\r') {
@@ -151,10 +168,26 @@ uint8_t toByte(float v) { return v <= 0 ? 0 : v >= 1 ? 255 : (uint8_t)(v * 255 +
 
 void draw() {
   for (int i = 0; i < FLOWER_COUNT; i++) {
-    const Light c = patternColour(pattern, outs[i], turns[i], FLOWERS[i].base, patternMs, colourA, colourB);
+    const Light c = patternColour(demo ? demoPattern : pattern, outs[i], turns[i], FLOWERS[i].base, patternMs, colourA, colourB);
     flowers[i] = CRGB(toByte(c.r), toByte(c.g), toByte(c.b));
   }
   FastLED.show();
+}
+
+/** Demo mode's clock, in real time whatever the speed: show, fade to black, next pattern. */
+void runDemo(uint32_t since) {
+  demoMs += since;
+  if (demoMs >= DEMO_SHOW_MS + DEMO_FADE_MS) {
+    demoMs = 0;
+    patternMs = 0;
+    demoPattern = (demoPattern + 1) % PATTERN_COUNT;
+    Serial.printf("demo: %s\n", PATTERN_NAMES[demoPattern]);
+  }
+  float fade = 1;
+  if (demoMs < DEMO_RISE_MS) fade = (float)demoMs / DEMO_RISE_MS;
+  else if (demoMs > DEMO_SHOW_MS) fade = 1 - (float)(demoMs - DEMO_SHOW_MS) / DEMO_FADE_MS;
+  fade = fade * fade * (3 - 2 * fade); // eased, so it settles into black rather than stopping
+  FastLED.setBrightness(on ? (uint8_t)(level * fade + 0.5f) : 0);
 }
 
 void setup() {
@@ -185,6 +218,7 @@ void loop() {
   static uint32_t leftOver = 0; // keeps slow speeds from losing time to rounding
   const uint32_t scaled = since * speed + leftOver;
   leftOver = scaled % 100;
-  patternMs = (patternMs + scaled / 100) % periodOf(pattern);
+  patternMs = (patternMs + scaled / 100) % periodOf(demo ? demoPattern : pattern);
+  if (demo) runDemo(since);
   draw();
 }

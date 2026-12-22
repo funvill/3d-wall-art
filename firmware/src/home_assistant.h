@@ -11,6 +11,7 @@
 
 WiFiClient network;
 PubSubClient mqtt(network);
+const char *const DEMO_NAME = "Demo"; // after the patterns in the effect list
 char wallId[20], commandTopic[48], stateTopic[48], aliveTopic[48];
 char colourCommand[2][48], colourState[2][48], speedCommand[48];
 
@@ -44,7 +45,7 @@ void homeReport() {
   JsonDocument state;
   state["state"] = on ? "ON" : "OFF";
   state["brightness"] = level;
-  state["effect"] = PATTERN_NAMES[pattern];
+  state["effect"] = demo ? DEMO_NAME : PATTERN_NAMES[pattern];
   state["speed"] = speed;
   const uint32_t full = scaled(rgbA, strengthOf(rgbA), 255); // the first colour, as its hue
   state["color_mode"] = "rgb";
@@ -88,9 +89,11 @@ void homeCommand(char *topic, uint8_t *payload, unsigned int size) {
     const uint32_t hue = (c["r"].as<uint32_t>() & 0xFF) << 16 | (c["g"].as<uint32_t>() & 0xFF) << 8 | (c["b"].as<uint32_t>() & 0xFF);
     setColour(0, scaled(hue, strengthOf(hue), max<uint8_t>(1, strengthOf(rgbA))), now);
   }
-  if (command["effect"].is<const char *>())
+  if (command["effect"].is<const char *>()) {
+    if (strcmp(command["effect"], DEMO_NAME) == 0) setDemo(true, now);
     for (uint8_t p = 0; p < PATTERN_COUNT; p++)
       if (strcmp(command["effect"], PATTERN_NAMES[p]) == 0) setPattern(p, now);
+  }
   homeReport(); // even if nothing changed, so Home Assistant shows what the wall is doing
 }
 
@@ -108,6 +111,7 @@ void homeAnnounce() {
   about["effect"] = true;
   JsonArray effects = about["effect_list"].to<JsonArray>();
   for (const char *name : PATTERN_NAMES) effects.add(name);
+  effects.add(DEMO_NAME);
   JsonObject device = about["dev"].to<JsonObject>();
   device["ids"].to<JsonArray>().add(wallId);
   device["name"] = "Petal wall";

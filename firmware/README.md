@@ -4,12 +4,16 @@ Lights a finished petal wall with [FastLED](https://fastled.io), on a Seeed XIAO
 power, and one button does everything:
 
 - **Short press:** next pattern, then round again from the first: One colour, Centre to rim, Ripple, Rainbow, Twinkle,
-  Rainbow wash, Rainbow rings, Rainbow burst, Two-colour burst, Spin, Heartbeat, Breathe, Sparkle, Fire.
+  Rainbow wash, Rainbow rings, Rainbow burst, Two-colour burst, Spin, Heartbeat, Breathe, Sparkle, Fire, and Demo.
 - **Hold for 0.6 s:** next brightness.
+
+**Demo** is for filming the wall: it shows each pattern in turn for 10 seconds, then fades to black over 2 seconds
+before the next one rises. It runs at the wall's brightness and speed (100% shows the patterns as the editor does).
+The times are `DEMO_SHOW_MS` and `DEMO_FADE_MS` in `src/config.h`. A press goes from Demo back to One colour.
 
 Five seconds after the last press it saves both, and it starts with them next time. The patterns are the ones under
 **Lights** in the [editor](https://blog.abluestar.com/3d-wall-art/), worked out the same way. Over USB (115200 baud),
-`p` and `b` do the same as the button, and a number from 0 to 13 then Enter picks that pattern. `r` puts the two
+`p` and `b` do the same as the button, and a number from 0 to 13 then Enter picks that pattern. `d` turns Demo on or off, and `r` puts the two
 colours and the speed back to the ones in `src/config.h` (`COLOUR_A`, `COLOUR_B`, 100%).
 
 It runs on the first wall: 19 flowers, at the end of a string of 50 WS2812B LEDs.

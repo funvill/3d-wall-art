@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaults } from '../site/src/params.js';
+import { decodeHash, defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
 import { EFFECTS, ledColours } from '../site/src/glow.js';
 import { flowerMap } from '../site/src/ledRoute.js';
@@ -14,9 +14,15 @@ const here = path => fileURLToPath(new URL(path, import.meta.url));
 const compiler = ['g++', 'clang++'].find(c => spawnSync(c, ['--version']).status === 0);
 const linear = hex => [16, 8, 0].map(s => { const v = (hex >> s & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
-test('the map that comes with the firmware is the default design', () => {
-  const rows = text => text.replaceAll('\r', '').split('\n').filter(l => !l.startsWith('//')).join('\n'), params = defaults();
-  assert.equal(rows(readFileSync(here('../firmware/src/flower_map.h'), 'utf8')), rows(flowerMap(params, layout(params))));
+test('the map that comes with the firmware has every flower of its design once, where the layout puts it', () => {
+  const text = readFileSync(here('../firmware/src/flower_map.h'), 'utf8'), lay = layout(decodeHash(text.match(/#v=\S+/)[0]));
+  const listed = [...text.matchAll(/^  \{ (\d+), (-?[\d.]+)f, (-?[\d.]+)f \},/gm)].map(m => m.slice(1).map(Number));
+  assert.equal(Number(text.match(/#define FLOWER_COUNT (\d+)/)[1]), lay.bases.length);
+  assert.deepEqual(listed.map(([n]) => n).sort((a, b) => a - b), lay.bases.map(b => b.n));
+  for (const [n, x, y] of listed) {
+    const b = lay.bases.find(b => b.n === n);
+    assert.ok(Math.abs(b.x - x) < 0.006 && Math.abs(b.y - y) < 0.006, `base ${n}`);
+  }
 });
 
 test('the firmware lights every LED as the editor does, even after weeks', { skip: !compiler && 'no C++ compiler' }, () => {

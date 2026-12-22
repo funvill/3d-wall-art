@@ -46,7 +46,7 @@ sets whether everything leans out from the centre, in toward it (full-tile shape
 
 ## Light it up
 
-`firmware/` holds FastLED firmware for an ESP32: five patterns and one button. The zip
+`firmware/` holds FastLED firmware for an ESP32-C3 (a Seeed XIAO): five patterns and one button. The zip
 has the map of your design's LEDs for it, `firmware/flower_map.h`, and the cable route, `firmware/wiring.svg`. See
 [firmware/README.md](firmware/README.md).
 

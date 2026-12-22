@@ -1,4 +1,5 @@
 // Lights a petal wall. Short press: next pattern. Long press: next brightness.
+// Over USB serial, "p" and "b" do the same, and "0" to "4" pick a pattern.
 #include <Arduino.h>
 #include <FastLED.h>
 #include <Preferences.h>
@@ -10,7 +11,8 @@ const uint8_t BRIGHTNESSES[] = BRIGHTNESS_STEPS;
 const uint8_t BRIGHTNESS_COUNT = sizeof(BRIGHTNESSES);
 
 Preferences memory; // kept in flash when the power goes
-CRGB leds[FLOWER_COUNT];
+CRGB leds[LEDS_BEFORE_WALL + FLOWER_COUNT];
+CRGB *const flowers = leds + LEDS_BEFORE_WALL;
 float outs[FLOWER_COUNT], turns[FLOWER_COUNT];
 Light colourA, colourB;
 
@@ -48,6 +50,17 @@ void nextBrightness(uint32_t now) {
   changed(now);
 }
 
+void readSerial(uint32_t now) {
+  while (Serial.available()) {
+    const char c = Serial.read();
+    if (c == 'p') nextPattern(now);
+    else if (c == 'b') nextBrightness(now);
+    else if (c >= '0' && c < '0' + PATTERN_COUNT) { pattern = c - '0'; patternMs = 0; changed(now); }
+    else continue;
+    Serial.printf("pattern %d, brightness %d\n", pattern, BRIGHTNESSES[brightness]);
+  }
+}
+
 void readButton(uint32_t now) {
   static bool steady = false, last = false, handled = false;
   static uint32_t movedAt = 0, downAt = 0;
@@ -77,18 +90,19 @@ uint8_t toByte(float v) { return v <= 0 ? 0 : v >= 1 ? 255 : (uint8_t)(v * 255 +
 void draw() {
   for (int i = 0; i < FLOWER_COUNT; i++) {
     const Light c = patternColour(pattern, outs[i], turns[i], FLOWERS[i].base, patternMs, colourA, colourB);
-    leds[i] = CRGB(toByte(c.r), toByte(c.g), toByte(c.b));
+    flowers[i] = CRGB(toByte(c.r), toByte(c.g), toByte(c.b));
   }
   FastLED.show();
 }
 
 void setup() {
+  Serial.begin(115200);
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   loadSettings();
   colourA = screenColour(COLOUR_A);
   colourB = screenColour(COLOUR_B);
   findPlaces();
-  FastLED.addLeds<LED_CHIP, DATA_PIN, LED_ORDER>(leds, FLOWER_COUNT);
+  FastLED.addLeds<LED_CHIP, DATA_PIN, LED_ORDER>(leds, LEDS_BEFORE_WALL + FLOWER_COUNT);
   FastLED.setMaxPowerInVoltsAndMilliamps(SUPPLY_VOLTS, SUPPLY_MILLIAMPS);
   FastLED.setBrightness(BRIGHTNESSES[brightness]);
   FastLED.setDither(0); // dithering flickers at this frame rate
@@ -98,6 +112,7 @@ void setup() {
 void loop() {
   const uint32_t now = millis();
   readButton(now);
+  readSerial(now);
   if (unsaved && now - changedAt >= SAVE_AFTER_MS) { unsaved = false; saveSettings(); }
   const uint32_t since = now - lastFrame;
   if (since < 16) return; // about 60 frames a second at most

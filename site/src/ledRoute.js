@@ -70,9 +70,9 @@ export function wiringSvg(params, lay) {
     + `\n<polyline class="cable" points="${route.map(b => at(b).map(f).join(',')).join(' ')}"/>\n${cells.join('\n')}\n</svg>\n`;
 }
 
-/** firmware/flower_map.h: where each LED is, in cable order. */
-export function flowerMap(params, lay) {
-  const mm = v => `${(Math.round(v * 100) / 100 || 0).toFixed(2)}f`, route = ledRoute(lay);
+/** firmware/flower_map.h: where each LED is, in cable order (the editor's, unless another is given). */
+export function flowerMap(params, lay, route = ledRoute(lay)) {
+  const mm = v => `${(Math.round(v * 100) / 100 || 0).toFixed(2)}f`;
   return [
     '// Where each LED of the wall is, in the order the cable visits them.',
     `// Made with the petal wall generator, version ${VERSION}. Copy it over firmware/src/flower_map.h.`,

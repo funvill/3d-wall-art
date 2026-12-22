@@ -1,19 +1,23 @@
 // Everything you might want to change.
 #pragma once
 
-#define FIRMWARE_VERSION "0.1.0"
+#define FIRMWARE_VERSION "0.1.1"
 
-// Pins (GPIO numbers). The button goes between its pin and ground; it needs no resistor.
-#define DATA_PIN 18
-#define BUTTON_PIN 19
+// Pins (GPIO numbers) on a Seeed XIAO ESP32-C3. Data: D7, which is GPIO 20.
+// The button goes between its pin and ground and needs no resistor. GPIO 9 is the board's own BOOT button.
+#define DATA_PIN 20
+#define BUTTON_PIN 9
 
 // The LEDs. If red shows as green, change RGB to GRB.
-#define LED_CHIP WS2811
+#define LED_CHIP WS2812B
 #define LED_ORDER RGB
+
+// LEDs on the string before the first flower (on the cable, or another piece). They stay dark.
+#define LEDS_BEFORE_WALL 31
 
 // The power supply. FastLED dims the LEDs to stay under this. Set it below what your supply gives.
 #define SUPPLY_VOLTS 5
-#define SUPPLY_MILLIAMPS 2000
+#define SUPPLY_MILLIAMPS 850
 
 // The two colours, as in the editor's Lights settings (Colour and Second colour).
 #define COLOUR_A 0xFFA04D

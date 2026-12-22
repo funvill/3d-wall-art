@@ -17,7 +17,7 @@ import { draftPetals, typesOf } from './petal.js';
 import { LED_Z } from './led.js';
 import { thinWallReport } from './checks.js';
 import { printingLines } from './printcheck.js';
-import { FILAMENTS, EFFECTS } from './glow.js';
+import { COLOURS_USED, FILAMENTS, EFFECTS } from './glow.js';
 import { createLightView, LAMP_Z } from './lightView.js';
 import { allPrinting, problemLines } from './exporters.js';
 
@@ -572,8 +572,8 @@ const gui = new GUI({ container: $('controls'), title: 'Settings' });
 const linear = colour => new THREE.Color(colour).toArray();
 function applyLights() {
   const { on, effect, colour, second, brightness, room, shadows, soak } = lights;
-  secondColour.show(['blend', 'ripple', 'twinkle'].includes(effect));
-  firstColour.show(effect !== 'rainbow');
+  secondColour.show(COLOURS_USED[effect].includes('b'));
+  firstColour.show(COLOURS_USED[effect].includes('a'));
   sun.castShadow = shadows;
   lightView.set({ on, effect, brightness, room, shadows, soak, a: linear(colour), b: linear(second) });
   $('lights').setAttribute('aria-pressed', String(on));

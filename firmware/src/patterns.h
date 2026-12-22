@@ -4,7 +4,11 @@
 #include <math.h>
 #include <stdint.h>
 
-enum Pattern : uint8_t { ONE_COLOUR, CENTRE_TO_RIM, RIPPLE, RAINBOW, TWINKLE, PATTERN_COUNT };
+// The same patterns, in the same order, as EFFECTS in site/src/glow.js.
+enum Pattern : uint8_t {
+  ONE_COLOUR, CENTRE_TO_RIM, RIPPLE, RAINBOW, TWINKLE, RAINBOW_WASH, RAINBOW_RINGS, RAINBOW_BURST, TWO_COLOUR_BURST, SPIN,
+  HEARTBEAT, BREATHE, SPARKLE, FIRE, PATTERN_COUNT
+};
 
 struct Light { float r, g, b; }; // 0 to 1, linear, as an LED shines
 
@@ -29,6 +33,24 @@ inline Light dimmed(const Light &c, float k) { return { c.r * k, c.g * k, c.b * 
 // nearly to dark and the second colour of Centre to rim is turned down.
 const float RIM = 0.55f, RIPPLE_LOW = 0.06f, TWINKLE_LOW = 0.05f;
 
+const float EPS = 1e-4f; // keeps whole steps of time the same here and in the editor's double-precision maths
+
+inline float frac(float x) { return x - floorf(x); }
+
+/** A bright ring leaving the middle: `u` from 0 to 1 over one burst. */
+inline float burstRing(float out, float u) {
+  const float d = (out - (1.5f * u - 0.25f)) / 0.22f;
+  return expf(-d * d) * (1 - 0.6f * u);
+}
+
+/** A number from 0 to 2^32 - 1 for a step of time and a base, the same in the editor. */
+inline uint32_t mash(uint32_t step, uint32_t n) {
+  uint32_t x = (step * 73856093u) ^ (n * 19349663u);
+  x ^= x >> 13;
+  x *= 0x5bd1e995u;
+  return x ^ (x >> 15);
+}
+
 inline float huePart(float h, float offset) {
   const float distance = fabsf(fmodf(fmodf(h - offset, 1.0f) + 1.5f, 1.0f) - 0.5f);
   return distance < 1.0f / 3 ? 1.0f - 3.0f * distance : 0.0f;
@@ -39,8 +61,20 @@ inline float huePart(float h, float offset) {
  * the time stays small enough to be exact however long the wall has been on.
  */
 inline uint32_t periodOf(uint8_t pattern) {
-  return pattern == TWINKLE ? 628319UL : 50000UL; // twinkle: 200 pi s; ripple: 15 waves; rainbow: 3 turns
+  switch (pattern) {
+    case TWINKLE: return 628319UL; // 200 pi s
+    case RAINBOW_WASH: return 24000UL;
+    case RAINBOW_RINGS: case BREATHE: return 6000UL;
+    case RAINBOW_BURST: return 15000UL; // six bursts
+    case TWO_COLOUR_BURST: return 5000UL; // two bursts
+    case SPIN: return 4000UL;
+    case HEARTBEAT: return 1400UL;
+    case SPARKLE: case FIRE: return 60000UL; // 180 and 300 steps
+    default: return 50000UL; // ripple: 15 waves; rainbow: 3 turns
+  }
 }
+
+inline Light hueColour(float h) { return { huePart(h, 0.0f), huePart(h, 1.0f / 3), huePart(h, 2.0f / 3) }; }
 
 /**
  * One LED's colour. `out`: 0 in the middle, 1 at the farthest flower. `turn`: its direction from the middle, in turns.
@@ -54,14 +88,41 @@ inline Light patternColour(uint8_t pattern, float out, float turn, uint8_t base,
       const float wave = 0.5f + 0.5f * cosf(TURN * (out - 0.3f * time));
       return dimmed(mixed(b, a, wave), RIPPLE_LOW + (1 - RIPPLE_LOW) * wave * wave);
     }
-    case RAINBOW: {
-      const float h = turn + 0.35f * out - 0.06f * time;
-      return { huePart(h, 0.0f), huePart(h, 1.0f / 3), huePart(h, 2.0f / 3) };
-    }
+    case RAINBOW: return hueColour(turn + 0.35f * out - 0.06f * time);
     case TWINKLE: {
       const int i = base - 1;
       const float phase = time * (0.8f + 0.37f * (i * 7 % 5)) + 2.4f * i, glow = 0.5f + 0.5f * sinf(phase + 2.1f);
       return dimmed(mixed(a, b, 0.5f + 0.5f * sinf(phase)), TWINKLE_LOW + (1 - TWINKLE_LOW) * glow * glow);
+    }
+    case RAINBOW_WASH: return hueColour(time / 24);
+    case RAINBOW_RINGS: return hueColour(0.7f * out - time / 6);
+    case RAINBOW_BURST: {
+      const float step = time / 2.5f + EPS;
+      return dimmed(hueColour(((int)floorf(step) % 6) / 6.0f), burstRing(out, frac(step)));
+    }
+    case TWO_COLOUR_BURST: {
+      const float step = time / 2.5f + EPS;
+      return dimmed((int)floorf(step) % 2 ? b : a, burstRing(out, frac(step)));
+    }
+    case SPIN: return mixed(dimmed(b, 0.08f), a, powf(fmaxf(0, cosf(TURN * (turn - time / 4))), 6));
+    case HEARTBEAT: {
+      const float beat = frac((time - 0.3f * out) / 1.4f), d1 = (beat - 0.08f) / 0.05f, d2 = (beat - 0.3f) / 0.06f;
+      return dimmed(a, fminf(1, 0.04f + expf(-d1 * d1) + 0.6f * expf(-d2 * d2)));
+    }
+    case BREATHE: {
+      const float level = 0.5f - 0.5f * cosf(TURN * time / 6);
+      return dimmed(a, 0.04f + 0.96f * level * level);
+    }
+    case SPARKLE: {
+      const float step = time * 3 + EPS, u = 1 - frac(step);
+      const float flash = mash((uint32_t)floorf(step) % 180, base) % 6 == 0 ? u * u : 0;
+      return mixed(dimmed(b, 0.12f), { 1, 1, 1 }, flash);
+    }
+    case FIRE: {
+      const float step = time * 5 + EPS, u = frac(step), e = u * u * (3 - 2 * u);
+      const uint32_t s = (uint32_t)floorf(step) % 300;
+      const float v0 = mash(s, base) / 4294967296.0f, v = v0 + (mash((s + 1) % 300, base) / 4294967296.0f - v0) * e;
+      return dimmed({ 1, 0.12f + 0.5f * v, 0.02f + 0.06f * v }, 0.3f + 0.7f * v);
     }
     default: return a;
   }

@@ -1,5 +1,5 @@
 // Lights a petal wall. Short press: next pattern. Long press: next brightness.
-// Over USB serial, "p" and "b" do the same, and "0" to "4" pick a pattern.
+// Over USB serial, "p" and "b" do the same, and a number then Enter picks that pattern.
 #include <Arduino.h>
 #include <FastLED.h>
 #include <Preferences.h>
@@ -52,12 +52,16 @@ void nextBrightness(uint32_t now) {
 }
 
 void readSerial(uint32_t now) {
+  static int number = -1;
   while (Serial.available()) {
     const char c = Serial.read();
     if (c == 'p') nextPattern(now);
     else if (c == 'b') nextBrightness(now);
-    else if (c >= '0' && c < '0' + PATTERN_COUNT) { pattern = c - '0'; patternMs = 0; changed(now); }
-    else continue;
+    else if (c >= '0' && c <= '9') number = (number < 0 ? 0 : number * 10) + (c - '0');
+    else if (c == '\n' || c == '\r') {
+      if (number >= 0 && number < PATTERN_COUNT) { pattern = number; patternMs = 0; changed(now); }
+      number = -1;
+    }
   }
 }
 

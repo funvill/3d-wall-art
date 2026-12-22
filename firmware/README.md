@@ -9,12 +9,14 @@ power, and one button does everything:
 
 Five seconds after the last press it saves both, and it starts with them next time. The patterns are the ones under
 **Lights** in the [editor](https://blog.abluestar.com/3d-wall-art/), worked out the same way. Over USB (115200 baud),
-`p` and `b` do the same as the button, and a number from 0 to 13 then Enter picks that pattern.
+`p` and `b` do the same as the button, and a number from 0 to 13 then Enter picks that pattern. `r` puts the two
+colours and the speed back to the ones in `src/config.h` (`COLOUR_A`, `COLOUR_B`, 100%).
 
 It runs on the first wall: 19 flowers, at the end of a string of 50 WS2812B LEDs.
 
 With WiFi set up, the wall also shows up in [Home Assistant](https://www.home-assistant.io) as a light: on and off,
-brightness, and the patterns as its effects. See [Home Assistant](#home-assistant) below.
+brightness, and the patterns as its effects. Its settings there are the two colours some patterns use and how fast the
+patterns run. See [Home Assistant](#home-assistant) below.
 
 ## What you need
 
@@ -78,6 +80,12 @@ Without WiFi, or when Home Assistant is down, the button and patterns work as be
 
 The wall then appears under **Settings > Devices & services > MQTT** as **Petal wall**. Its light shows the pattern
 and brightness, and changes there reach the wall at once. Changes from the button show up in Home Assistant too.
+
+Under **Configuration** on the device's page are its settings, which the wall saves like the pattern:
+- **First colour** and **Second colour:** the colours that One colour, Centre to rim, Ripple, Twinkle, Two-colour
+  burst, Spin, Heartbeat, Breathe and Sparkle use. Each is a colour picker; its brightness slider makes that colour
+  darker without dimming the rest. They start as `COLOUR_A` and `COLOUR_B` in `src/config.h`.
+- **Speed:** how fast the patterns run, from 25% to 400% of the editor's speed.
 
 If it does not join, it says why over USB every 10 seconds, and `w` then Enter scans for your network.
 - **Status 1, or "yours not heard":** check the network name letter for letter; capitals count.

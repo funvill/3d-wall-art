@@ -1,5 +1,5 @@
 // WiFi and Home Assistant, over MQTT. The wall appears by itself as a light: on and off, brightness, and the patterns
-// as its effects. Changes from the button show up in Home Assistant too. Included once, by main.cpp, after the
+// as its effects. Its settings are two colour pickers (the colours some patterns use) and a speed slider. Changes from the button show up in Home Assistant too. Included once, by main.cpp, after the
 // wall's state and the functions that change it. Without src/secrets.h none of this is built.
 #pragma once
 
@@ -12,6 +12,32 @@
 WiFiClient network;
 PubSubClient mqtt(network);
 char wallId[20], commandTopic[48], stateTopic[48], aliveTopic[48];
+char colourCommand[2][48], colourState[2][48], speedCommand[48];
+
+/** Home Assistant splits a colour into its hue at full strength and a brightness: the largest of r, g and b. */
+uint8_t strengthOf(uint32_t rgb) { return max(rgb >> 16, max((rgb >> 8) & 0xFF, rgb & 0xFF)); }
+
+uint32_t scaled(uint32_t rgb, uint8_t from, uint8_t to) {
+  if (!from) return to ? (uint32_t)to << 16 | to << 8 | to : 0; // black has no hue: grey
+  uint32_t out = 0;
+  for (int shift = 16; shift >= 0; shift -= 8) out |= (((rgb >> shift) & 0xFF) * to + from / 2) / from << shift;
+  return out;
+}
+
+/** A colour picker's state: Home Assistant shows it as a light that is always on. */
+void reportColour(uint8_t which) {
+  const uint32_t rgb = which ? rgbB : rgbA, full = scaled(rgb, strengthOf(rgb), 255);
+  JsonDocument state;
+  state["state"] = "ON";
+  state["brightness"] = max<uint8_t>(1, strengthOf(rgb));
+  state["color_mode"] = "rgb";
+  state["color"]["r"] = full >> 16;
+  state["color"]["g"] = (full >> 8) & 0xFF;
+  state["color"]["b"] = full & 0xFF;
+  char text[120];
+  const size_t size = serializeJson(state, text);
+  mqtt.publish(colourState[which], (const uint8_t *)text, size, true);
+}
 
 void homeReport() {
   if (!mqtt.connected()) return;
@@ -19,15 +45,37 @@ void homeReport() {
   state["state"] = on ? "ON" : "OFF";
   state["brightness"] = level;
   state["effect"] = PATTERN_NAMES[pattern];
+  state["speed"] = speed;
   char text[160];
   const size_t size = serializeJson(state, text);
   mqtt.publish(stateTopic, (const uint8_t *)text, size, true);
+  reportColour(0);
+  reportColour(1);
 }
 
-void homeCommand(char *, uint8_t *payload, unsigned int size) {
+void homeCommand(char *topic, uint8_t *payload, unsigned int size) {
+  const uint32_t now = millis();
+  if (strcmp(topic, speedCommand) == 0) {
+    char text[12] = {};
+    memcpy(text, payload, min<unsigned>(size, sizeof text - 1));
+    setSpeed(atoi(text), now);
+    return;
+  }
   JsonDocument command;
   if (deserializeJson(command, payload, size)) return;
-  const uint32_t now = millis();
+  for (uint8_t which = 0; which < 2; which++)
+    if (strcmp(topic, colourCommand[which]) == 0) {
+      const uint32_t old = which ? rgbB : rgbA;
+      uint32_t hue = scaled(old, strengthOf(old), 255);
+      uint8_t strength = strengthOf(old);
+      JsonObject c = command["color"];
+      if (c["r"].is<int>() && c["g"].is<int>() && c["b"].is<int>())
+        hue = (c["r"].as<uint32_t>() & 0xFF) << 16 | (c["g"].as<uint32_t>() & 0xFF) << 8 | (c["b"].as<uint32_t>() & 0xFF);
+      if (command["brightness"].is<int>()) strength = constrain(command["brightness"].as<int>(), 1, 255);
+      if (c.isNull() && !command["brightness"].is<int>()) homeReport(); // turned off: a colour stays as it was
+      else setColour(which, scaled(hue, strengthOf(hue), strength), now);
+      return;
+    }
   if (command["state"].is<const char *>()) setOn(strcmp(command["state"], "ON") == 0, now);
   if (command["brightness"].is<int>()) setLevel(constrain(command["brightness"].as<int>(), 1, 255), now);
   if (command["effect"].is<const char *>())
@@ -57,7 +105,50 @@ void homeAnnounce() {
   device["sw"] = FIRMWARE_VERSION;
   char topic[64], text[1024];
   snprintf(topic, sizeof topic, "homeassistant/light/%s/config", wallId);
-  const size_t size = serializeJson(about, text);
+  size_t size = serializeJson(about, text);
+  mqtt.publish(topic, (const uint8_t *)text, size, true);
+
+  const char *const names[2] = {"First colour", "Second colour"};
+  for (uint8_t which = 0; which < 2; which++) {
+    JsonDocument picker;
+    picker["name"] = names[which];
+    char id[32];
+    snprintf(id, sizeof id, "%s_colour_%c", wallId, 'a' + which);
+    picker["uniq_id"] = id;
+    picker["obj_id"] = id;
+    picker["schema"] = "json";
+    picker["cmd_t"] = colourCommand[which];
+    picker["stat_t"] = colourState[which];
+    picker["avty_t"] = aliveTopic;
+    picker["ent_cat"] = "config"; // a setting of the wall, not a light of its own: kept off the dashboards
+    picker["icon"] = "mdi:palette";
+    picker["supported_color_modes"].to<JsonArray>().add("rgb");
+    picker["dev"]["ids"].to<JsonArray>().add(wallId);
+    snprintf(topic, sizeof topic, "homeassistant/light/%s/config", id);
+    size = serializeJson(picker, text);
+    mqtt.publish(topic, (const uint8_t *)text, size, true);
+  }
+
+  JsonDocument slider;
+  slider["name"] = "Speed";
+  char id[32];
+  snprintf(id, sizeof id, "%s_speed", wallId);
+  slider["uniq_id"] = id;
+  slider["obj_id"] = id;
+  slider["cmd_t"] = speedCommand;
+  slider["stat_t"] = stateTopic;
+  slider["val_tpl"] = "{{ value_json.speed }}";
+  slider["avty_t"] = aliveTopic;
+  slider["ent_cat"] = "config";
+  slider["icon"] = "mdi:speedometer";
+  slider["min"] = SPEED_MIN;
+  slider["max"] = SPEED_MAX;
+  slider["step"] = 5;
+  slider["unit_of_meas"] = "%";
+  slider["mode"] = "slider";
+  slider["dev"]["ids"].to<JsonArray>().add(wallId);
+  snprintf(topic, sizeof topic, "homeassistant/number/%s/config", id);
+  size = serializeJson(slider, text);
   mqtt.publish(topic, (const uint8_t *)text, size, true);
 }
 
@@ -69,6 +160,11 @@ void homeStart() {
   snprintf(commandTopic, sizeof commandTopic, "%s/set", wallId);
   snprintf(stateTopic, sizeof stateTopic, "%s/state", wallId);
   snprintf(aliveTopic, sizeof aliveTopic, "%s/available", wallId);
+  for (uint8_t which = 0; which < 2; which++) {
+    snprintf(colourCommand[which], sizeof colourCommand[which], "%s/colour_%c/set", wallId, 'a' + which);
+    snprintf(colourState[which], sizeof colourState[which], "%s/colour_%c/state", wallId, 'a' + which);
+  }
+  snprintf(speedCommand, sizeof speedCommand, "%s/speed/set", wallId);
   WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { // why the router let go: 15 or 202 wrong password, 201 not found
     static uint8_t last = 0;
     if (info.wifi_sta_disconnected.reason != last) Serial.printf("WiFi: dropped, reason %d\n", last = info.wifi_sta_disconnected.reason);
@@ -106,6 +202,9 @@ void homeLoop(uint32_t now) {
     mqtt.publish(aliveTopic, "online", true);
     homeAnnounce();
     mqtt.subscribe(commandTopic);
+    mqtt.subscribe(colourCommand[0]);
+    mqtt.subscribe(colourCommand[1]);
+    mqtt.subscribe(speedCommand);
     homeReport();
   }
   mqtt.loop();

@@ -1,5 +1,6 @@
 // Lights a petal wall. Short press: next pattern. Long press: next brightness step.
-// Over USB serial, "p" and "b" do the same, and a number then Enter picks that pattern.
+// Over USB serial, "p" and "b" do the same, and a number then Enter picks that pattern. "r" puts the colours and
+// speed back to config.h's.
 // With src/secrets.h, Home Assistant can see and change it too (home_assistant.h).
 #include <Arduino.h>
 #include <FastLED.h>
@@ -20,6 +21,8 @@ Light colourA, colourB;
 // What the wall is doing: what Home Assistant sees, and what is saved.
 uint8_t pattern = FIRST_PATTERN, level = BRIGHTNESSES[FIRST_BRIGHTNESS];
 bool on = true;
+uint32_t rgbA = COLOUR_A, rgbB = COLOUR_B; // the two colours some patterns use, as 0xRRGGBB
+uint16_t speed = 100;                       // per cent of the editor's speed, SPEED_MIN to SPEED_MAX
 
 uint32_t patternMs = 0, lastFrame = 0;
 bool unsaved = false;
@@ -37,19 +40,28 @@ void loadSettings() {
     if (step < BRIGHTNESS_COUNT) level = BRIGHTNESSES[step];
   }
   on = memory.getBool("on", true);
+  rgbA = memory.getUInt("colourA", COLOUR_A) & 0xFFFFFF;
+  rgbB = memory.getUInt("colourB", COLOUR_B) & 0xFFFFFF;
+  speed = constrain(memory.getUShort("speed", 100), SPEED_MIN, SPEED_MAX);
 }
 
 void saveSettings() { // flash wears: a value that has not changed is not written again
   if (memory.getUChar("pattern", 255) != pattern) memory.putUChar("pattern", pattern);
   if (!memory.isKey("level") || memory.getUChar("level") != level) memory.putUChar("level", level);
   if (!memory.isKey("on") || memory.getBool("on") != on) memory.putBool("on", on);
+  if (memory.getUInt("colourA", COLOUR_A) != rgbA) memory.putUInt("colourA", rgbA);
+  if (memory.getUInt("colourB", COLOUR_B) != rgbB) memory.putUInt("colourB", rgbB);
+  if (memory.getUShort("speed", 100) != speed) memory.putUShort("speed", speed);
 }
 
 void changed(uint32_t now) {
   unsaved = true;
   changedAt = now;
   FastLED.setBrightness(on ? level : 0);
-  Serial.printf("pattern %d (%s), brightness %d, %s\n", pattern, PATTERN_NAMES[pattern], level, on ? "on" : "off");
+  colourA = screenColour(rgbA);
+  colourB = screenColour(rgbB);
+  Serial.printf("pattern %d (%s), brightness %d, %s, colours #%06lX #%06lX, speed %d%%\n", pattern, PATTERN_NAMES[pattern],
+                level, on ? "on" : "off", (unsigned long)rgbA, (unsigned long)rgbB, speed);
   homeReport();
 }
 
@@ -66,6 +78,17 @@ void setLevel(uint8_t l, uint32_t now) {
 
 void setOn(bool o, uint32_t now) {
   on = o;
+  changed(now);
+}
+
+/** `which`: 0 the first colour, 1 the second. */
+void setColour(uint8_t which, uint32_t rgb, uint32_t now) {
+  (which ? rgbB : rgbA) = rgb & 0xFFFFFF;
+  changed(now);
+}
+
+void setSpeed(int percent, uint32_t now) {
+  speed = constrain(percent, SPEED_MIN, SPEED_MAX);
   changed(now);
 }
 
@@ -91,6 +114,7 @@ void readSerial(uint32_t now) {
     if (c == 'p') nextPattern(now);
     else if (c == 'b') nextBrightness(now);
     else if (c == 'w') homeScan();
+    else if (c == 'r') { rgbA = COLOUR_A; rgbB = COLOUR_B; setSpeed(100, now); } // colours and speed from config.h
     else if (c >= '0' && c <= '9') number = (number < 0 ? 0 : number * 10) + (c - '0');
     else if (c == '\n' || c == '\r') {
       if (number >= 0 && number < PATTERN_COUNT) setPattern(number, now);
@@ -138,8 +162,8 @@ void setup() {
   pinMode(BUTTON_PIN, INPUT_PULLUP);
   pinMode(BOOT_BUTTON_PIN, INPUT_PULLUP);
   loadSettings();
-  colourA = screenColour(COLOUR_A);
-  colourB = screenColour(COLOUR_B);
+  colourA = screenColour(rgbA);
+  colourB = screenColour(rgbB);
   findPlaces();
   FastLED.addLeds<LED_CHIP, DATA_PIN, LED_ORDER>(leds, LEDS_BEFORE_WALL + FLOWER_COUNT);
   FastLED.setMaxPowerInVoltsAndMilliamps(SUPPLY_VOLTS, SUPPLY_MILLIAMPS);
@@ -158,6 +182,9 @@ void loop() {
   const uint32_t since = now - lastFrame;
   if (since < 16) return; // about 60 frames a second at most
   lastFrame = now;
-  patternMs = (patternMs + since) % periodOf(pattern);
+  static uint32_t leftOver = 0; // keeps slow speeds from losing time to rounding
+  const uint32_t scaled = since * speed + leftOver;
+  leftOver = scaled % 100;
+  patternMs = (patternMs + scaled / 100) % periodOf(pattern);
   draw();
 }

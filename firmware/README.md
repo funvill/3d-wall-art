@@ -83,7 +83,8 @@ and brightness, and changes there reach the wall at once. Changes from the butto
 
 The light's own panel (click the wall on a dashboard) has on and off, brightness, the pattern under **Effect**, and
 the first colour. Home Assistant's light panel has room for one colour only, so the second colour and the speed are
-under **Configuration** on the device's page, with the first colour again. The wall saves them all like the pattern:
+tiles of their own beside it, on the wall's area page: **Petal wall Second colour** under Lights, and **Speed**. The
+second colour stays on when the area's lights are turned off. The wall saves them all like the pattern:
 - **First colour** and **Second colour:** the colours that One colour, Centre to rim, Ripple, Twinkle, Two-colour
   burst, Spin, Heartbeat, Breathe and Sparkle use. Each is a colour picker; its brightness slider makes that colour
   darker without dimming the rest. They start as `COLOUR_A` and `COLOUR_B` in `src/config.h`.

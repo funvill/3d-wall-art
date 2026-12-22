@@ -1,5 +1,5 @@
 // WiFi and Home Assistant, over MQTT. The wall appears by itself as a light: on and off, brightness, and the patterns
-// as its effects. Its settings are two colour pickers (the colours some patterns use) and a speed slider. Changes from the button show up in Home Assistant too. Included once, by main.cpp, after the
+// as its effects and the first colour as its colour. Beside it on the dashboards: the second colour and a speed slider. Changes from the button show up in Home Assistant too. Included once, by main.cpp, after the
 // wall's state and the functions that change it. Without src/secrets.h none of this is built.
 #pragma once
 
@@ -123,14 +123,15 @@ void homeAnnounce() {
     JsonDocument picker;
     picker["name"] = names[which];
     char id[32];
-    snprintf(id, sizeof id, "%s_colour_%c", wallId, 'a' + which);
+    snprintf(id, sizeof id, which ? "%s_second_colour" : "%s_colour_a", wallId); // new id: Home Assistant keeps an
+    // entity's first placement, and firmware 0.4.0 kept the second colour off the dashboards
     picker["uniq_id"] = id;
     picker["obj_id"] = id;
     picker["schema"] = "json";
     picker["cmd_t"] = colourCommand[which];
     picker["stat_t"] = colourState[which];
     picker["avty_t"] = aliveTopic;
-    picker["ent_cat"] = "config"; // a setting of the wall, not a light of its own: kept off the dashboards
+    if (!which) picker["ent_cat"] = "config"; // the light's own panel has the first colour; the second is a tile
     picker["icon"] = "mdi:palette";
     picker["supported_color_modes"].to<JsonArray>().add("rgb");
     picker["dev"]["ids"].to<JsonArray>().add(wallId);
@@ -142,14 +143,13 @@ void homeAnnounce() {
   JsonDocument slider;
   slider["name"] = "Speed";
   char id[32];
-  snprintf(id, sizeof id, "%s_speed", wallId);
+  snprintf(id, sizeof id, "%s_pattern_speed", wallId); // new id, as for the second colour
   slider["uniq_id"] = id;
   slider["obj_id"] = id;
   slider["cmd_t"] = speedCommand;
   slider["stat_t"] = stateTopic;
   slider["val_tpl"] = "{{ value_json.speed }}";
   slider["avty_t"] = aliveTopic;
-  slider["ent_cat"] = "config";
   slider["icon"] = "mdi:speedometer";
   slider["min"] = SPEED_MIN;
   slider["max"] = SPEED_MAX;
@@ -160,6 +160,12 @@ void homeAnnounce() {
   snprintf(topic, sizeof topic, "homeassistant/number/%s/config", id);
   size = serializeJson(slider, text);
   mqtt.publish(topic, (const uint8_t *)text, size, true);
+
+  // Firmware 0.4.0's settings entities, gone: an empty config removes them from Home Assistant.
+  snprintf(topic, sizeof topic, "homeassistant/light/%s_colour_b/config", wallId);
+  mqtt.publish(topic, "", true);
+  snprintf(topic, sizeof topic, "homeassistant/number/%s_speed/config", wallId);
+  mqtt.publish(topic, "", true);
 }
 
 void homeStart() {

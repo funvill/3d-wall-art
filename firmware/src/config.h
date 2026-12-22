@@ -1,7 +1,7 @@
 // Everything you might want to change.
 #pragma once
 
-#define FIRMWARE_VERSION "0.4.1"
+#define FIRMWARE_VERSION "0.4.2"
 
 // Pins (GPIO numbers) on a Seeed XIAO ESP32-C3. Data: D7, which is GPIO 20.
 // The button goes between its pin and ground and needs no resistor: D10, which is GPIO 10. The board's own BOOT

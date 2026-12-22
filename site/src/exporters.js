@@ -70,7 +70,9 @@ export function buildFrame(wasm, params, lay) {
   return { base, cleat, parts, shapes, printing: printed.map(([name, solid]) => ({ name, ...checkPrint(solid, params.minWall) })) };
 }
 /** The print check for a part with petals in it: the insides of full-tile petals may lean further. */
-export const reportOn = (params, name, solid) => ({ name, ...checkPrint(solid, params.minWall, { hollow: isHorn(params.shape) }) });
+/** `hollow`: the part has full-tile petals, hollow inside. */
+export const reportOn = (params, name, solid, hollow = isHorn(params.shape)) => ({ name, ...checkPrint(solid, params.minWall, { hollow }) });
+const anyHollow = (params, plans, members) => members.some(i => isHorn(plans[i].shape ?? params.shape));
 
 /**
  * Order to press the petals in: { order, stuck } in petal numbers. With petals joined into groups, also `groups`
@@ -84,7 +86,7 @@ export function orderOf(wasm, params, lay, plans, pieces) {
   const inPlace = groups.map(members => groupInPlace(wasm, params, lay, plans, worlds, members));
   return {
     ...groupOrder(plans, groups, inPlace), groups,
-    printing: groups.map((members, g) => reportOn(params, `petal group ${g + 1}`, groupToPrint(params, plans, inPlace[g], members))),
+    printing: groups.map((members, g) => reportOn(params, `petal group ${g + 1}`, groupToPrint(params, plans, inPlace[g], members), anyHollow(params, plans, members))),
   };
 }
 /** A base piece in place on the wall, as one printed part. */
@@ -103,7 +105,7 @@ function solidOrder(wasm, params, lay, plans, worlds) {
   return {
     order: plans.map(p => p.n), stuck: [], solid: true, groups: parts.map(p => p.members), groupOrder: parts.map((_, k) => k + 1),
     blocked: blockedJoins(lay, parts),
-    printing: parts.map((p, k) => reportOn(params, `part ${k + 1}`, p.print)),
+    printing: parts.map((p, k) => reportOn(params, `part ${k + 1}`, p.print, anyHollow(params, plans, p.members))),
   };
 }
 
@@ -126,7 +128,7 @@ export function generate(wasm, settings) {
       clashes: findClashes(wasm, params, lay, plans, pieces),
       insertion,
       thin: thinWallReport(params),
-      printing: allPrinting(plans.map((p, i) => reportOn(params, p.n, pieces[i].print)), insertion, printing),
+      printing: allPrinting(plans.map((p, i) => reportOn(params, p.n, pieces[i].print, isHorn(p.shape ?? params.shape))), insertion, printing),
     },
   };
 }

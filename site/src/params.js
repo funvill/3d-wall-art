@@ -50,6 +50,8 @@ export const PARAM_DEFS = [
   { key: 'footMarks', type: 'bool', def: false }, // number or type letter cut under each petal's foot: on until 1.0.14
   choice('basePieces', 'single', ['single', 'rows', 'clusters']), // bases printed one by one, or joined into bigger pieces (1.0.10)
   choice('printAs', 'parts', ['parts', 'joined', 'solid']), // petals one by one, the petals over each base piece joined into one part (1.0.10), or bases and petals as one solid (1.0.13)
+  // A shape for each ring, from the centre (ring 0) out; 'same' is the main shape (1.0.28). Six rings is the most an outline has.
+  ...Array.from({ length: 7 }, (_, ring) => choice(`shapeRing${ring}`, 'same', ['same', ...SHAPES])),
   num('variation', 0, 0, 1), // 1 until 1.0.10: see olderThan
   int('seed', 1, 0, 999999),
 ];

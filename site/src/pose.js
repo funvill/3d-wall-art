@@ -13,6 +13,17 @@ const petalsOn = ({ shape, extraReach, ringCount }, ring, maxRing) => {
   return !isHorn(shape) && ring <= extraReach && ring < maxRing ? ringCount : 1;
 };
 
+/** The shape of the petals on ring `ring`: its own, or the main shape. */
+export const shapeAt = (params, ring) => {
+  const own = params[`shapeRing${ring}`];
+  return own && own !== 'same' ? own : params.shape;
+};
+/** The settings as they apply on ring `ring`: the same object when the ring has the main shape. */
+const onRing = (params, ring) => {
+  const shape = shapeAt(params, ring);
+  return shape === params.shape ? params : { ...params, shape };
+};
+
 /** Shapes that cannot lean in lean out instead. */
 const leanOf = params => (params.lean === 'in' && !closeIn(params.shape) ? 'out' : params.lean);
 
@@ -24,6 +35,7 @@ function leaning(params, { x, y, ring }, reach) {
   const along = alongSweep({ x, y });
   return { theta: along < -1e-6 ? SWEEP + 180 : SWEEP, b: share(Math.abs(along)) };
 }
+const sweep = params => params.lean === 'sweep';
 const alongSweep = ({ x, y }) => x * Math.cos(SWEEP * Math.PI / 180) + y * Math.sin(SWEEP * Math.PI / 180);
 
 /** The centre tile: a ring of six petals round the LED, one leaning out over each edge of the hexagon. */
@@ -43,38 +55,39 @@ function cluster(params) {
 export function petalPlan(params, lay) {
   const rand = mulberry32(params.seed);
   const A = params.hexSize;
-  const horn = isHorn(params.shape), lean = leanOf(params), sweep = lean === 'sweep';
-  // Leaning in, each ring moves in step with its distance, so the tips close up evenly.
-  const tiltMiddle = lean === 'in' ? UPRIGHT : params.tiltCentre;
-  const maxDist = Math.max(...lay.bases.map(b => (sweep ? Math.abs(alongSweep(b)) : Math.hypot(b.x, b.y))));
+  const maxDist = Math.max(...lay.bases.map(b => (sweep(params) ? Math.abs(alongSweep(b)) : Math.hypot(b.x, b.y))));
 
   return lay.bases.map(({ n, x, y, ring }) => {
+    // Everything that depends on the shape is the shape of this ring's petals.
+    const here = onRing(params, ring), horn = isHorn(here.shape), lean = leanOf(here);
+    // Leaning in, each ring moves in step with its distance, so the tips close up evenly.
+    const tiltMiddle = lean === 'in' ? UPRIGHT : params.tiltCentre;
     // Each petal differs a little from the next, by `variation`; horns stand close together, so they differ less.
     const vary = (horn ? 0.5 : 1) * params.variation;
     const [r1, r2, r3] = [rand(), rand(), rand()].map(r => 0.5 + vary * (r - 0.5));
-    const { theta, b } = leaning(params, { x, y, ring }, maxDist);
+    const { theta, b } = leaning(here, { x, y, ring }, maxDist);
     const length = params.reach * A * lerp(params.blendSize, params.rimSize, b) * (1 + 0.16 * params.varyLength * (r1 - 0.5))
-      * sizeScale(params.shape);
-    let tilt = horn && ring === 0 && !sweep ? UPRIGHT
+      * sizeScale(here.shape);
+    let tilt = horn && ring === 0 && !sweep(params) ? UPRIGHT
       : clamp(lerp(tiltMiddle, params.tiltRim, params.tiltCurve === 1 ? b : b ** params.tiltCurve) + 8 * params.varyTilt * (r2 - 0.5), horn ? HORN_MIN : MIN_TILT, horn ? UPRIGHT : MAX_TILT);
     if (lean === 'in') { // tips may close up only so far, or they would meet
-      const most = closeIn(params.shape) * Math.hypot(x, y) / length;
+      const most = closeIn(here.shape) * Math.hypot(x, y) / length;
       if (most < 1) tilt = Math.max(tilt, Math.min(UPRIGHT, Math.acos(most) * 180 / Math.PI));
     }
     const spin = 16 * params.varyTurn * (r3 - 0.5);
     const yaw = params.turn ? theta + params.twist + params.turn + spin : theta + params.twist + spin;
-    const count = petalsOn(params, ring, lay.maxRing);
+    const count = petalsOn(here, ring, lay.maxRing);
     const width = params.widthRatio * length;
 
     // Every petal leans outward, away from the middle of the panel. Its root stands behind
     // the LED, so it leans over it like a hood, or with `front` on the far side of it.
-    const members = ring === 0 && !horn && lean === 'out' ? cluster(params) : Array.from({ length: count }, (_, i) => {
+    const members = ring === 0 && !horn && lean === 'out' ? cluster(here) : Array.from({ length: count }, (_, i) => {
       if (i === 0) return { length, width, tilt, yaw, front: false };
       const shrink = 0.85 - 0.15 * i; // smaller petals stand in front of the main one
       const turn = count === 2 ? 25 : 40 * (i === 1 ? 1 : -1);
       return { length: length * shrink, width: width * shrink, tilt, yaw: yaw + turn, front: true };
     });
-    return { n, x, y, ring, members };
+    return { n, x, y, ring, shape: here.shape, members };
   });
 }
 
@@ -90,7 +103,7 @@ export function petalTypes(plans) {
   const types = [], of = plans.map((plan, i) => {
     for (const [type, t] of types.entries()) {
       const first = plans[t.first].members, mine = plan.members;
-      if (first.length !== mine.length) continue;
+      if (first.length !== mine.length || plans[t.first].shape !== plan.shape) continue; // never one part for two shapes
       const turn = 60 * Math.round((mine[0].yaw - first[0].yaw) / 60);
       const same = mine.every((m, k) => {
         const f = first[k];

@@ -213,3 +213,6 @@ summary { cursor: pointer; }
 .note .fix small { flex: none; color: var(--muted); font-size: 11.5px; }
 .note .fixes .hint { margin: 2px 0 0; font-size: 12px; }
 .page h3.group { margin: 6px 0 -6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.field.select { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
+.field.select label { font-weight: 600; }
+.field.select select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }

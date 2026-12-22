@@ -89,5 +89,7 @@ export function wallPicture(p, width, height) {
 export const shapePictures = ids => Object.fromEntries(ids.map(id => [id, draw({ ...defaults(), shape: id }, 150)]));
 
 /** One rim petal with the petal settings of `params`, close up. Layout settings that would change it are left out. */
-export const petalPicture = params =>
-  draw({ ...params, outline: 'hex', rings: 1, hollow: 0, variation: 0, lean: 'out', twist: 0, turn: 0 }, 240);
+export const petalPicture = params => draw({
+  ...params, outline: 'hex', rings: 1, hollow: 0, variation: 0, lean: 'out', twist: 0, turn: 0,
+  ...Object.fromEntries(Array.from({ length: 7 }, (_, ring) => [`shapeRing${ring}`, 'same'])), // the main shape
+}, 240);

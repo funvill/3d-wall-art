@@ -1,7 +1,9 @@
 // The editor's four steps: which settings each one shows, when, by what name, and in what words.
 // The page is built from this table, so every setting has exactly one home (tests/steps.test.js checks it).
 import { PARAM_DEFS } from './params.js';
-import { closeIn, isHorn, petalControls, PETAL_KEYS, shapeOf } from './shapes/index.js';
+import { closeIn, isHorn, petalControls, PETAL_KEYS, shapeOf, SHAPE_LIST } from './shapes/index.js';
+import { layout } from './hexgrid.js';
+import { shapeAt } from './pose.js';
 import { printingLines } from './printcheck.js';
 
 export const STEP_NAMES = ['Wall', 'Petals', 'Arrangement', 'Check and print'];
@@ -11,6 +13,7 @@ export const PETAL_GROUPS = [
   ['Outline', ['reach', 'widthRatio', 'widest', 'waist', 'tipSharpness']],
   ['Surface', ['ridgeCup', 'ruffle']],
   ['Bend', ['tipCurl', 'arch', 'bladeTwist', 'sideBend', 'sway']],
+  ['Shape by ring', Array.from({ length: 7 }, (_, ring) => `shapeRing${ring}`)],
 ];
 
 const DEF = new Map(PARAM_DEFS.map(d => [d.key, d]));
@@ -31,7 +34,15 @@ const tiltWords = (value, params) => {
   const a = realTilt(value, params);
   return `${fmt(a)}°, ${a < 45 ? 'nearly flat' : a < 58 ? 'half open' : a < 70 ? 'standing up' : 'upright'}`;
 };
-const canLeanIn = params => closeIn(params.shape) > 0;
+/** The rings this wall has, from the centre out. */
+const ringsOf = params => {
+  const lay = layout(params);
+  return lay.error ? [] : [...new Set(lay.bases.map(b => b.ring))];
+};
+/** Every shape on the wall: the main one first, then any ring's own. */
+export const shapesInUse = params => [...new Set([params.shape, ...ringsOf(params).map(r => shapeAt(params, r))])];
+const canLeanIn = params => shapesInUse(params).some(s => closeIn(s) > 0);
+const anyLeaf = params => shapesInUse(params).some(s => !isHorn(s));
 
 /** Ends of the Petals sliders, in words, for leaves and for full tiles. */
 const PETAL_ENDS = {
@@ -48,14 +59,26 @@ const PETAL_ENDS = {
 };
 const PETAL_UNITS = { reach: ' × base', thickness: ' mm', ruffleWaves: ' waves' };
 
+/** The shape whose name for setting `key` the page uses: the main shape if it has the setting, else the first other one. */
+const ownerOf = (params, key) => shapesInUse(params).find(s => petalControls(s).some(c => c.key === key));
+const controlOf = (params, key) => petalControls(ownerOf(params, key) ?? params.shape).find(c => c.key === key);
+
+// With a shape per ring, the Petals settings are those of every shape on the wall; each applies where its shape uses it.
 const petalSetting = key => ({
   key, step: 2,
   // The shape's own name for it, without the unit in brackets: the readout says the unit.
-  label: params => (petalControls(params.shape).find(c => c.key === key)?.label ?? key).replace(/\s*\(.*\)$/, ''),
-  show: params => petalControls(params.shape).some(c => c.key === key),
-  more: params => petalControls(params.shape).find(c => c.key === key)?.advanced ?? false,
-  ends: params => PETAL_ENDS[shapeOf(params.shape).kind][key] ?? ['', ''],
+  label: params => (controlOf(params, key)?.label ?? key).replace(/\s*\(.*\)$/, ''),
+  show: params => Boolean(ownerOf(params, key)),
+  more: params => controlOf(params, key)?.advanced ?? false,
+  ends: params => PETAL_ENDS[shapeOf(ownerOf(params, key) ?? params.shape).kind][key] ?? ['', ''],
   unit: PETAL_UNITS[key] ?? '',
+});
+
+/** One choice per ring, shown for the rings the wall has. */
+const ringShape = ring => S(`shapeRing${ring}`, 2, {
+  label: ring === 0 ? 'Centre' : `Ring ${ring}`,
+  show: params => ringsOf(params).includes(ring),
+  choices: [{ value: 'same', label: 'Same as the shape above' }, ...SHAPE_LIST.map(s => ({ value: s.id, label: s.name.split(',')[0] }))],
 });
 
 const S = (key, step, rest = {}) => ({ key, step, more: never, show: always, unit: '', ...rest });
@@ -80,6 +103,7 @@ export const SETTINGS = [
   // 2: Petals
   S('shape', 2, { label: 'Shape' }),
   ...PETAL_KEYS.map(petalSetting),
+  ...Array.from({ length: 7 }, (_, ring) => ringShape(ring)),
 
   // 3: Arrangement
   S('tiltCentre', 3, {
@@ -110,8 +134,8 @@ export const SETTINGS = [
   S('varyLength', 3, { label: 'Length variety', more: always, unit: ' ×' }),
   S('varyTilt', 3, { label: 'Tilt variety', more: always, unit: ' ×' }),
   S('varyTurn', 3, { label: 'Turn variety', more: always, unit: ' ×' }),
-  S('ringCount', 3, { label: 'Petals on inner bases', more: always, show: p => !isHorn(p.shape) }),
-  S('extraReach', 3, { label: 'Inner rings with more petals', more: always, show: p => !isHorn(p.shape) }),
+  S('ringCount', 3, { label: 'Petals on inner bases', more: always, show: anyLeaf }),
+  S('extraReach', 3, { label: 'Inner rings with more petals', more: always, show: anyLeaf }),
 
   // 4: Check and print
   S('basePieces', 4, {
@@ -165,7 +189,10 @@ export function summaryOf(n, params) {
     const how = { hex: plural(params.rings, 'ring'), round: `${fmt(params.diameter)} mm across`, rectangle: `${fmt(params.panelWidth)} × ${fmt(params.panelHeight)} mm` };
     return `${OUTLINES[params.outline]}, ${how[params.outline]}`;
   }
-  if (n === 2) return shapeOf(params.shape).name.split(',')[0];
+  if (n === 2) {
+    const shapes = shapesInUse(params), main = shapeOf(params.shape).name.split(',')[0];
+    return shapes.length > 1 ? `${main} + ${shapes.length - 1} more` : main;
+  }
   if (n === 3) {
     const lean = params.lean === 'in' && !canLeanIn(params) ? 'out' : params.lean;
     const rim = fmt(realTilt(params.tiltRim, params));

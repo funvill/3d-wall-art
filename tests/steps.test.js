@@ -25,7 +25,7 @@ test('the Petals step shows what each shape uses, by its own names', () => {
   for (const { id } of SHAPE_LIST) {
     const params = p({ shape: id });
     const used = petalControls(id);
-    const visible = settingsOf(2, params).filter(s => s.key !== 'shape' && shown(s, params));
+    const visible = settingsOf(2, params).filter(s => s.key !== 'shape' && !s.key.startsWith('shapeRing') && shown(s, params));
     assert.deepEqual(visible.map(s => s.key).sort(), used.map(c => c.key).sort(), id);
     for (const c of used) assert.equal(labelOf(visible.find(s => s.key === c.key), params), c.label.replace(/\s*\(.*\)$/, ''), `${id} ${c.key}`);
     for (const s of visible) assert.equal(s.more(params), used.find(c => c.key === s.key).advanced, `${id} ${s.key} under More`);
@@ -179,4 +179,18 @@ test('suggestions name the setting as the page does, with from and to', () => {
   const [f] = fixes('clash', { widthRatio: 0.6 });
   assert.match(f.text, /0\.6 → 0\.5/);
   assert.ok(!fixes('clash', { widthRatio: 0.2 }).some(x => 'widthRatio' in x.patch)); // already as slim as it goes
+});
+
+test('a shape per ring: one picker for each ring the wall has, and the settings of every shape on it', () => {
+  const rings = params => settingsOf(2).filter(s => s.key.startsWith('shapeRing') && shown(s, params)).map(s => labelOf(s, params));
+  assert.deepEqual(rings(p({ rings: 2 })), ['Centre', 'Ring 1', 'Ring 2']);
+  assert.deepEqual(rings(p({ rings: 3, hollow: 1 })), ['Ring 1', 'Ring 2', 'Ring 3']);
+  const show = (key, params) => shown(SETTINGS.find(s => s.key === key), params);
+  const mixed = p({ shape: 'agave', rings: 2, shapeRing2: 'horn' });
+  assert.ok(show('sway', mixed) && show('waist', mixed)); // a full tile's setting and a leaf's
+  assert.ok(!show('sway', p({ shape: 'agave', rings: 2 })));
+  assert.ok(!show('sway', p({ shape: 'agave', rings: 1, shapeRing2: 'horn' }))); // no ring 2 on this wall
+  assert.equal(labelOf(SETTINGS.find(s => s.key === 'reach'), mixed), 'Reach'); // the main shape names it
+  assert.equal(summaryOf(2, mixed), 'Agave leaf + 1 more');
+  assert.equal(summaryOf(2, p({ shape: 'agave', rings: 2, shapeRing1: 'agave' })), 'Agave leaf');
 });

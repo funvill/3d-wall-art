@@ -10,6 +10,7 @@ import { buildCleat } from './cleat.js';
 import { findClashes } from './checks.js';
 import { buildFrame, buildFiles, orderOf, reportOn, zipFiles } from './exporters.js';
 import { buildTestPack } from './testpack.js';
+import { isHorn } from './shapes/index.js';
 import { boxTree } from './rays.js';
 import { lightArriving } from './glow.js';
 
@@ -39,14 +40,14 @@ export const TASKS = {
     const plans = petalPlan(params, layout(params)), plan = plans[index], { types, of, typed } = typesOf(plans);
     if (!typed) {
       const { print } = buildPiece(wasm, params, plan);
-      return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print), turn: 0 };
+      return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print, isHorn(plan.shape ?? params.shape)), turn: 0 };
     }
     // Copies of a type are one part turned, so a worker builds each type once and turns it.
     const key = JSON.stringify(params), { type, turn } = of[index];
     if (typeParts.key !== key) typeParts = { key, parts: new Map() };
     if (!typeParts.parts.has(type)) typeParts.parts.set(type, buildType(wasm, params, plans, types, type));
     const { print } = turnedPiece(params, plan, typeParts.parts.get(type), turn);
-    return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print), turn };
+    return { mesh: toTriangles(print), view: toView(print.refineToLength(step)), report: reportOn(params, plan.n, print, isHorn(plan.shape ?? params.shape)), turn };
   },
   frame(wasm, { params }) {
     const { base, cleat, printing, parts, shapes } = buildFrame(wasm, params, layout(params)), { body, lens } = buildLed(wasm);

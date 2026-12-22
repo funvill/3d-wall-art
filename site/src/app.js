@@ -739,8 +739,18 @@ function shapeField() {
   return { root: el('fieldset', { className: 'field shape-field' }, el('legend', { textContent: 'Shape' }), kinds, grid), update };
 }
 
+/** A ring's shape, as a drop-down: thirteen shapes and "same" are too many to lay out as buttons. */
+function selectField(s) {
+  const id = `set-${s.key}`, select = el('select', { id }), label = el('label', { htmlFor: id });
+  select.append(...choicesOf(s, params).map(c => el('option', { value: c.value, textContent: c.label })));
+  select.addEventListener('change', () => setParams({ [s.key]: select.value }));
+  const update = () => { select.value = params[s.key]; label.textContent = labelOf(s, params); };
+  return { root: el('div', { className: 'field select' }, label, select), update };
+}
+
 function fieldFor(s) {
   if (s.key === 'shape') return shapeField();
+  if (s.key.startsWith('shapeRing')) return selectField(s);
   if (s.type === 'choice') return choiceField(s, s.key === 'outline');
   if (s.type === 'bool') return boolField(s);
   return rangeField(s);

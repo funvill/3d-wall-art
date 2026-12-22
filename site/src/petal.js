@@ -13,6 +13,9 @@ const SOCKET_END_GAP = 0.3;
 const BURY = 0.5;  // how deep petals reach into the foot
 const CLEAR = 1;   // petals stay this far above the neighbours' feet
 
+/** The settings for a plan's piece: its ring may have a shape of its own (see shapeAt in pose.js). */
+export const shaped = (params, plan) => (plan.shape && plan.shape !== params.shape ? { ...params, shape: plan.shape } : params);
+
 /** Sizes of one petal body, before it is tilted into place. */
 function bodyOf(params, m) {
   const A = params.hexSize, tilt = m.tilt * Math.PI / 180;
@@ -58,7 +61,8 @@ function overhangBehind(wasm, { hexSize }, { yaw }) {
 }
 
 /** Petal surfaces in print position without any solid modelling: quick to draw, not fit to print. */
-export function draftPetals(params, plan) {
+export function draftPetals(settings, plan) {
+  const params = shaped(settings, plan);
   if (isHorn(params.shape)) return plan.members.map(m => hornMesh(params.shape, hornOf(params, m)));
   return plan.members.map(m => {
     const o = bodyOf(params, m), { positions: v, indices } = petalMesh(params.shape, o);
@@ -125,7 +129,8 @@ function footFunnel(wasm, petals) {
  * One petal piece. `mark`: what is cut under its foot, its number and an up triangle unless told otherwise; nothing
  * when Marks under petal feet is off (the default since 1.0.14: the letters often failed to print).
  */
-export function buildPiece(wasm, params, plan, mark = { label: plan.n, up: true }) {
+export function buildPiece(wasm, settings, plan, mark = { label: plan.n, up: true }) {
+  const params = shaped(settings, plan);
   const { keepOut, foot } = shared(wasm, params);
   const marked = (...more) => {
     const cuts = [...(params.footMarks ? plateMarks(wasm, 0, mark.label, mark.up) : []), ...more];

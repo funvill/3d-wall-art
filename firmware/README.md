@@ -13,6 +13,9 @@ Five seconds after the last press it saves both, and it starts with them next ti
 
 It runs on the first wall: 19 flowers, at the end of a string of 50 WS2812B LEDs.
 
+With WiFi set up, the wall also shows up in [Home Assistant](https://www.home-assistant.io) as a light: on and off,
+brightness, and the patterns as its effects. See [Home Assistant](#home-assistant) below.
+
 ## What you need
 
 - A Seeed XIAO ESP32-C3. Another ESP32-C3 board needs its `board` in `platformio.ini` and its pins in `src/config.h`.
@@ -57,3 +60,21 @@ If the layout changes, repeat steps 1, 3 and 5.
 
 Press the button until every LED shows one colour. It should be orange. If it is green, change `LED_ORDER` from `RGB`
 to `GRB`. Then go on to Ripple: rings should move out from the middle. If they jump about, an LED is out of order.
+
+## Home Assistant
+
+The wall talks to Home Assistant over MQTT and announces itself, so there is nothing to add by hand in Home Assistant.
+Without WiFi, or when Home Assistant is down, the button and patterns work as before.
+
+1. In Home Assistant, install the broker: **Settings > Add-ons > Add-on store > Mosquitto broker**, then **Install**
+   and **Start**. Home Assistant then offers the **MQTT** integration under **Settings > Devices & services**:
+   **Configure** it.
+2. Make a user for the wall: **Settings > People > Users > Add user**, for example `petalwall`, with a password of its
+   own. (Users are under **People** once **Advanced mode** is on in your profile.)
+3. Copy `src/secrets.example.h` to `src/secrets.h` and fill it in: your WiFi, Home Assistant's IP address
+   (**Settings > System > Network**), and the user from step 2. Git ignores `secrets.h`.
+4. Load the firmware again (`pio run -t upload`). Over USB it reports `WiFi: <address>` and then `MQTT: connected`.
+
+The wall then appears under **Settings > Devices & services > MQTT** as **Petal wall**. Its light shows the pattern
+and brightness, and changes there reach the wall at once. Changes from the button show up in Home Assistant too.
+

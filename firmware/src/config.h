@@ -1,7 +1,7 @@
 // Everything you might want to change.
 #pragma once
 
-#define FIRMWARE_VERSION "0.2.0"
+#define FIRMWARE_VERSION "0.3.0"
 
 // Pins (GPIO numbers) on a Seeed XIAO ESP32-C3. Data: D7, which is GPIO 20.
 // The button goes between its pin and ground and needs no resistor: D10, which is GPIO 10. The board's own BOOT
@@ -26,6 +26,7 @@
 #define COLOUR_B 0x6A5CFF
 
 // Brightness steps for a long press, out of 255, and the one a new board starts on (0 is the first).
+// Home Assistant can set any brightness; a long press then goes to the next step up.
 #define BRIGHTNESS_STEPS { 40, 90, 160, 255 }
 #define FIRST_BRIGHTNESS 2
 

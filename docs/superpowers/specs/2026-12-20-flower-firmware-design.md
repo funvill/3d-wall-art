@@ -9,13 +9,13 @@ The finished wall has one LED behind each flower and nothing to drive it. The fi
 ## Goals
 
 - Runs on its own from power-up (decided: a wall-hanging piece).
-- One button changes the pattern (decided). No phone, WiFi or app (decided).
+- One button changes the pattern (decided). No phone, WiFi or app (decided), until the owner asked on Dec 21, 2026 for Home Assistant to see and change the pattern and brightness (decided): WiFi and MQTT, built only when `src/secrets.h` exists.
 - Uses FastLED (decided).
 - The editor exports the position of every LED (decided).
 
 ## Not in this version
 
-Phone or network control, sound, WLED or Lotus maps, the electronics enclosure, choosing colours with the button.
+Phone or app control (Home Assistant was added in firmware 0.3.0), sound, WLED or Lotus maps, the electronics enclosure, choosing colours with the button.
 
 ## Approaches
 

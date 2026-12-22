@@ -10,6 +10,12 @@ enum Pattern : uint8_t {
   HEARTBEAT, BREATHE, SPARKLE, FIRE, PATTERN_COUNT
 };
 
+// Their names, as Home Assistant and the editor show them.
+const char *const PATTERN_NAMES[PATTERN_COUNT] = {
+  "One colour", "Centre to rim", "Ripple", "Rainbow", "Twinkle", "Rainbow wash", "Rainbow rings", "Rainbow burst",
+  "Two-colour burst", "Spin", "Heartbeat", "Breathe", "Sparkle", "Fire"
+};
+
 struct Light { float r, g, b; }; // 0 to 1, linear, as an LED shines
 
 const float TURN = 6.2831853f;

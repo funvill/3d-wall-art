@@ -1,5 +1,6 @@
-// Lights a petal wall. Short press: next pattern. Long press: next brightness.
+// Lights a petal wall. Short press: next pattern. Long press: next brightness step.
 // Over USB serial, "p" and "b" do the same, and a number then Enter picks that pattern.
+// With src/secrets.h, Home Assistant can see and change it too (home_assistant.h).
 #include <Arduino.h>
 #include <FastLED.h>
 #include <Preferences.h>
@@ -16,40 +17,72 @@ CRGB *const flowers = leds + LEDS_BEFORE_WALL;
 float outs[FLOWER_COUNT], turns[FLOWER_COUNT];
 Light colourA, colourB;
 
-uint8_t pattern = FIRST_PATTERN, brightness = FIRST_BRIGHTNESS;
+// What the wall is doing: what Home Assistant sees, and what is saved.
+uint8_t pattern = FIRST_PATTERN, level = BRIGHTNESSES[FIRST_BRIGHTNESS];
+bool on = true;
+
 uint32_t patternMs = 0, lastFrame = 0;
 bool unsaved = false;
 uint32_t changedAt = 0;
 
+void homeReport();
+
 void loadSettings() {
   memory.begin("flowers");
-  const uint8_t p = memory.getUChar("pattern", FIRST_PATTERN), b = memory.getUChar("brightness", FIRST_BRIGHTNESS);
+  const uint8_t p = memory.getUChar("pattern", FIRST_PATTERN);
   if (p < PATTERN_COUNT) pattern = p;
-  if (b < BRIGHTNESS_COUNT) brightness = b;
+  if (memory.isKey("level")) level = max<uint8_t>(1, memory.getUChar("level"));
+  else if (memory.isKey("brightness")) { // firmware before 0.3.0 kept the step, not the level
+    const uint8_t step = memory.getUChar("brightness");
+    if (step < BRIGHTNESS_COUNT) level = BRIGHTNESSES[step];
+  }
+  on = memory.getBool("on", true);
 }
 
 void saveSettings() { // flash wears: a value that has not changed is not written again
   if (memory.getUChar("pattern", 255) != pattern) memory.putUChar("pattern", pattern);
-  if (memory.getUChar("brightness", 255) != brightness) memory.putUChar("brightness", brightness);
+  if (!memory.isKey("level") || memory.getUChar("level") != level) memory.putUChar("level", level);
+  if (!memory.isKey("on") || memory.getBool("on") != on) memory.putBool("on", on);
 }
 
 void changed(uint32_t now) {
   unsaved = true;
   changedAt = now;
-  Serial.printf("pattern %d, brightness %d\n", pattern, BRIGHTNESSES[brightness]);
+  FastLED.setBrightness(on ? level : 0);
+  Serial.printf("pattern %d (%s), brightness %d, %s\n", pattern, PATTERN_NAMES[pattern], level, on ? "on" : "off");
+  homeReport();
 }
 
-void nextPattern(uint32_t now) {
-  pattern = (pattern + 1) % PATTERN_COUNT;
-  patternMs = 0;
+void setPattern(uint8_t p, uint32_t now) {
+  if (p != pattern) patternMs = 0;
+  pattern = p;
   changed(now);
+}
+
+void setLevel(uint8_t l, uint32_t now) {
+  level = l;
+  changed(now);
+}
+
+void setOn(bool o, uint32_t now) {
+  on = o;
+  changed(now);
+}
+
+/** The button and serial turn the wall on as well, so a press is never lost on a dark wall. */
+void nextPattern(uint32_t now) {
+  if (on) setPattern((pattern + 1) % PATTERN_COUNT, now);
+  else setOn(true, now);
 }
 
 void nextBrightness(uint32_t now) {
-  brightness = (brightness + 1) % BRIGHTNESS_COUNT;
-  FastLED.setBrightness(BRIGHTNESSES[brightness]);
-  changed(now);
+  uint8_t next = BRIGHTNESSES[0];
+  for (uint8_t step : BRIGHTNESSES) if (step > level) { next = step; break; }
+  on = true;
+  setLevel(next, now);
 }
+
+#include "home_assistant.h"
 
 void readSerial(uint32_t now) {
   static int number = -1;
@@ -59,7 +92,7 @@ void readSerial(uint32_t now) {
     else if (c == 'b') nextBrightness(now);
     else if (c >= '0' && c <= '9') number = (number < 0 ? 0 : number * 10) + (c - '0');
     else if (c == '\n' || c == '\r') {
-      if (number >= 0 && number < PATTERN_COUNT) { pattern = number; patternMs = 0; changed(now); }
+      if (number >= 0 && number < PATTERN_COUNT) setPattern(number, now);
       number = -1;
     }
   }
@@ -109,8 +142,9 @@ void setup() {
   findPlaces();
   FastLED.addLeds<LED_CHIP, DATA_PIN, LED_ORDER>(leds, LEDS_BEFORE_WALL + FLOWER_COUNT);
   FastLED.setMaxPowerInVoltsAndMilliamps(SUPPLY_VOLTS, SUPPLY_MILLIAMPS);
-  FastLED.setBrightness(BRIGHTNESSES[brightness]);
+  FastLED.setBrightness(on ? level : 0);
   FastLED.setDither(0); // dithering flickers at this frame rate
+  homeStart();
   lastFrame = millis();
 }
 
@@ -118,6 +152,7 @@ void loop() {
   const uint32_t now = millis();
   readButton(now);
   readSerial(now);
+  homeLoop(now);
   if (unsaved && now - changedAt >= SAVE_AFTER_MS) { unsaved = false; saveSettings(); }
   const uint32_t since = now - lastFrame;
   if (since < 16) return; // about 60 frames a second at most

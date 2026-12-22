@@ -45,3 +45,9 @@ test('the firmware lights every LED as the editor does, even after weeks', { ski
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
 });
+
+test('the firmware names its patterns as the editor does, in the same order', () => {
+  const text = readFileSync(here('../firmware/src/patterns.h'), 'utf8');
+  const names = [...text.match(/PATTERN_NAMES\[PATTERN_COUNT\] = \{([^}]*)\}/)[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(names, Object.keys(EFFECTS));
+});

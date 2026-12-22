@@ -90,6 +90,7 @@ void readSerial(uint32_t now) {
     const char c = Serial.read();
     if (c == 'p') nextPattern(now);
     else if (c == 'b') nextBrightness(now);
+    else if (c == 'w') homeScan();
     else if (c >= '0' && c <= '9') number = (number < 0 ? 0 : number * 10) + (c - '0');
     else if (c == '\n' || c == '\r') {
       if (number >= 0 && number < PATTERN_COUNT) setPattern(number, now);

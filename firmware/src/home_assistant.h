@@ -69,6 +69,10 @@ void homeStart() {
   snprintf(commandTopic, sizeof commandTopic, "%s/set", wallId);
   snprintf(stateTopic, sizeof stateTopic, "%s/state", wallId);
   snprintf(aliveTopic, sizeof aliveTopic, "%s/available", wallId);
+  WiFi.onEvent([](WiFiEvent_t, WiFiEventInfo_t info) { // why the router let go: 15 or 202 wrong password, 201 not found
+    static uint8_t last = 0;
+    if (info.wifi_sta_disconnected.reason != last) Serial.printf("WiFi: dropped, reason %d\n", last = info.wifi_sta_disconnected.reason);
+  }, ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
   WiFi.setHostname(wallId);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
@@ -80,10 +84,14 @@ void homeStart() {
 
 void homeLoop(uint32_t now) {
   static bool online = false;
-  static uint32_t triedAt = 0;
+  static uint32_t triedAt = 0, saidAt = 0;
   if (WiFi.status() != WL_CONNECTED) {
     if (online) Serial.println("WiFi lost");
     online = false;
+    if (now - saidAt >= 10000) { // 1: network not found, 4: refused (password?), 6: still joining
+      saidAt = now;
+      Serial.printf("WiFi: not connected to \"%s\" (status %d)\n", WIFI_SSID, WiFi.status());
+    }
     return;
   }
   if (!online) { online = true; Serial.printf("WiFi: %s as %s\n", WiFi.localIP().toString().c_str(), wallId); }
@@ -103,7 +111,26 @@ void homeLoop(uint32_t now) {
   mqtt.loop();
 }
 
+/** Over USB, "w": what the board hears, to find out why it does not join. */
+void homeScan() {
+  WiFi.disconnect(); // a scan fails while the board is trying to join
+  delay(100);
+  const int count = WiFi.scanNetworks();
+  int strongest = -1000, mine = -1000, channel = 0, near = 0;
+  for (int i = 0; i < count; i++) {
+    strongest = max(strongest, (int)WiFi.RSSI(i));
+    if (WiFi.SSID(i) == WIFI_SSID) { mine = WiFi.RSSI(i); channel = WiFi.channel(i); }
+    else if (WiFi.SSID(i).equalsIgnoreCase(WIFI_SSID)) near++;
+  }
+  Serial.printf("WiFi scan: %d networks, strongest %d dBm. ", count, strongest);
+  if (mine > -1000) Serial.printf("Yours: %d dBm, channel %d.\n", mine, channel);
+  else Serial.printf("Yours not heard%s.\n", near ? " (one differs only in capitals)" : "");
+  WiFi.scanDelete();
+  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+}
+
 #else
+inline void homeScan() {}
 inline void homeStart() {}
 inline void homeLoop(uint32_t) {}
 inline void homeReport() {}

@@ -9,6 +9,6 @@ export default {
     const knee = lerp(0.35, 0.8, full);
     return s < knee ? lerp(1, 0.66, s / knee) : lerp(0.66, tip, (s - knee) / (1 - knee));
   },
-  controls: { ridgeCup: null, sway: null },
+  controls: { ridgeCup: null, sway: null, bladeTwist: null },
   suggested: {},
 };

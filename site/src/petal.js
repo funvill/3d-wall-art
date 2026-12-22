@@ -23,6 +23,7 @@ function bodyOf(params, m) {
     tipSharpness: params.tipSharpness, ridgeCup: params.ridgeCup, tipCurl: params.tipCurl,
     thickness: params.thickness, minWall: params.minWall,
     sideBend: params.sideBend, ruffle: params.ruffle, ruffleWaves: params.ruffleWaves,
+    widest: params.widest, waist: params.waist, arch: params.arch, twist: params.bladeTwist,
   };
 }
 

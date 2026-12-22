@@ -6,6 +6,13 @@ import { printingLines } from './printcheck.js';
 
 export const STEP_NAMES = ['Wall', 'Petals', 'Arrangement', 'Check and print'];
 
+/** The Petals settings under headings, in the order the page shows them. Thickness and ruffle waves are under More. */
+export const PETAL_GROUPS = [
+  ['Outline', ['reach', 'widthRatio', 'widest', 'waist', 'tipSharpness']],
+  ['Surface', ['ridgeCup', 'ruffle']],
+  ['Bend', ['tipCurl', 'arch', 'bladeTwist', 'sideBend', 'sway']],
+];
+
 const DEF = new Map(PARAM_DEFS.map(d => [d.key, d]));
 const never = () => false, always = () => true;
 const fmt = v => String(Number(Number(v).toFixed(2)));
@@ -15,7 +22,7 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const INC = {
   diameter: 5, panelWidth: 5, panelHeight: 5, depth: 1, reach: 0.05, widthRatio: 0.01, tipSharpness: 0.05, ridgeCup: 0.05, tipCurl: 0.05,
   thickness: 0.1, blendSize: 0.05, variation: 0.05, sideBend: 0.05, ruffle: 0.05, sway: 0.05, turn: 1, rimSize: 0.05, tiltCurve: 0.05,
-  varyLength: 0.05, varyTilt: 0.05, varyTurn: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
+  widest: 0.05, waist: 0.05, arch: 0.05, bladeTwist: 0.05, varyLength: 0.05, varyTilt: 0.05, varyTurn: 0.05, tiltCentre: 1, tiltRim: 1, twist: 1, minWall: 0.1, clearance: 0.01, ledHole: 0.1,
 };
 
 /** The angle a petal really gets: full tiles stand between 45° and 88°. */
@@ -31,10 +38,12 @@ const PETAL_ENDS = {
   leaf: {
     reach: ['short', 'long'], widthRatio: ['narrow', 'wide'], tipSharpness: ['round', 'sharp'], ridgeCup: ['flat', 'deep'],
     tipCurl: ['down', 'up'], sideBend: ['left', 'right'], ruffle: ['smooth', 'wavy'], thickness: ['thin', 'thick'], ruffleWaves: ['few', 'many'],
+    widest: ['near the root', 'near the tip'], waist: ['none', 'thin stem'], arch: ['bows back', 'bows forward'], bladeTwist: ['left', 'right'],
   },
   tile: {
     reach: ['low', 'tall'], widthRatio: ['slim', 'full'], tipSharpness: ['round', 'sharp'], ridgeCup: ['none', 'strong'],
     tipCurl: ['down', 'up'], sway: ['straight', 'wavy'], thickness: ['thin', 'thick'],
+    widest: ['narrows early', 'stays full'], bladeTwist: ['left', 'right'],
   },
 };
 const PETAL_UNITS = { reach: ' × base', thickness: ' mm', ruffleWaves: ' waves' };

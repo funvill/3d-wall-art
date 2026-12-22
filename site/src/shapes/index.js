@@ -39,13 +39,14 @@ export const sizeScale = id => shapeOf(id).sizeScale ?? 1;
 /** The Petals settings of each kind of shape, in order: [key, label, advanced]. */
 const KIND_CONTROLS = {
   leaf: [
-    ['reach', 'Reach (x hex size)'], ['widthRatio', 'Width (x length)'], ['tipSharpness', 'Tip sharpness'],
-    ['ridgeCup', 'Ridge or cup depth'], ['tipCurl', 'Tip curl'], ['sideBend', 'Sideways bend'], ['ruffle', 'Edge ruffle'],
+    ['reach', 'Reach (x hex size)'], ['widthRatio', 'Width (x length)'], ['widest', 'Widest point'], ['waist', 'Narrow stem'],
+    ['tipSharpness', 'Tip sharpness'], ['ridgeCup', 'Ridge or cup depth'], ['ruffle', 'Edge ruffle'],
+    ['tipCurl', 'Tip curl'], ['arch', 'Arch'], ['bladeTwist', 'Twist along its length'], ['sideBend', 'Sideways bend'],
     ['thickness', 'Thickness (mm)', true], ['ruffleWaves', 'Ruffles along the edge', true],
   ],
   tile: [
-    ['reach', 'Height (x hex size)'], ['widthRatio', 'Fullness'], ['tipSharpness', 'Tip sharpness'],
-    ['ridgeCup', 'Ridges'], ['tipCurl', 'Tip flick'], ['sway', 'Sway'],
+    ['reach', 'Height (x hex size)'], ['widthRatio', 'Fullness'], ['widest', 'Taper'], ['tipSharpness', 'Tip sharpness'],
+    ['ridgeCup', 'Ridges'], ['tipCurl', 'Tip flick'], ['bladeTwist', 'Ridges turn'], ['sway', 'Sway'],
     ['thickness', 'Wall (mm)', true],
   ],
 };

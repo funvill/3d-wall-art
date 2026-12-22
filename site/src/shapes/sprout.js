@@ -7,6 +7,6 @@ export default {
   flick: 0.35,
   profile: (s, tip, full) => lerp(1, tip, smoothstep(0.02, lerp(0.6, 1, full), s)) + 0.2 * tip * smoothstep(0.85, 0.97, s),
   section: () => 1,
-  controls: { ridgeCup: null },
+  controls: { ridgeCup: null, bladeTwist: null }, // round all the way: nothing to turn
   suggested: {},
 };

@@ -38,12 +38,14 @@ export function outsideRings(shape, o) {
   if (round) for (let j = 1; j <= CAP; j++) levels.push(high - round + round * Math.sin(Math.PI / 2 * j / (CAP + 0.5)));
 
   const rings = levels.map(h => {
-    const s = clamp(h / high, 0, 1), fill = half * kind.profile(s, tip, full);
+    // Taper (`widest`) changes when the body narrows, not how wide it gets: 0.5 is the shape as drawn.
+    const s = clamp(h / high, 0, 1), fill = half * kind.profile(o.widest === undefined || o.widest === 0.5 ? s : s ** (3 ** (2 * o.widest - 1)), tip, full);
+    const spin = o.bladeTwist ? o.bladeTwist * Math.PI * s : 0; // the ridges turn as they rise, half a turn at 1
     const out = smoothstep(0, 0.35, s), cap = h > high - round ? Math.sqrt(Math.max(0, 1 - ((h - high + round) / round) ** 2)) : 1;
     return {
       z: o.z0 + h, x: 0, y: 0,
       r: angles.map(a => cap * (kind.flat ? hexagon(a) * fill
-        : Math.min(lerp(hexagon(a) * half, fill * kind.section(a - yaw + 2 * Math.PI, s, o.ridgeCup), out), hexagon(a) * half))),
+        : Math.min(lerp(hexagon(a) * half, fill * kind.section(a - yaw - spin + 2 * Math.PI, s, o.ridgeCup), out), hexagon(a) * half))),
     };
   });
 

@@ -212,3 +212,4 @@ summary { cursor: pointer; }
 .note .fix { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 9px; text-align: left; color: var(--ink); font-size: 13px; }
 .note .fix small { flex: none; color: var(--muted); font-size: 11.5px; }
 .note .fixes .hint { margin: 2px 0 0; font-size: 12px; }
+.page h3.group { margin: 6px 0 -6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }

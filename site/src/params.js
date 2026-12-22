@@ -26,6 +26,10 @@ export const PARAM_DEFS = [
   num('ruffle', 0, 0, 1),     // leaves' edges rise and fall (1.0.13)
   int('ruffleWaves', 4, 2, 8), // ruffles along an edge
   num('sway', 0, 0, 1),       // full tiles wave sideways as they rise (1.0.13)
+  num('widest', 0.5, 0, 1),   // where a leaf is widest, or how late a full tile narrows; 0.5: as the shape is (1.0.27)
+  num('waist', 0, 0, 1),      // leaves narrow into a stem at the root (1.0.27)
+  num('arch', 0, -1, 1),      // leaves bow back or forward along their length (1.0.27)
+  num('bladeTwist', 0, -1, 1), // leaves twist like a ribbon; full tiles turn their ridges as they rise (1.0.27)
   num('blendSize', 0.8, 0.3, 1),
   num('tiltCentre', 65, 35, 75),
   num('tiltRim', 50, 35, 75),

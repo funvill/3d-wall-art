@@ -6,7 +6,7 @@ import { decodeHash, defaults, encodeHash, fromPreset, linkVersion, toPreset } f
 import { LOOKS, applyLook } from './looks.js';
 import { PETAL_KEYS, SHAPE_LIST, suggestedFor } from './shapes/index.js';
 import { petalPicture, shapePictures, wallPicture } from './pictures.js';
-import { STEP_NAMES, settingsOf, labelOf, endsOf, describe, choicesOf, summaryOf, problemGroups, fixesFor } from './steps.js';
+import { PETAL_GROUPS, STEP_NAMES, settingsOf, labelOf, endsOf, describe, choicesOf, summaryOf, problemGroups, fixesFor } from './steps.js';
 import { createHistory } from './history.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
@@ -766,6 +766,12 @@ function buildPages() {
     const more = el('div', { className: 'inner' });
     const moreBox = el('details', { className: 'more' }, el('summary', {}, el('span', { textContent: 'More settings' }), el('small', { id: `more-count-${n}` })), more);
     for (const s of settingsOf(n)) {
+      const group = n === 2 && PETAL_GROUPS.find(([, keys]) => keys[0] === s.key);
+      if (group) {
+        const heading = el('h3', { className: 'group', textContent: group[0] });
+        heading.dataset.keys = group[1].join(' ');
+        section.append(heading);
+      }
       const f = { setting: s, ...fieldFor(s) };
       fields.push(f);
       (s.more(params) ? more : section).append(f.root);
@@ -795,6 +801,8 @@ function refresh() {
     f.root.hidden = !shown;
     if (shown) f.update();
   }
+  for (const h of document.querySelectorAll('h3.group')) // a heading shows while any of its settings does
+    h.hidden = !h.dataset.keys.split(' ').some(k => fields.some(f => f.setting.key === k && !f.root.hidden && !f.setting.more(params)));
   for (let n = 1; n <= 4; n++) {
     const extra = settingsOf(n).filter(s => s.more(params) && s.show(params)).length;
     $(`more-count-${n}`).textContent = `${extra}`;

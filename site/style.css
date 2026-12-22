@@ -103,7 +103,9 @@ details.more summary small::before { content: '('; }
 details.more summary small::after { content: ')'; }
 details.more .inner { padding: 4px 12px 12px; display: grid; gap: 14px; }
 .versions .buttons button { padding: 5px 10px; }
-.looks .buttons button { padding: 5px 10px; }
+#looks-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.look-card { display: grid; gap: 4px; padding: 4px 4px 6px; text-align: center; border-radius: 8px; font-size: 13px; }
+.look-card img { display: block; width: 100%; aspect-ratio: 200 / 140; border-radius: 5px; background: var(--field); }
 #downloads, #share, .looks { margin-top: 4px; }
 #checks { display: grid; gap: 8px; }
 
@@ -205,3 +207,8 @@ summary { cursor: pointer; }
   aside { border-right: 0; border-top: 1px solid var(--line); }
   #pages { overflow: visible; }
 }
+.note .fixes { display: grid; gap: 4px; margin-top: 8px; font-size: 13px; }
+.note .fixes > span { font-weight: 600; }
+.note .fix { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 5px 9px; text-align: left; color: var(--ink); font-size: 13px; }
+.note .fix small { flex: none; color: var(--muted); font-size: 11.5px; }
+.note .fixes .hint { margin: 2px 0 0; font-size: 12px; }

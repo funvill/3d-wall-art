@@ -5,8 +5,8 @@ import { createPool } from './pool.js';
 import { decodeHash, defaults, encodeHash, fromPreset, linkVersion, toPreset } from './params.js';
 import { LOOKS, applyLook } from './looks.js';
 import { PETAL_KEYS, SHAPE_LIST, suggestedFor } from './shapes/index.js';
-import { petalPicture, shapePictures } from './pictures.js';
-import { STEP_NAMES, settingsOf, labelOf, endsOf, describe, choicesOf, summaryOf, problemGroups } from './steps.js';
+import { petalPicture, shapePictures, wallPicture } from './pictures.js';
+import { STEP_NAMES, settingsOf, labelOf, endsOf, describe, choicesOf, summaryOf, problemGroups, fixesFor } from './steps.js';
 import { createHistory } from './history.js';
 import { VERSION } from './version.js';
 import { BED, CLEAT_T, FOOT_GAP, FOOT_T, LED_WELL_D, PIN_D, PIN_IN_BASE, PIN_IN_PETAL, PIN_SPOTS } from './constants.js';
@@ -440,12 +440,18 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 /** One finding, with the steps whose settings can fix it. `full`: its list of parts too. */
 function groupBox(group, full) {
   const box = el('div', { className: `note ${group.kind}` }, el('p', { textContent: `⚠ ${group.title}` }));
+  // What to try: one click each, undone with Undo; the check that follows says whether it worked.
+  const fixes = fixesFor(group, params);
+  if (fixes.length) {
+    box.append(el('div', { className: 'fixes' }, el('span', { textContent: 'Try:' }), ...fixes.map(f => el('button', {
+      type: 'button', className: 'fix', onclick: () => setParams(f.patch),
+    }, el('span', { textContent: f.text }), ...(f.step !== page ? [el('small', { textContent: STEP_NAMES[f.step - 1] })] : []))),
+    el('p', { className: 'hint', textContent: 'The parts are checked again after each change. Undo puts it back.' })));
+  }
   const to = group.steps.filter(n => n !== page);
   if (to.length) {
-    box.append(el('div', { className: 'go' }, el('span', { textContent: to.length === group.steps.length ? 'Fix it in' : 'Fix it here, or in' }),
+    box.append(el('div', { className: 'go' }, el('span', { textContent: fixes.length ? 'Or change it yourself in' : 'Fix it in' }),
       ...to.map(n => el('button', { type: 'button', textContent: STEP_NAMES[n - 1], onclick: () => go(n, true) }))));
-  } else if (group.steps.includes(page)) {
-    box.append(el('p', { className: 'hint', textContent: 'The settings on this page can fix it.' }));
   }
   if (full) {
     const list = el('ul', {}, ...group.lines.map(l => el('li', { textContent: l })));
@@ -773,8 +779,8 @@ function buildPages() {
     $('pages').append(section);
   }
   $('looks-list').append(...Object.keys(LOOKS).map(name => el('button', {
-    type: 'button', textContent: name, onclick: () => setParams(applyLook(params, name)),
-  })));
+    type: 'button', className: 'look-card', onclick: () => setParams(applyLook(params, name)),
+  }, el('img', { alt: '' }), el('span', { textContent: name }))));
   $('steps').append(...STEP_NAMES.map((name, i) => el('li', {}, el('button', { type: 'button', onclick: () => go(i + 1, true) },
     el('span', { className: 'n', textContent: String(i + 1) }), el('span', { className: 'name' }, el('b', { textContent: name }), el('small'))))));
 }
@@ -948,3 +954,10 @@ const stored = Number(sessionStorage.getItem('petal-wall-step'));
 go(stored >= 1 && stored <= 4 ? stored : new URLSearchParams(location.hash.slice(1)).size > 1 ? 4 : 1);
 showDraft(); // something to look at while the first build runs
 regenerate();
+// A picture of each look, drawn one at a time once the page is up, so it opens no slower.
+const lookCards = [...$('looks-list').children];
+const drawLooks = (i = 0) => i < lookCards.length && setTimeout(() => {
+  lookCards[i].querySelector('img').src = wallPicture(applyLook(defaults(), Object.keys(LOOKS)[i]), 200, 140);
+  drawLooks(i + 1);
+}, i ? 30 : 400);
+drawLooks();

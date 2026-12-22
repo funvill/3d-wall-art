@@ -180,21 +180,102 @@ function where(petals, lay) {
  */
 export function problemGroups({ clashes, insertion, thin, printing }, lay) {
   const groups = [];
-  const add = (kind, title, lines, steps) => lines.length && groups.push({ kind, title, lines, steps });
+  const add = (id, kind, title, lines, steps, more = {}) => lines.length && groups.push({ id, kind, title, lines, steps, ...more });
   const touching = [...new Set(clashes.pairs.flatMap(p => [p.a, p.b]))];
-  add('bad', `${plural(touching.length, 'petal')} hit or nearly touch each other${where(touching, lay)}`,
+  add('clash', 'bad', `${plural(touching.length, 'petal')} hit or nearly touch each other${where(touching, lay)}`,
     clashes.pairs.map(p => `petal ${p.a} ${p.kind === 'clash' ? 'hits' : 'nearly touches'} petal ${p.b}`), [2, 3]);
   const onBases = [...new Set(clashes.baseHits.map(h => h.petal))];
-  add('bad', `${plural(onBases.length, 'petal')} hit${onBases.length === 1 ? 's' : ''} a base${where(onBases, lay)}`,
+  add('base', 'bad', `${plural(onBases.length, 'petal')} hit${onBases.length === 1 ? 's' : ''} a base${where(onBases, lay)}`,
     clashes.baseHits.map(h => `petal ${h.petal} hits base ${h.base}`), [2, 3]);
-  add('bad', `${plural(insertion.stuck.length, 'petal')} cannot be pressed in in order`,
+  add('stuck', 'bad', `${plural(insertion.stuck.length, 'petal')} cannot be pressed in in order`,
     insertion.stuck.map(n => `petal ${n} cannot be inserted in order`), [3, 4]);
   const blocked = insertion.blocked ?? [];
-  add('bad', `${plural(blocked.length, 'part')} cannot slide in beside the next`,
+  add('blocked', 'bad', `${plural(blocked.length, 'part')} cannot slide in beside the next`,
     blocked.map(([a, b]) => `part ${b} cannot slide in beside part ${a}: their petals are in the way`), [4]);
-  add('bad', 'Some walls are thinner than the minimum', thin, [2, 4]);
+  add('thin', 'bad', 'Some walls are thinner than the minimum', thin, [2, 4]);
   const { problems, supports } = printingLines(printing);
-  add('bad', 'Some parts will not print well', problems, [2, 4]);
-  add('warn', 'Needs supports to print', supports, [2, 3]);
+  add('printing', 'bad', 'Some parts will not print well', problems, [2, 4], {
+    big: printing.some(r => !r.fits), topples: printing.some(r => r.topples), thinPrint: printing.some(r => r.thinnest < r.minWall - 0.05),
+  });
+  add('supports', 'warn', 'Needs supports to print', supports, [2, 3]);
   return groups;
+}
+
+// ---------- what to try when the check finds a problem ----------
+// Each suggestion is one change, applied with one click and undone with Undo; the check then says whether it worked.
+// The order and the choices come from trying them on designs that fail (tools/try-fixes.mjs):
+// slimmer petals part clashes best, less spiral frees petals that cannot be pressed in, and standing petals up
+// takes away supports and clears clashes of flat petals, but does nothing for petals that sweep.
+
+const SMALLER_PIECES = { clusters: 'rows', rows: 'single' };
+const PIECE_WORDS = { single: 'each base on its own', rows: 'rows of up to 4 bases', clusters: 'clusters of up to 7 bases' };
+
+/** Suggestions for one problem group: { text, step, patch }[], most likely to help first. */
+export function fixesFor(group, params) {
+  const out = [];
+  const can = key => shown(settingFor(key), params);
+  const def = key => DEF.get(key);
+  const label = key => labelOf(settingFor(key), params);
+  const change = (key, to, verb) => {
+    const d = def(key), value = Math.min(d.max, Math.max(d.min, Number(fmt(to))));
+    if (!can(key) || Math.abs(value - params[key]) < 1e-9) return;
+    out.push({ text: `${verb}: ${label(key)} ${fmt(params[key])} → ${fmt(value)}`, step: settingFor(key).step, patch: { [key]: value } });
+  };
+  const slimmer = () => change('widthRatio', params.widthRatio - 0.1, 'Slimmer petals');
+  const shorter = () => change('reach', params.reach * 0.85, 'Shorter petals');
+  const lessSpiral = () => params.twist && change('twist', Math.round(params.twist / 2), 'Less spiral');
+  const lessVariety = () => params.variation && change('variation', params.variation / 2, 'Less variety');
+  const upright = () => {
+    const [c, r] = [Math.min(75, params.tiltCentre + 10), Math.min(75, params.tiltRim + 10)];
+    if (c === params.tiltCentre && r === params.tiltRim) return;
+    const patch = { tiltCentre: c, tiltRim: r }, centre = can('tiltCentre');
+    if (!centre) delete patch.tiltCentre;
+    const from = centre ? `${fmt(realTilt(params.tiltCentre, params))}° and ${fmt(realTilt(params.tiltRim, params))}°` : `${fmt(realTilt(params.tiltRim, params))}°`;
+    const to = centre ? `${fmt(realTilt(c, params))}° and ${fmt(realTilt(r, params))}°` : `${fmt(realTilt(r, params))}°`;
+    if (from !== to) out.push({ text: `Stand the petals up: tilt ${from} → ${to}`, step: 3, patch });
+  };
+  const smallerPieces = () => {
+    const next = SMALLER_PIECES[params.basePieces];
+    if (next) out.push({ text: `Smaller printed pieces: ${PIECE_WORDS[next]}`, step: 4,
+      patch: { basePieces: next, ...(next === 'single' && params.printAs === 'joined' ? { printAs: 'parts' } : {}) } });
+  };
+  const sweeps = params.lean === 'sweep';
+  switch (group.id) {
+    case 'clash':
+      slimmer(); lessSpiral(); lessVariety();
+      if (!sweeps) upright();
+      shorter();
+      break;
+    case 'base':
+      if (!sweeps) upright();
+      shorter(); slimmer(); lessSpiral();
+      break;
+    case 'stuck':
+      lessSpiral(); slimmer();
+      if (!sweeps) upright();
+      shorter();
+      break;
+    case 'blocked':
+      smallerPieces();
+      if (params.printAs !== 'parts') out.push({ text: 'Print the petals separate, each on its own pins', step: 4, patch: { printAs: 'parts' } });
+      break;
+    case 'thin':
+      if (params.thickness < params.minWall) change('thickness', params.minWall, 'Thicker petals');
+      if (params.minWall > def('minWall').def) change('minWall', def('minWall').def, 'Lower the minimum wall');
+      break;
+    case 'printing':
+      if (group.big) {
+        if (params.printAs === 'solid') out.push({ text: 'Print the petals separate, so the pieces are smaller', step: 4, patch: { printAs: 'parts' } });
+        smallerPieces();
+        shorter();
+      }
+      if (group.topples) { upright(); shorter(); }
+      if (group.thinPrint) change('thickness', params.thickness + 0.5, 'Thicker petals');
+      break;
+    case 'supports':
+      upright();
+      break;
+  }
+  const seen = new Set(); // one of each, in the order found
+  return out.filter(f => !seen.has(f.text) && seen.add(f.text));
 }

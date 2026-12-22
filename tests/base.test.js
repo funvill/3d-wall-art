@@ -27,7 +27,7 @@ test('two bolts per face from 26 mm depth', async () => {
   }
 });
 test('labels and numbers only remove material', async () => {
-  const wasm = await loadKernel(); const p = defaults(); const { bases } = layout(p);
+  const wasm = await loadKernel(); const p = { ...defaults(), numbers: true }; const { bases } = layout(p);
   const vol = b => checkSolid(buildBase(wasm, p, b)).volume;
   const plain = checkSolid(buildBase(wasm, p, null));
   assert.equal(plain.ok, true); assert.equal(plain.genus, 13);
@@ -83,7 +83,7 @@ test("a petal's pins go into a base turned any of six ways", async () => {
     near(pinsInPlace(wasm).rotate([0, 0, 60 * k]).translate([0, 0, p.depth]).intersect(plain).volume(), 0, 0.001, `turned ${60 * k}`);
 });
 test('the numbers are on the underside of the plate, the neighbours by their faces', async () => {
-  const wasm = await loadKernel(), p = defaults();
+  const wasm = await loadKernel(), p = { ...defaults(), numbers: true };
   for (const base of [layout(p).bases[0], layout({ ...p, rings: 3 }).bases[36]]) { // base 1, and base 37 with two-digit numbers
     const cut = buildBase(wasm, p, null).subtract(buildBase(wasm, p, base)), under = p.depth - PLATE;
   const c = checkSolid(cut);

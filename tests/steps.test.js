@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PARAM_DEFS, defaults } from '../site/src/params.js';
 import { SHAPE_LIST, petalControls } from '../site/src/shapes/index.js';
-import { SETTINGS, STEP_NAMES, settingsOf, shown, labelOf, describe, choicesOf, summaryOf, problemGroups } from '../site/src/steps.js';
+import { SETTINGS, STEP_NAMES, settingsOf, shown, labelOf, describe, choicesOf, summaryOf, problemGroups, fixesFor } from '../site/src/steps.js';
 import { createHistory } from '../site/src/history.js';
 
 const p = (more = {}) => ({ ...defaults(), ...more });
@@ -135,4 +135,48 @@ test('history keeps a limited number of steps', () => {
   let n = 0;
   while (h.canUndo()) { h.undo({}); n++; }
   assert.equal(n, 3);
+});
+
+const fixes = (id, more = {}, extra = {}) => fixesFor({ id, ...extra }, p(more));
+const first = list => list[0]?.patch ?? {};
+
+test('every problem kind offers something to try, and every suggestion changes the design', () => {
+  const cases = [['clash'], ['base'], ['stuck', { twist: 40 }], ['blocked', { basePieces: 'clusters', printAs: 'joined' }],
+    ['thin', { thickness: 1.2, minWall: 2 }], ['printing', { basePieces: 'rows' }, { big: true }], ['supports']];
+  for (const [id, more, extra] of cases) {
+    const list = fixes(id, more, extra), params = p(more);
+    assert.ok(list.length, id);
+    for (const f of list) {
+      assert.ok(Object.entries(f.patch).some(([k, v]) => params[k] !== v), `${id}: ${f.text}`);
+      assert.ok(f.step >= 1 && f.step <= 4);
+      assert.ok(Object.keys(f.patch).every(k => k in params), f.text);
+    }
+  }
+});
+
+test('clashes: slimmer first, standing up offered, but never for petals that sweep', () => {
+  assert.ok('widthRatio' in first(fixes('clash')));
+  assert.ok(fixes('clash').some(f => 'tiltRim' in f.patch));
+  assert.ok(!fixes('clash', { lean: 'sweep' }).some(f => 'tiltRim' in f.patch));
+});
+
+test('petals that cannot be pressed in: less spiral first when there is a spiral; never join them', () => {
+  assert.deepEqual(first(fixes('stuck', { twist: 90 })), { twist: 45 });
+  assert.ok(!fixes('stuck').some(f => 'printAs' in f.patch || 'basePieces' in f.patch));
+});
+
+test('supports: stand the petals up, and say nothing once they are as upright as they go', () => {
+  assert.deepEqual(first(fixes('supports', { tiltCentre: 40, tiltRim: 50 })), { tiltCentre: 50, tiltRim: 60 });
+  assert.deepEqual(fixes('supports', { tiltCentre: 75, tiltRim: 75 }), []);
+});
+
+test('parts that will not slide in, or are too big: smaller pieces, and joined petals go back to separate on single bases', () => {
+  assert.deepEqual(first(fixes('blocked', { basePieces: 'rows', printAs: 'joined' })), { basePieces: 'single', printAs: 'parts' });
+  assert.deepEqual(first(fixes('printing', { basePieces: 'clusters' }, { big: true })), { basePieces: 'rows' });
+});
+
+test('suggestions name the setting as the page does, with from and to', () => {
+  const [f] = fixes('clash', { widthRatio: 0.6 });
+  assert.match(f.text, /0\.6 → 0\.5/);
+  assert.ok(!fixes('clash', { widthRatio: 0.2 }).some(x => 'widthRatio' in x.patch)); // already as slim as it goes
 });

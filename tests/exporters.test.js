@@ -28,7 +28,7 @@ test('binary STL of a cube', async () => {
   }
 });
 test('every petal its own: the file set', async () => {
-  const { p, files } = await run({ variation: 1 });
+  const { p, files } = await run({ variation: 1, numbers: true }); // numbered bases: one file each
   assert.deepEqual([...files.keys()].sort(), [...numbered('base', 7), ...expected()].sort());
   const svg = files.get('assembly_map.svg');
   assert.equal(svg.match(/<polygon/g).length, 14); assert.ok(svg.includes('>7<')); // a base and a foot per spot

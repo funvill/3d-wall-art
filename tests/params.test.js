@@ -22,7 +22,7 @@ test('bad link values fall back or clamp', () => {
   assert.equal(p.seed, 8); assert.equal(p.reach, 2.5); assert.equal('zzz' in p, false);
 });
 test('links from before the LED still load', () => {
-  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35, variation: 1, footMarks: true }); // no version: older than 1.0.10
+  assert.deepEqual(decodeHash('#budCount=3&hexSize=40&depth=12&tiltRim=20&rings=2'), { ...defaults(), rings: 2, tiltRim: 35, variation: 1, footMarks: true, numbers: true }); // no version: older than 1.0.10
 });
 test('empty and malformed link values keep the defaults', () => {
   assert.deepEqual(decodeHash(''), defaults());
@@ -33,7 +33,7 @@ test('preset round trip and bad preset', () => {
   assert.deepEqual(fromPreset(toPreset(p)), p);
   assert.deepEqual(fromPreset('not json'), defaults());
   assert.deepEqual(fromPreset('null'), defaults());
-  assert.deepEqual(fromPreset('{"version":1,"generator":"1.0.10","params":{"twist":null,"depth":[20]}}'), { ...defaults(), footMarks: true });
+  assert.deepEqual(fromPreset('{"version":1,"generator":"1.0.10","params":{"twist":null,"depth":[20]}}'), { ...defaults(), footMarks: true, numbers: true });
 });
 test('mulberry32 is repeatable', () => {
   const a = mulberry32(1), b = mulberry32(1), c = mulberry32(2);
@@ -88,4 +88,15 @@ test('base pieces and joined plates are settings, and looks keep them', () => {
   assert.equal(decodeHash('#basePieces=huge').basePieces, 'single');
   const look = applyLook(p, 'Tentacles');
   assert.equal(look.basePieces, 'clusters'); assert.equal(look.printAs, 'joined');
+});
+
+test('numbers inside the bases start off; links and presets from before 1.0.26 keep them on', () => {
+  assert.equal(defaults().numbers, false);
+  assert.equal(decodeHash('').numbers, false);
+  assert.equal(decodeHash('#v=1.0.25&rings=2').numbers, true);
+  assert.equal(decodeHash('#v=1.0.25&numbers=false').numbers, false);
+  assert.equal(decodeHash('#v=1.0.26&rings=2').numbers, false);
+  assert.equal(decodeHash(encodeHash({ ...defaults(), numbers: true })).numbers, true);
+  assert.equal(fromPreset(JSON.stringify({ version: 1, generator: '1.0.20', params: { rings: 2 } })).numbers, true);
+  assert.equal(fromPreset(toPreset(defaults())).numbers, false);
 });

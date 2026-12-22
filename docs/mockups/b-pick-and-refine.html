@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup B: pick and refine</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .screen { grid-template-rows: auto 1fr auto; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .bar h1 { font-size: 17px; margin: 0; }
+  .bar .where { color: var(--muted); }
+  .grow { flex: 1; }
+  .work { display: grid; grid-template-columns: 1.15fr 1fr; min-height: 0; }
+  .work .stage { border-right: 1px solid var(--line); }
+  .stage .render { object-fit: cover; }
+  .ideas { position: relative; padding: 14px 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 0; }
+  .ideas h2 { font-size: 16px; margin: 0; }
+  .ideas h2 span { font-family: system-ui, sans-serif; font-weight: 400; font-size: 13px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 10px; min-height: 0; }
+  .idea { position: relative; display: grid; grid-template-rows: 1fr auto; background: var(--stage); color: var(--stage-ink);
+    border: 1px solid #2c2e31; border-radius: 8px; overflow: hidden; padding: 0; text-align: left; }
+  .idea img { width: 100%; height: 100%; object-fit: cover; min-height: 0; }
+  .idea .say { padding: 6px 8px; background: var(--paper); color: var(--ink); font-size: 13px; border-top: 1px solid var(--line); }
+  .idea .say small { display: block; color: var(--muted); font-size: 11.5px; }
+  .idea .flag { position: absolute; top: 6px; left: 6px; }
+  .idea .flag .chip { font-size: 11.5px; padding: 2px 8px; }
+  .more { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .more span { color: var(--muted); font-size: 13px; }
+  .trail { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--line); background: var(--paper); overflow: hidden; }
+  .trail > b { font-size: 13px; white-space: nowrap; }
+  .trail .step { display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
+  .trail .step img { width: 64px; height: 48px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); }
+  .trail .step.now img { border: 2px solid var(--accent); }
+  .trail .step.now { color: var(--accent); font-weight: 600; }
+  .trail .arrow { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="crumbs"><a href="index.html">All mockups</a></p>
+  <header>
+    <h1>B. Pick and refine</h1>
+    <p>Design by choosing, not by dialling numbers. The editor offers six versions of your design, each with one thing changed and already checked. Pick the one you like better and it offers six more. Sliders are there when you want them, but you rarely need to touch one.</p>
+  </header>
+
+  <div class="screen" role="img" aria-label="Mockup of the pick and refine editor">
+    <div class="bar">
+      <h1>Petal wall</h1><span class="where">Your design, from Lotus buds, 4 picks</span>
+      <span class="grow"></span>
+      <button>Fine-tune with sliders</button>
+      <button>Start over from a look</button>
+      <button class="primary">⤓ Download parts</button>
+    </div>
+    <div class="work">
+      <div class="stage">
+        <img class="render" src="img/lotus-buds.jpg" alt="">
+        <div class="overlay" style="top:14px;left:14px"><span class="chip good">✓ Checked: no clashes, prints without supports</span></div>
+        <div class="overlay" style="top:14px;right:14px"><div class="seg"><button aria-pressed="true">Front</button><button>45°</button><button>Side</button></div></div>
+        <div class="overlay" style="bottom:14px;left:14px"><span class="chip dark">360 × 260 mm, 47 bases, 6 petal types</span></div>
+        <span class="pin" style="top:52px;left:24px">1</span>
+      </div>
+      <div class="ideas">
+        <h2>Try one of these <span>Each changes one thing. Click to see it big, double-click to take it.</span></h2>
+        <div class="grid">
+          <button class="idea"><img src="img/succulent.jpg" alt=""><div class="say">Longer petals<small>length +20%</small></div></button>
+          <button class="idea"><img src="img/crystal-burst.jpg" alt=""><div class="say">More open<small>tilt 48° → 40° at centre</small></div></button>
+          <button class="idea"><img src="img/tentacles.jpg" alt=""><div class="say">Add a spiral<small>twist 25°</small></div></button>
+          <button class="idea"><img src="img/scallop-shells.jpg" alt=""><div class="say">Shell petals<small>shape</small></div></button>
+          <button class="idea"><img src="img/ocean-swell.jpg" alt=""><div class="say">Lean in, not out<small>leaning</small></div></button>
+          <button class="idea"><img src="img/sweeping-sprouts.jpg" alt=""><div class="flag"><span class="chip warn">⚠ 3 petals clash</span></div><div class="say">Sweep across<small>leaning</small></div></button>
+        </div>
+        <div class="more"><span>Change mostly:</span>
+          <div class="seg"><button aria-pressed="true">Anything</button><button>Petals</button><button>Arrangement</button><button>Wall size</button></div>
+          <span class="grow"></span><button>↻ Six more</button></div>
+        <span class="pin" style="top:52px;right:20px">2</span>
+        <span class="pin" style="bottom:58px;right:20px">3</span>
+      </div>
+    </div>
+    <div class="trail">
+      <b>Your picks</b>
+      <div class="step"><img src="img/lotus-buds.jpg" alt=""><span>Lotus buds</span></div><span class="arrow">›</span>
+      <div class="step"><img src="img/lotus-buds.jpg" alt=""><span>wider</span></div><span class="arrow">›</span>
+      <div class="step"><img src="img/lotus-buds.jpg" alt=""><span>rectangle</span></div><span class="arrow">›</span>
+      <div class="step"><img src="img/lotus-buds.jpg" alt=""><span>sharper tips</span></div><span class="arrow">›</span>
+      <div class="step now"><img src="img/lotus-buds.jpg" alt=""><span>now</span></div>
+      <span class="pin" style="position:static;margin-left:8px">4</span>
+    </div>
+  </div>
+
+  <div class="legend"><ol>
+    <li>The design you have now, built and checked.</li>
+    <li>Six versions, each one change away, with the change said in words and its check shown. One that clashes says so before you pick it. (The pictures here are other looks standing in for real variations.)</li>
+    <li>Steer what the six change: anything, just the petals, the arrangement or the wall size.</li>
+    <li>Every pick is kept. Click any earlier one to go back to it; nothing is lost.</li>
+  </ol></div>
+
+  <div class="notes">
+    <section><h2>What changes</h2><ul>
+      <li>The main way to design is comparing pictures side by side, not moving sliders.</li>
+      <li>Opens on a gallery of the looks; after that, this screen.</li>
+      <li>A trail of picks replaces undo.</li>
+      <li>The current sidebar stays behind "Fine-tune with sliders".</li>
+    </ul></section>
+    <section><h2>Why</h2><ul>
+      <li>"Hard to get a good design" is a taste problem more than a controls problem. It is easier to say "that one" than to know that tilt at rim should be 44°.</li>
+      <li>It hides which of 40 settings matter: the editor picks changes that make a visible difference.</li>
+      <li>Because each version is checked first, you steer away from clashes instead of finding them later.</li>
+    </ul></section>
+    <section class="cost"><h2>⚖ What it costs</h2><ul>
+      <li>Medium to large: about 1 to 2 weeks.</li>
+      <li>Six extra pictures each round. Drafts (<code>showDraft</code>) are quick; render them off-screen into small images. Full checks on six designs take about 6 × 1.5 s in the worker pool, so run them after the pictures appear.</li>
+      <li>Needs rules for "one sensible change" per setting, so the versions differ enough to choose between.</li>
+      <li>Fine control is one click further away; a maker after an exact size still needs the sliders.</li>
+    </ul></section>
+  </div>
+</div>
+</body>
+</html>

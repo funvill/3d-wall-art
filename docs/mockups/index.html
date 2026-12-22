@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal wall editor: review and four mockups</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { background: var(--panel); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 80px; }
+  .hero { background: var(--stage); color: var(--stage-ink); }
+  .hero .strip { display: grid; grid-template-columns: repeat(8, 1fr); }
+  .hero .strip img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .hero .text { max-width: 1080px; margin: 0 auto; padding: 28px 24px 32px; }
+  .hero h1 { font-size: 40px; line-height: 1.1; margin: 0 0 10px; color: #fff; }
+  .hero p { margin: 0; max-width: 68ch; font-size: 16px; color: #c9cdd2; }
+  h2 { font-size: 26px; margin: 48px 0 6px; }
+  h2 + p.lead { margin: 0 0 18px; color: var(--muted); max-width: 70ch; }
+  .problems { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; margin: 0; padding: 0; list-style: none; }
+  .problems li { padding: 12px 0; border-top: 1px solid var(--line); }
+  .problems b { display: block; font-family: var(--head); font-size: 16px; font-weight: 600; margin-bottom: 2px; }
+  .problems span { color: #3d434b; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .shots figure { margin: 0; }
+  .shots img { width: 100%; border: 1px solid var(--line); border-radius: 8px; display: block; }
+  .shots figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .mocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .mock { display: grid; grid-template-rows: auto auto 1fr auto; gap: 8px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px; text-decoration: none; color: var(--ink); }
+  .mock:hover { border-color: var(--accent); }
+  .mock h3 { font-size: 19px; margin: 0; }
+  .mock p { margin: 0; font-size: 14px; color: #3d434b; }
+  .mock .size { font-size: 13px; color: var(--muted); }
+  .mock.pick { border: 2px solid var(--accent); background: var(--accent-soft); }
+  table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { background: var(--field); font-family: var(--head); font-weight: 600; }
+  tbody th { font-weight: 500; }
+  td.y { color: var(--good-ink); } td.p { color: var(--warn-ink); } td.n { color: var(--muted); }
+  .rec { margin-top: 18px; padding: 20px 24px; background: var(--good-bg); border: 1px solid var(--good-line); border-radius: 12px; }
+  .rec h3 { margin: 0 0 8px; font-size: 20px; color: var(--good-ink); }
+  .rec ol { margin: 8px 0 0; padding-left: 22px; }
+  .rec li { margin: 6px 0; }
+  .method { font-size: 13px; color: var(--muted); margin-top: 32px; max-width: 75ch; }
+  @media (max-width: 860px) { .problems, .shots { grid-template-columns: 1fr; } .mocks { grid-template-columns: 1fr 1fr; } .hero .strip { grid-template-columns: repeat(4, 1fr); } }
+</style>
+</head>
+<body>
+<div class="hero">
+  <div class="strip" aria-hidden="true">
+    <img src="img/succulent.jpg" alt=""><img src="img/ocean-swell.jpg" alt=""><img src="img/lotus-buds.jpg" alt=""><img src="img/sweeping-sprouts.jpg" alt="">
+    <img src="img/crystal-burst.jpg" alt=""><img src="img/tentacles.jpg" alt=""><img src="img/flame-flower.jpg" alt=""><img src="img/scallop-shells.jpg" alt="">
+  </div>
+  <div class="text">
+    <h1>Making the petal wall editor easier to design with</h1>
+    <p>A review of the editor as it is in version 1.0.23, and four different ways it could work. The pictures above are the eight built-in looks, rendered by the real editor.</p>
+  </div>
+</div>
+
+<div class="wrap">
+  <h2>What makes it finicky now</h2>
+  <p class="lead">From using the editor on localhost: picking looks, changing outline and petals, New variation, Apply, Explode, the view buttons, and making a design that clashes. Download I did not click; its behaviour here is from the code.</p>
+  <ul class="problems">
+    <li><b>⚠ The scroll wheel changes settings</b><span>Scrolling the sidebar with the mouse over a slider moves the slider instead of the page. Three wheel clicks took Rim petal size from 1 to 0.5; another time Tilt at centre went from 65 to 75 without my noticing. Each time the build was thrown away and Download greyed out. This is a bug worth fixing on its own.</span></li>
+    <li><b>Too many controls, in a long list</b><span>31 rows show by default and over 40 with Advanced on, in 6 folders, 4 of them with an Advanced part. The sticky header takes about 210 of 768 px, so about 20 rows fit on screen at once.</span></li>
+    <li><b>The order mixes preview, design and print</b><span>Lights (preview only) comes first, then Start from a look, then Outline, Base, Petals, Layout, Printing. Tilt, which changes the look most, is fifth.</span></li>
+    <li><b>Numbers without meaning</b><span>"Reach (x hex size) 1.6", "Width (x length) 0.6", "Variation (0: petals repeat)". Nothing says which way is more open or more dramatic. The Leaning list is cut off at "Outward from the ce".</span></li>
+    <li><b>Any change throws away the checks</b><span>Moving a slider shows an unchecked draft and disables Download until you press Apply again. Apply itself is quick here (1.4 to 2.2 s for 19 to 61 bases; 9.7 s for 91 bases joined), so the button adds a step without saving much.</span></li>
+    <li><b>Problems come as lists of numbers</b><span>A design with long, flat petals reported "45 problems": 45 lines like "petal 2 hits petal 3". A supports warning listed 40 petal numbers. Nothing says which setting to change, or how far.</span></li>
+    <li><b>Controls reset each other without warning</b><span>Picking a shape resets your petal settings. Picking a look resets nearly everything, then the list goes back to "Choose…", so you can't see which look you started from. Switching outline swaps which size sliders exist.</span></li>
+    <li><b>No undo, and variations can't be got back</b><span>New variation is greyed out at first (Variation is 0) with only a hover tip to say why. Once on, it replaces the seed, and the last variation is gone.</span></li>
+    <li><b>The default view hides the shape</b><span>Front-on with the room at 10% light, the depth that tilt and lean make is hard to judge; Side and 45° are a click away but easy to forget. Long petals run off the edge of the frame.</span></li>
+    <li><b>Buttons move and look alike</b><span>Eight buttons wrap in the header; when Explode becomes "Put together" the row reflows and Turn lights off jumps. Toggles that are on use the same dark green as Apply, so "on" looks like "do this".</span></li>
+  </ul>
+  <div class="shots">
+    <figure><img src="img/current-editor.jpg" alt="The current editor with a 61-base design and the settings list"><figcaption>Now: a long list beside the view, with the header and checks taking the top of the sidebar.</figcaption></figure>
+    <figure><img src="img/clash.jpg" alt="The current editor showing a design whose petals clash, in red"><figcaption>Now: a clashing design. The wall goes red and the list says which petals, not what to do.</figcaption></figure>
+  </div>
+
+  <h2>Four mockups</h2>
+  <p class="lead">Each one opens to its main screen, with numbered notes, what it changes, why, and what it would cost to build in this code.</p>
+  <div class="mocks">
+    <a class="mock pick" href="a-tidy-sidebar.html"><h3>A. Tidy sidebar</h3><p>Same editor, cleaned up. Nine key settings in plain words, the rest in drawers, checks run by themselves, undo, Download always in view.</p><span></span><span class="size">✓ Recommended first. About 2 to 4 days.</span></a>
+    <a class="mock" href="b-pick-and-refine.html"><h3>B. Pick and refine</h3><p>Design by choosing. Six checked versions of your design, each one change away; pick one and get six more. A trail keeps every pick.</p><span></span><span class="size">About 1 to 2 weeks.</span></a>
+    <a class="mock" href="c-guided-steps.html"><h3>C. Guided steps</h3><p>Wall, petals, arrangement, check and print, one short page each, with a petal close-up and the view that suits each step.</p><span></span><span class="size">About 1 week.</span></a>
+    <a class="mock" href="d-shape-in-the-view.html"><h3>D. Shape it in the view</h3><p>Drag petal tips and a tilt curve on the model. Problems are marked on the wall with a fix you can apply.</p><span></span><span class="size">About 2 to 3 weeks, some unknowns.</span></a>
+  </div>
+
+  <table>
+    <thead><tr><th>Problem</th><th>A. Tidy</th><th>B. Pick</th><th>C. Steps</th><th>D. In view</th></tr></thead>
+    <tbody>
+      <tr><th>Wheel changes settings</th><td class="y">fixed</td><td class="y">fixed</td><td class="y">fixed</td><td class="y">fixed</td></tr>
+      <tr><th>Too many controls</th><td class="y">9 shown</td><td class="y">sliders rarely needed</td><td class="y">4 to 6 per step</td><td class="p">fewer, but sliders stay</td></tr>
+      <tr><th>Unclear order</th><td class="y">look, wall, petals, arrangement</td><td class="p">no order needed</td><td class="y">clearest</td><td class="n">no change</td></tr>
+      <tr><th>Checks lost on every change</th><td class="y">auto-check</td><td class="y">versions checked first</td><td class="p">checked at the end</td><td class="y">auto-check</td></tr>
+      <tr><th>Problems as numbers</th><td class="p">clearer text</td><td class="y">clashing versions flagged</td><td class="p">sends you back a step</td><td class="y">fix you can apply</td></tr>
+      <tr><th>Settings reset each other</th><td class="y">undo</td><td class="y">trail of picks</td><td class="y">asks first</td><td class="p">undo</td></tr>
+      <tr><th>Finding a good design</th><td class="p">a little</td><td class="y">the main point</td><td class="n">a little</td><td class="p">by feel</td></tr>
+    </tbody>
+  </table>
+
+  <div class="rec">
+    <h3>✓ Recommendation: A now, then add B's "Try one of these" to it</h3>
+    <ol>
+      <li><b>Fix the scroll-wheel bug straight away.</b> It is the most finicky thing found, and the fix is small, whatever you pick.</li>
+      <li><b>Build A.</b> It removes most of the fighting with the tool for a few days' work, keeps the engine as it is, and keeps the sliders you already know.</li>
+      <li><b>Then add B's six versions as a panel in A.</b> That is the part that answers "hard to get a good design": choosing between pictures is easier than guessing numbers, and each version is checked before you pick it.</li>
+      <li><b>Later, borrow from D:</b> the tilt curve and "apply this fix" for clashes. Leave the full drag-on-the-model idea unless the others fall short.</li>
+      <li>C suits a first-time visitor more than you; take its petal close-up idea rather than the whole flow.</li>
+    </ol>
+  </div>
+  <p class="method">Mockups are static pictures, not working editors. The renders are screenshots of the real editor; in B the six versions are other looks standing in for real variations. Day estimates are rough, for one person who knows the code.</p>
+</div>
+</body>
+</html>

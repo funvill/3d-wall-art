@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup A: tidy sidebar</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .screen { grid-template-columns: 1fr 330px; }
+  aside { position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 0; border-left: 1px solid var(--line); }
+  aside > header { padding: 12px 16px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
+  aside > header h1 { font-size: 17px; margin: 0; }
+  aside > header span { font-size: 12px; color: var(--muted); }
+  .scroll { overflow: auto; padding: 12px 16px; display: grid; gap: 16px; align-content: start; }
+  .group h2 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
+  .group { display: grid; gap: 12px; }
+  .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .looks .card img { aspect-ratio: 1; object-fit: cover; }
+  .looks .card .name { font-size: 11px; padding: 2px 4px 4px; }
+  .shape-now { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .shape-now .sprite { width: 56px; height: 56px; border-radius: 6px; background-position: -819px -364px; background-size: 1024px 768px; }
+  .seed { display: flex; align-items: center; gap: 6px; }
+  .seed button { padding: 4px 9px; }
+  .drawer { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--paper);
+    border: 1px solid var(--line); border-radius: 8px; }
+  .drawer span { color: var(--muted); font-size: 13px; }
+  footer.actions { padding: 12px 16px; border-top: 1px solid var(--line); background: var(--paper); display: grid; gap: 8px; }
+  footer.actions .main { display: flex; gap: 8px; }
+  footer.actions .main .primary { flex: 1; }
+  footer.actions p { margin: 0; font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="crumbs"><a href="index.html">All mockups</a></p>
+  <header>
+    <h1>A. Tidy sidebar</h1>
+    <p>The same editor, cleaned up: the settings that shape the look come first and in plain words, everything else goes in two drawers, the checks run by themselves, and Download is always in the same place.</p>
+  </header>
+
+  <div class="screen" role="img" aria-label="Mockup of the tidy sidebar editor">
+    <div class="stage">
+      <img class="render" src="img/lotus-45.jpg" alt="">
+      <div class="overlay" style="top:14px;left:14px">
+        <span class="chip good">✓ Checked: no clashes, prints without supports</span>
+      </div>
+      <div class="overlay" style="top:14px;right:14px">
+        <div class="seg"><button>Front</button><button aria-pressed="true">45°</button><button>Side</button></div>
+        <button>Explode</button>
+      </div>
+      <div class="overlay" style="bottom:14px;left:14px">
+        <span class="chip dark">💡 Lights: warm centre ▾</span>
+        <span class="chip dark">Room light ▾</span>
+      </div>
+      <div class="overlay" style="bottom:14px;right:14px">
+        <button title="Undo">↶ Undo</button><button title="Redo">↷ Redo</button>
+      </div>
+      <span class="pin" style="top:52px;left:24px">1</span>
+      <span class="pin" style="bottom:52px;left:24px">2</span>
+      <span class="pin" style="bottom:52px;right:24px">3</span>
+    </div>
+
+    <aside>
+      <header><h1>Petal wall</h1><span>1.1.0</span></header>
+      <div class="scroll">
+        <div class="group">
+          <h2>Start from a look</h2>
+          <div class="looks">
+            <button class="card"><img src="img/succulent.jpg" alt=""><div class="name">Succulent</div></button>
+            <button class="card" aria-selected="true"><img src="img/lotus-buds.jpg" alt=""><div class="name">Lotus buds</div></button>
+            <button class="card"><img src="img/crystal-burst.jpg" alt=""><div class="name">Crystal</div></button>
+            <button class="card"><img src="img/scallop-shells.jpg" alt=""><div class="name">Shells</div></button>
+          </div>
+        </div>
+        <div class="group">
+          <h2>Wall</h2>
+          <div class="seg"><button>Hexagon</button><button>Round</button><button aria-pressed="true">Rectangle</button></div>
+          <div class="row"><div class="top"><b>Size</b><span>360 × 260 mm, 47 bases</span></div>
+            <div class="slider"><i style="width:62%"></i><s style="left:62%"></s></div></div>
+        </div>
+        <div class="group">
+          <h2>Petals</h2>
+          <div class="shape-now"><div class="sprite"></div><div><b>Lotus bud</b><br><span style="color:var(--muted);font-size:12px">full tile</span></div><button>Change</button></div>
+          <div class="row"><div class="top"><b>Length</b><span>long</span></div>
+            <div class="slider"><i style="width:65%"></i><s style="left:65%"></s></div><div class="ends"><span>stubby</span><span>long</span></div></div>
+          <div class="row"><div class="top"><b>Fullness</b><span>slim</span></div>
+            <div class="slider"><i style="width:30%"></i><s style="left:30%"></s></div><div class="ends"><span>slim</span><span>full</span></div></div>
+        </div>
+        <div class="group">
+          <h2>Arrangement</h2>
+          <div class="row"><div class="top"><b>Openness</b><span>closes toward the rim</span></div>
+            <div class="slider"><i style="width:40%"></i><s style="left:40%"></s></div><div class="ends"><span>flat, open</span><span>upright, closed</span></div></div>
+          <div class="row"><div class="top"><b>Spiral</b><span>none</span></div>
+            <div class="slider"><i style="width:50%"></i><s style="left:50%"></s></div><div class="ends"><span>left</span><span>right</span></div></div>
+          <div class="row"><div class="top"><b>Variety</b><span>a little</span></div>
+            <div class="slider"><i style="width:20%"></i><s style="left:20%"></s></div></div>
+          <div class="seed"><button title="Previous variation">◀</button><span>Variation 3 of the ones you tried</span><button title="Next, new variation">▶</button></div>
+        </div>
+        <button class="drawer"><b>More shaping</b><span>14 settings ▸</span></button>
+        <button class="drawer"><b>Printing and fit</b><span>6 settings ▸</span></button>
+      </div>
+      <footer class="actions">
+        <div class="main"><button class="primary">⤓ Download parts (zip)</button><button>Test pack</button></div>
+        <p>47 bases, 47 petals of 6 types. <a href="#">Save preset</a> · <a href="#">Copy link</a></p>
+      </footer>
+      <span class="pin" style="top:120px;right:24px">4</span>
+      <span class="pin" style="top:430px;right:24px">5</span>
+      <span class="pin" style="top:595px;right:24px">6</span>
+      <span class="pin" style="bottom:72px;right:24px">7</span>
+    </aside>
+  </div>
+
+  <div class="legend"><ol>
+    <li>No Apply button. A draft shows at once while you drag; the real build and its checks run by themselves a moment after you stop, and the result shows here.</li>
+    <li>Lights are preview only, so they live on the view, not in the design settings.</li>
+    <li>Undo and redo for every change, including New variation and picking a look.</li>
+    <li>Looks are pictures, and the one you started from stays marked.</li>
+    <li>Sliders say what they do in words at both ends. Openness is one control for tilt at centre and rim; the two separate angles move to More shaping. Sliders ignore the scroll wheel.</li>
+    <li>Variations step back and forward, so a good one is never lost.</li>
+    <li>Download sits at the bottom, always visible. It waits only while a build is running.</li>
+  </ol></div>
+
+  <div class="notes">
+    <section><h2>What changes</h2><ul>
+      <li>Visible settings drop from 31 to 9; the rest sit in two drawers, and the lights move to the view.</li>
+      <li>Order follows how a design is made: look, wall, petals, arrangement.</li>
+      <li>Apply goes; checks run on their own after a pause.</li>
+      <li>Undo, redo and back/forward through variations.</li>
+    </ul></section>
+    <section><h2>Why</h2><ul>
+      <li>Most of the finicky moments I hit were the sidebar itself: a wheel scroll that changed a slider, a long list, numbers without meaning, and lost work.</li>
+      <li>A build took 1.4 to 2.2 s for 19 to 61 bases, so running it automatically is cheap. The biggest (91 bases, joined) took 9.7 s: show it as "Checking…" and let editing carry on.</li>
+    </ul></section>
+    <section class="cost"><h2>⚖ What it costs</h2><ul>
+      <li>Small: about 2 to 4 days. Most of it is regrouping <code>FOLDERS</code> in <code>app.js</code> and new labels.</li>
+      <li>Openness needs a mapping from one slider to tilt at centre and rim (and back, for old links).</li>
+      <li>Undo is a list of settings snapshots; auto-build reuses the cancel that <code>giveUp()</code> already does.</li>
+      <li>lil-gui can stay, with the wheel turned off, or be replaced by plain HTML controls.</li>
+      <li>It doesn't help much with finding a good design, only with not fighting the tool.</li>
+    </ul></section>
+  </div>
+</div>
+</body>
+</html>

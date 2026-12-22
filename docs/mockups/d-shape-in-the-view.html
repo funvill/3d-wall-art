@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup D: shape it in the view</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .screen { grid-template-columns: 64px 1fr 300px; }
+  .tools { display: grid; align-content: start; gap: 6px; padding: 10px 8px; background: var(--paper); border-right: 1px solid var(--line); }
+  .tools button { display: grid; justify-items: center; gap: 2px; padding: 8px 2px; font-size: 11px; white-space: normal; }
+  .tools button b { font-size: 18px; font-weight: 400; line-height: 1; }
+  .tools button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .stage .shot { position: absolute; inset: 0; background: #3f4143 url(img/clash.jpg) no-repeat; background-size: auto 112%; background-position: 0 100%; }
+  .handle { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ffd84d; border: 2px solid #222; box-shadow: 0 0 0 4px rgb(255 216 77 / .35); }
+  .profile { position: absolute; left: 14px; right: 14px; bottom: 14px; background: rgb(255 255 255 / .95); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .profile .top { display: flex; justify-content: space-between; font-size: 13px; }
+  .profile .top b { font-weight: 600; }
+  .profile svg { display: block; width: 100%; height: 92px; }
+  .issues { position: relative; padding: 14px 16px; display: grid; gap: 12px; align-content: start; border-left: 1px solid var(--line); overflow: auto; }
+  .issues h2 { font-size: 16px; margin: 0; }
+  .issue { background: var(--bad-bg); border: 1px solid var(--bad-line); border-radius: 10px; padding: 10px 12px; color: var(--bad-ink); }
+  .issue p { margin: 0 0 8px; }
+  .issue .fixes { display: grid; gap: 6px; }
+  .issue .fixes button { text-align: left; white-space: normal; color: var(--ink); }
+  .issue .fixes small { color: var(--muted); display: block; }
+  .issue.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+  .side-foot { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="crumbs"><a href="index.html">All mockups</a></p>
+  <header>
+    <h1>D. Shape it in the view</h1>
+    <p>Grab the design itself. Drag a petal's tip to make every petal longer, drag the points on the tilt curve to open or close the rings, and when something clashes, the editor marks it on the wall and offers the smallest change that fixes it.</p>
+  </header>
+
+  <div class="screen" role="img" aria-label="Mockup of the direct manipulation editor">
+    <div class="tools">
+      <button aria-pressed="true"><b>⤢</b>Petal</button>
+      <button><b>∠</b>Tilt</button>
+      <button><b>↻</b>Spin</button>
+      <button><b>⬡</b>Wall</button>
+      <button><b>✋</b>Look</button>
+      <span class="pin" style="position:static;justify-self:center">1</span>
+    </div>
+    <div class="stage">
+      <div class="shot"></div>
+      <span class="handle" style="top:183px;left:435px"></span>
+      <div class="overlay" style="top:170px;right:184px"><span class="chip">Drag the tip: length 2.5 × base</span></div>
+      <div class="overlay" style="top:14px;left:14px"><span class="chip bad">⚠ 45 clashes, ring 2</span></div>
+      <div class="overlay" style="top:14px;right:14px"><div class="seg"><button aria-pressed="true">Front</button><button>45°</button><button>Side</button></div></div>
+      <div class="profile">
+        <div class="top"><b>Tilt from centre to rim</b><span>centre 35° · rim 35° · drag the points</span></div>
+        <svg viewBox="0 0 600 92" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" y1="80" x2="600" y2="80" stroke="#cfd3d8"/>
+          <text x="2" y="12" font-size="11" fill="#5f666f">upright</text><text x="2" y="76" font-size="11" fill="#5f666f">flat</text>
+          <rect x="300" y="0" width="300" height="80" fill="#fdecea"/>
+          <text x="450" y="14" font-size="11" fill="#8c1d13" text-anchor="middle">clashes here</text>
+          <path d="M60 52 L 540 52" stroke="#2f5d50" stroke-width="3" fill="none"/>
+          <path d="M60 52 C 250 52, 380 34, 540 26" stroke="#2f5d50" stroke-width="2" stroke-dasharray="5 5" fill="none"/>
+          <circle cx="60" cy="52" r="8" fill="#fff" stroke="#2f5d50" stroke-width="3"/>
+          <circle cx="540" cy="52" r="8" fill="#fff" stroke="#2f5d50" stroke-width="3"/>
+          <text x="60" y="76" font-size="11" fill="#5f666f" text-anchor="middle">centre</text>
+          <text x="540" y="76" font-size="11" fill="#5f666f" text-anchor="middle">rim</text>
+        </svg>
+      </div>
+      <span class="pin" style="top:70px;left:360px">2</span>
+      <span class="pin" style="bottom:150px;right:24px">3</span>
+    </div>
+    <div class="issues">
+      <h2>Needs fixing</h2>
+      <div class="issue">
+        <p><b>⚠ Petals on ring 2 hit their neighbours</b><br>45 clashes. They are long and lie flat, so they overlap.</p>
+        <div class="fixes">
+          <button>Tilt the rim up to 48°<small>smallest change that clears them all</small></button>
+          <button>Shorten petals to 1.9 × base<small>clears 41 of 45</small></button>
+          <button>Show me where</button>
+        </div>
+      </div>
+      <div class="issue warn">
+        <p><b>⚠ 12 petals need supports to print</b><br>Their undersides lean up to 64°.</p>
+        <div class="fixes"><button>Show the steep faces</button></div>
+      </div>
+      <div class="side-foot">
+        <button disabled>⤓ Download parts</button>
+        <span style="font-size:12.5px;color:var(--muted)">Download is ready once nothing clashes, or <a href="#">download anyway</a>.</span>
+      </div>
+      <span class="pin" style="top:60px;right:10px">4</span>
+    </div>
+  </div>
+
+  <div class="legend"><ol>
+    <li>Tools say what dragging does: shape the petal, tilt, spin, size the wall, or just look around.</li>
+    <li>Pick any petal and drag its tip or edge. Every petal follows, since they share one shape; the label says the number you are setting.</li>
+    <li>Tilt as a curve you drag, from centre to rim. It replaces Tilt at centre, Tilt at rim and Tilt curve, and shows where clashes start.</li>
+    <li>Problems in words with a fix you can apply, instead of 45 lines of "petal 2 hits petal 3".</li>
+  </ol></div>
+
+  <div class="notes">
+    <section><h2>What changes</h2><ul>
+      <li>Most shaping happens on the model, not in a list.</li>
+      <li>Tilt becomes a curve you edit; length and width become handles.</li>
+      <li>Every problem comes with a suggested fix and a button to apply it.</li>
+    </ul></section>
+    <section><h2>Why</h2><ul>
+      <li>Today a clash design shows 45 lines of petal numbers and a red wall, and no hint which setting to move or how far.</li>
+      <li>Tilt at centre, Tilt at rim and Tilt curve work together, but they are three separate sliders, the curve one hidden under Advanced.</li>
+      <li>You see the cause and the change in the same place.</li>
+    </ul></section>
+    <section class="cost"><h2>⚖ What it costs</h2><ul>
+      <li>Large: about 2 to 3 weeks, with some unknowns.</li>
+      <li>Picking petals in three.js, drag handles that map to settings, and a curve editor.</li>
+      <li>Suggested fixes mean trying candidate settings and running the clash check on each, a small search in the worker pool.</li>
+      <li>Hard on touch screens and with a mouse that isn't precise; the sliders still need to exist as a fallback.</li>
+    </ul></section>
+  </div>
+</div>
+</body>
+</html>

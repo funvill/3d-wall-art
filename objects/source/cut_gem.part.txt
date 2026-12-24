@@ -1,0 +1,124 @@
+partdown 2
+part "Cut gem" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 39 in 37..41 "Height of the gem above the foot"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param wall: length = 0.85 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.08 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 47 deg + 20 deg * chance(5)
+
+  // An uneven six-sided outline: its sides keep their directions at any size, so every facet between two of them is flat.
+  // inset moves all six sides in, and pick chooses which side comes first
+  let uneven = [1, 0.88, 1.07, 0.94, 1.1, 0.9, 1, 0.88, 1.07, 0.94, 1.1, 0.9, 1]
+  let side_at = formula(k, r, inset, pick, is: max(0.3, r * uneven[k + pick] - inset))
+  let corner_of = formula(a, b, way, is: [a * cos(way) - (b - a / 2) / 0.8660254 * sin(way), a * sin(way) + (b - a / 2) / 0.8660254 * cos(way)])
+  let corner = formula(k, r, inset, pick, is: corner_of(side_at(k, r, inset, pick), side_at(k + 1 - 6 * floor((k + 1) / 6), r, inset, pick), 60 deg * k))
+  // A crystal's own directions: it leans by lean towards way
+  let axis = formula(way, lean, is: [sin(lean) * cos(heading + way), sin(lean) * sin(heading + way), cos(lean)])
+  let across = formula(way, lean, is: [cos(lean) * cos(heading + way), cos(lean) * sin(heading + way), 0 - sin(lean)])
+  // A point along its middle: it starts at the distance out in the direction from, at the height h
+  let along = formula(from, out, h, way, lean, far, is: [out * cos(heading + from) + far * sin(lean) * cos(heading + way), out * sin(heading + from) + far * sin(lean) * sin(heading + way), foot_high + h + far * cos(lean)])
+
+  // One large brilliant-cut gem. It starts with its eight main facets above and below the girdle...
+  sketch main_top on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.3128 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 0.8440 * tall), 22.5 deg) }
+  sketch main_girdle_high on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.0282 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 1.0974 * tall), 22.5 deg) }
+  sketch main_girdle_low on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.0282 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 1.0974 * tall), 22.5 deg) }
+  sketch main_low on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.5641 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 0.1981 * tall), 22.5 deg) }
+  crown = loft([main_girdle_high, main_top])
+  girdle = loft([main_girdle_low, main_girdle_high])
+  pavilion = loft([main_low, main_girdle_low])
+  // ...then each ring of smaller facets trims it: round the girdle, above it, below it, and the stars beside the table
+  sketch edge_a on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.6667 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 1.0974 * tall), 0 deg) }
+  sketch edge_b on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.3590 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 1.0974 * tall), 0 deg) }
+  edge = cut(loft: [edge_a, edge_b], outside: true)
+  sketch upper_a on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.6667 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 1.5760 * tall), 0 deg) }
+  sketch upper_b on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.3590 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 0.8696 * tall), 0 deg) }
+  upper = cut(loft: [upper_a, upper_b], outside: true)
+  sketch lower_a on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.6667 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 0.2361 * tall), 0 deg) }
+  sketch lower_b on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.3590 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(16, across: 1.6197 * tall), 0 deg) }
+  lower = cut(loft: [lower_a, lower_b], outside: true)
+  sketch stars_a on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, -0.6667 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 2.8300 * tall), 0 deg) }
+  sketch stars_b on place(origin: along(0 deg, -1, 0.5949 * tall, 0 deg, 35 deg, 0.3590 * tall), z: axis(0 deg, 35 deg), x: across(0 deg, 35 deg)) { o = turn(ngon(8, across: 0.7787 * tall), 0 deg) }
+  stars = cut(loft: [stars_a, stars_b], outside: true)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+
+  // Rough rock that holds the gem, highest where the gem leans
+  sketch rock_0 on xy(foot_high + 0) { o = polygon([corner_of(24.7, 24.7, 0 deg), corner_of(24.7, 24.7, 60 deg), corner_of(24.7, 24.7, 120 deg), corner_of(24.7, 24.7, 180 deg), corner_of(24.7, 24.7, 240 deg), corner_of(24.7, 24.7, 300 deg)]) }
+  sketch rock_1 on xy(foot_high + 7) { o = polygon([corner_of(19.5, 21, 0 deg), corner_of(21, 18.5, 60 deg), corner_of(18.5, 17.5, 120 deg), corner_of(17.5, 16.5, 180 deg), corner_of(16.5, 19, 240 deg), corner_of(19, 19.5, 300 deg)]) }
+  sketch rock_2 on xy(foot_high + 14) { o = polygon([corner_of(15.4, 17.8, 0 deg), corner_of(17.8, 15, 60 deg), corner_of(15, 13.4, 120 deg), corner_of(13.4, 12.8, 180 deg), corner_of(12.8, 14.6, 240 deg), corner_of(14.6, 15.4, 300 deg)]) }
+  sketch rock_3 on xy(foot_high + 20) { o = polygon([corner_of(8.5, 8.5, 0 deg), corner_of(8.5, 8.5, 60 deg), corner_of(8.5, 8.5, 120 deg), corner_of(8.5, 8.5, 180 deg), corner_of(8.5, 8.5, 240 deg), corner_of(8.5, 8.5, 300 deg)]) }
+  rock_0_body = loft([rock_0, rock_1])
+  rock_1_body = loft([rock_1, rock_2])
+  rock_2_body = loft([rock_2, rock_3])
+  sketch stone_a_a on place(origin: along(8 deg, 17, 6, 8 deg, 12 deg, -3), z: axis(8 deg, 12 deg), x: across(8 deg, 12 deg)) { o = turn(polygon([corner(0, 6.9, 0, 1), corner(1, 6.9, 0, 1), corner(2, 6.9, 0, 1), corner(3, 6.9, 0, 1), corner(4, 6.9, 0, 1), corner(5, 6.9, 0, 1)]), 20 deg) }
+  sketch stone_a_b on place(origin: along(8 deg, 17, 6, 8 deg, 12 deg, 8.5), z: axis(8 deg, 12 deg), x: across(8 deg, 12 deg)) { o = move(turn(polygon([corner(0, 3.6, 0, 1), corner(1, 3.6, 0, 1), corner(2, 3.6, 0, 1), corner(3, 3.6, 0, 1), corner(4, 3.6, 0, 1), corner(5, 3.6, 0, 1)]), 20 deg), [0.72, -0.6]) }
+  stone_a = loft([stone_a_a, stone_a_b])
+  sketch stone_b_a on place(origin: along(-28 deg, 18.4, 3, -28 deg, 16 deg, -3), z: axis(-28 deg, 16 deg), x: across(-28 deg, 16 deg)) { o = turn(polygon([corner(0, 5.75, 0, 3), corner(1, 5.75, 0, 3), corner(2, 5.75, 0, 3), corner(3, 5.75, 0, 3), corner(4, 5.75, 0, 3), corner(5, 5.75, 0, 3)]), 50 deg) }
+  sketch stone_b_b on place(origin: along(-28 deg, 18.4, 3, -28 deg, 16 deg, 8), z: axis(-28 deg, 16 deg), x: across(-28 deg, 16 deg)) { o = move(turn(polygon([corner(0, 3, 0, 3), corner(1, 3, 0, 3), corner(2, 3, 0, 3), corner(3, 3, 0, 3), corner(4, 3, 0, 3), corner(5, 3, 0, 3)]), 50 deg), [0.6, -0.5]) }
+  stone_b = loft([stone_b_a, stone_b_b])
+  sketch stone_c_a on place(origin: along(36 deg, 17.6, 3.5, 36 deg, 15 deg, -3), z: axis(36 deg, 15 deg), x: across(36 deg, 15 deg)) { o = turn(polygon([corner(0, 5.75, 0, 2), corner(1, 5.75, 0, 2), corner(2, 5.75, 0, 2), corner(3, 5.75, 0, 2), corner(4, 5.75, 0, 2), corner(5, 5.75, 0, 2)]), 5 deg) }
+  sketch stone_c_b on place(origin: along(36 deg, 17.6, 3.5, 36 deg, 15 deg, 9.5), z: axis(36 deg, 15 deg), x: across(36 deg, 15 deg)) { o = move(turn(polygon([corner(0, 3, 0, 2), corner(1, 3, 0, 2), corner(2, 3, 0, 2), corner(3, 3, 0, 2), corner(4, 3, 0, 2), corner(5, 3, 0, 2)]), 5 deg), [0.6, -0.5]) }
+  stone_c = loft([stone_c_a, stone_c_b])
+  sketch stone_d_a on place(origin: along(72 deg, 18.6, 2.5, 72 deg, 18 deg, -3), z: axis(72 deg, 18 deg), x: across(72 deg, 18 deg)) { o = turn(polygon([corner(0, 5.29, 0, 4), corner(1, 5.29, 0, 4), corner(2, 5.29, 0, 4), corner(3, 5.29, 0, 4), corner(4, 5.29, 0, 4), corner(5, 5.29, 0, 4)]), 35 deg) }
+  sketch stone_d_b on place(origin: along(72 deg, 18.6, 2.5, 72 deg, 18 deg, 8), z: axis(72 deg, 18 deg), x: across(72 deg, 18 deg)) { o = move(turn(polygon([corner(0, 2.76, 0, 4), corner(1, 2.76, 0, 4), corner(2, 2.76, 0, 4), corner(3, 2.76, 0, 4), corner(4, 2.76, 0, 4), corner(5, 2.76, 0, 4)]), 35 deg), [0.552, -0.46]) }
+  stone_d = loft([stone_d_a, stone_d_b])
+  sketch stone_e_a on place(origin: along(112 deg, 18, 3, 112 deg, 20 deg, -3), z: axis(112 deg, 20 deg), x: across(112 deg, 20 deg)) { o = turn(polygon([corner(0, 5.75, 0, 0), corner(1, 5.75, 0, 0), corner(2, 5.75, 0, 0), corner(3, 5.75, 0, 0), corner(4, 5.75, 0, 0), corner(5, 5.75, 0, 0)]), 14 deg) }
+  sketch stone_e_b on place(origin: along(112 deg, 18, 3, 112 deg, 20 deg, 8.5), z: axis(112 deg, 20 deg), x: across(112 deg, 20 deg)) { o = move(turn(polygon([corner(0, 3, 0, 0), corner(1, 3, 0, 0), corner(2, 3, 0, 0), corner(3, 3, 0, 0), corner(4, 3, 0, 0), corner(5, 3, 0, 0)]), 14 deg), [0.6, -0.5]) }
+  stone_e = loft([stone_e_a, stone_e_b])
+  sketch stone_f_a on place(origin: along(150 deg, 18.8, 1.5, 150 deg, 22 deg, -3), z: axis(150 deg, 22 deg), x: across(150 deg, 22 deg)) { o = turn(polygon([corner(0, 5.06, 0, 5), corner(1, 5.06, 0, 5), corner(2, 5.06, 0, 5), corner(3, 5.06, 0, 5), corner(4, 5.06, 0, 5), corner(5, 5.06, 0, 5)]), 44 deg) }
+  sketch stone_f_b on place(origin: along(150 deg, 18.8, 1.5, 150 deg, 22 deg, 7), z: axis(150 deg, 22 deg), x: across(150 deg, 22 deg)) { o = move(turn(polygon([corner(0, 2.64, 0, 5), corner(1, 2.64, 0, 5), corner(2, 2.64, 0, 5), corner(3, 2.64, 0, 5), corner(4, 2.64, 0, 5), corner(5, 2.64, 0, 5)]), 44 deg), [0.528, -0.44]) }
+  stone_f = loft([stone_f_a, stone_f_b])
+  sketch stone_g_a on place(origin: along(188 deg, 17, 2, 188 deg, 24 deg, -3), z: axis(188 deg, 24 deg), x: across(188 deg, 24 deg)) { o = turn(polygon([corner(0, 5.75, 0, 1), corner(1, 5.75, 0, 1), corner(2, 5.75, 0, 1), corner(3, 5.75, 0, 1), corner(4, 5.75, 0, 1), corner(5, 5.75, 0, 1)]), 28 deg) }
+  sketch stone_g_b on place(origin: along(188 deg, 17, 2, 188 deg, 24 deg, 9), z: axis(188 deg, 24 deg), x: across(188 deg, 24 deg)) { o = move(turn(polygon([corner(0, 3, 0, 1), corner(1, 3, 0, 1), corner(2, 3, 0, 1), corner(3, 3, 0, 1), corner(4, 3, 0, 1), corner(5, 3, 0, 1)]), 28 deg), [0.6, -0.5]) }
+  stone_g = loft([stone_g_a, stone_g_b])
+  sketch stone_h_a on place(origin: along(222 deg, 19, 1.5, 222 deg, 20 deg, -3), z: axis(222 deg, 20 deg), x: across(222 deg, 20 deg)) { o = turn(polygon([corner(0, 4.83, 0, 3), corner(1, 4.83, 0, 3), corner(2, 4.83, 0, 3), corner(3, 4.83, 0, 3), corner(4, 4.83, 0, 3), corner(5, 4.83, 0, 3)]), 3 deg) }
+  sketch stone_h_b on place(origin: along(222 deg, 19, 1.5, 222 deg, 20 deg, 6.5), z: axis(222 deg, 20 deg), x: across(222 deg, 20 deg)) { o = move(turn(polygon([corner(0, 2.52, 0, 3), corner(1, 2.52, 0, 3), corner(2, 2.52, 0, 3), corner(3, 2.52, 0, 3), corner(4, 2.52, 0, 3), corner(5, 2.52, 0, 3)]), 3 deg), [0.504, -0.42]) }
+  stone_h = loft([stone_h_a, stone_h_b])
+  sketch stone_i_a on place(origin: along(262 deg, 18.8, 2, 262 deg, 18 deg, -3), z: axis(262 deg, 18 deg), x: across(262 deg, 18 deg)) { o = turn(polygon([corner(0, 5.52, 0, 2), corner(1, 5.52, 0, 2), corner(2, 5.52, 0, 2), corner(3, 5.52, 0, 2), corner(4, 5.52, 0, 2), corner(5, 5.52, 0, 2)]), 52 deg) }
+  sketch stone_i_b on place(origin: along(262 deg, 18.8, 2, 262 deg, 18 deg, 8), z: axis(262 deg, 18 deg), x: across(262 deg, 18 deg)) { o = move(turn(polygon([corner(0, 2.88, 0, 2), corner(1, 2.88, 0, 2), corner(2, 2.88, 0, 2), corner(3, 2.88, 0, 2), corner(4, 2.88, 0, 2), corner(5, 2.88, 0, 2)]), 52 deg), [0.576, -0.48]) }
+  stone_i = loft([stone_i_a, stone_i_b])
+  sketch stone_j_a on place(origin: along(300 deg, 19.8, 1, 300 deg, 16 deg, -3), z: axis(300 deg, 16 deg), x: across(300 deg, 16 deg)) { o = turn(polygon([corner(0, 4.37, 0, 0), corner(1, 4.37, 0, 0), corner(2, 4.37, 0, 0), corner(3, 4.37, 0, 0), corner(4, 4.37, 0, 0), corner(5, 4.37, 0, 0)]), 17 deg) }
+  sketch stone_j_b on place(origin: along(300 deg, 19.8, 1, 300 deg, 16 deg, 6.5), z: axis(300 deg, 16 deg), x: across(300 deg, 16 deg)) { o = move(turn(polygon([corner(0, 2.28, 0, 0), corner(1, 2.28, 0, 0), corner(2, 2.28, 0, 0), corner(3, 2.28, 0, 0), corner(4, 2.28, 0, 0), corner(5, 2.28, 0, 0)]), 17 deg), [0.456, -0.38]) }
+  stone_j = loft([stone_j_a, stone_j_b])
+  sketch stone_k_a on place(origin: along(131 deg, 21, 0.5, 131 deg, 14 deg, -3), z: axis(131 deg, 14 deg), x: across(131 deg, 14 deg)) { o = turn(polygon([corner(0, 2.99, 0, 2), corner(1, 2.99, 0, 2), corner(2, 2.99, 0, 2), corner(3, 2.99, 0, 2), corner(4, 2.99, 0, 2), corner(5, 2.99, 0, 2)]), 0 deg) }
+  sketch stone_k_b on place(origin: along(131 deg, 21, 0.5, 131 deg, 14 deg, 4.6), z: axis(131 deg, 14 deg), x: across(131 deg, 14 deg)) { o = move(turn(polygon([corner(0, 1.56, 0, 2), corner(1, 1.56, 0, 2), corner(2, 1.56, 0, 2), corner(3, 1.56, 0, 2), corner(4, 1.56, 0, 2), corner(5, 1.56, 0, 2)]), 0 deg), [0.312, -0.26]) }
+  stone_k = loft([stone_k_a, stone_k_b])
+  sketch stone_l_a on place(origin: along(243 deg, 21, 0.5, 243 deg, 14 deg, -3), z: axis(243 deg, 14 deg), x: across(243 deg, 14 deg)) { o = turn(polygon([corner(0, 2.99, 0, 4), corner(1, 2.99, 0, 4), corner(2, 2.99, 0, 4), corner(3, 2.99, 0, 4), corner(4, 2.99, 0, 4), corner(5, 2.99, 0, 4)]), 30 deg) }
+  sketch stone_l_b on place(origin: along(243 deg, 21, 0.5, 243 deg, 14 deg, 4.6), z: axis(243 deg, 14 deg), x: across(243 deg, 14 deg)) { o = move(turn(polygon([corner(0, 1.56, 0, 4), corner(1, 1.56, 0, 4), corner(2, 1.56, 0, 4), corner(3, 1.56, 0, 4), corner(4, 1.56, 0, 4), corner(5, 1.56, 0, 4)]), 30 deg), [0.312, -0.26]) }
+  stone_l = loft([stone_l_a, stone_l_b])
+  sketch stone_m_a on place(origin: along(18 deg, 21.2, 1, 18 deg, 12 deg, -3), z: axis(18 deg, 12 deg), x: across(18 deg, 12 deg)) { o = turn(polygon([corner(0, 3.105, 0, 5), corner(1, 3.105, 0, 5), corner(2, 3.105, 0, 5), corner(3, 3.105, 0, 5), corner(4, 3.105, 0, 5), corner(5, 3.105, 0, 5)]), 40 deg) }
+  sketch stone_m_b on place(origin: along(18 deg, 21.2, 1, 18 deg, 12 deg, 5.4), z: axis(18 deg, 12 deg), x: across(18 deg, 12 deg)) { o = move(turn(polygon([corner(0, 1.62, 0, 5), corner(1, 1.62, 0, 5), corner(2, 1.62, 0, 5), corner(3, 1.62, 0, 5), corner(4, 1.62, 0, 5), corner(5, 1.62, 0, 5)]), 40 deg), [0.324, -0.27]) }
+  stone_m = loft([stone_m_a, stone_m_b])
+
+  // Hollows it all, leaving one even skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 7.5, foot_high], [led_hole / 2 + 7.5, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

@@ -1,0 +1,99 @@
+partdown 2
+part "Pipe coral" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 62 in 45..75 "Height of the tallest pipe"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param pipe_size: ratio = 1 in 0.85..1.05 "Pipe thickness"
+  param flare: length = 1.5 in 0..2 "How far each mouth opens"
+  param mouth_slope: ratio = 0.3 in 0..0.45 "Slope of the mouths"
+  param mouth_deep: length = 7 in 5..12 "Depth of the mouths"
+  param ribs: length = 0.7 in 0..1 "How far the ribs stand out"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.1 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 23 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+
+  // A pipe standing on its own z: radius r, length long, leaving the mound at the height seat.
+  // It bulges, narrows and flares, and its ribs wind by twist
+  let up_at = formula(long, seat, t, is: seat + (long - seat) * t)
+  let rib_at = formula(r, way, h, is: [(r + ribs - 1.1) * cos(way), (r + ribs - 1.1) * sin(way), h])
+  let tilt = atan2(mouth_slope, 1)
+  let pipe = formula(r, long, seat, twist, is: group([
+    limb([[0, 0, 0], [0, 0, seat], [0, 0, up_at(long, seat, 0.3)], [0, 0, up_at(long, seat, 0.62)], [0, 0, up_at(long, seat, 0.85)], [0, 0, long]], d: [2 * r + 2, 2 * r + 2, 2 * r, 2 * r + 0.8, 2 * r, 2 * (r + flare)]),
+    limb([rib_at(r + 0.8, 0 deg, seat - 3), rib_at(r, twist * 0.3, up_at(long, seat, 0.3)), rib_at(r + 0.4, twist * 0.62, up_at(long, seat, 0.62)), rib_at(r, twist * 0.85, up_at(long, seat, 0.85)), rib_at(r + flare, twist, long)], d: 2.2, spin: 7, blend: 1.6),
+    cut(ball([48 * sin(tilt), 0, long + 48 * cos(tilt) - 0.5], d: 96), blend: 1.8),
+    cut(limb([[0, 0, long - mouth_deep + r - 1.7], [0, 0, long - 1], [0, 0, long + 9]], d: [2 * r - 2.4, 2 * (r + flare) - 2.6, 2 * (r + flare) - 1.6]), blend: 0.8),
+    // A blunt cone stands in the mouth, hollow like the rest, so light reaches nearly to the rim
+    limb([[0, 0, long - mouth_deep - 3], [0, 0, long - mouth_deep - 0.5], [0, 0, long - 2.6]], d: [2 * r - 0.9, 2 * r - 1.5, 2.4], blend: 0.8)
+  ], blend: 2))
+  // Its hollow, one wall inside, coming to a point under the mouth
+  let hollow = formula(r, long, is: limb([[0, 0, 0], [0, 0, long - mouth_deep - 2.4 - r + wall], [0, 0, long - mouth_deep - 3.6]], d: [2 * (r - wall), 2 * (r - wall), 2]))
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The mound and the pipes that grow from it. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  coral = sculpt([
+    limb([[0, 0, foot_high + -6], [0, 0, foot_high + -1], [0, 0, foot_high + 4.2], [0, 0, foot_high + 9.4], [0, 0, foot_high + 13.6], [0, 0, foot_high + 19.4], [0, 0, foot_high + 24]], d: [[72, 72, 3], [70, 70, 3], [59.0, 59.0, 3], [46, 46, 3], [32, 32, 3], [20, 20, 3], [14, 14, 3]]),
+    // Six upright pipes, stepped in height round the tallest
+    group([pipe(6.2 * pipe_size, tall * 1.0 - 3, 22, 70 deg)], at: spot(335 deg, 0.4, 3), turn: [0, 0.8 deg, heading + 335 deg], blend: 2.2),
+    group([pipe(5.5 * pipe_size, tall * 0.76 - 3, 11, -55 deg)], at: spot(18 deg, 16.1, 3), turn: [0, 1.3 deg, heading + 18 deg], blend: 2.2),
+    group([pipe(5.1 * pipe_size, tall * 0.56 - 3, 11, 60 deg)], at: spot(84 deg, 16.1, 3), turn: [0, 1.8 deg, heading + 84 deg], blend: 2.2),
+    group([pipe(4.9 * pipe_size, tall * 0.46 - 3, 11, -45 deg)], at: spot(147 deg, 16.1, 3), turn: [0, 2.2 deg, heading + 147 deg], blend: 2.2),
+    group([pipe(5.3 * pipe_size, tall * 0.66 - 3, 11, 65 deg)], at: spot(214 deg, 16.1, 3), turn: [0, 1.5 deg, heading + 214 deg], blend: 2.2),
+    group([pipe(4.7 * pipe_size, tall * 0.38 - 3, 11, -40 deg)], at: spot(283 deg, 16.1, 3), turn: [0, 2.8 deg, heading + 283 deg], blend: 2.2),
+    // Buds in uneven groups between the pipes, each with a dimple
+    group([ball([0, 0, 0], d: [7.6, 7.6, 9.5]), cut(ball([0, 0, 5.51], d: 4.18), blend: 0.8)], at: spot(326 deg, 17.6, 13), turn: [0, 14 deg, heading + 326 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [5.4, 5.4, 6.75]), cut(ball([0, 0, 3.915], d: 2.97), blend: 0.8)], at: spot(345 deg, 20, 11.8), turn: [0, 14 deg, heading + 345 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [5.6, 5.6, 7]), cut(ball([0, 0, 4.06], d: 3.08), blend: 0.8)], at: spot(307 deg, 20.4, 11.6), turn: [0, 14 deg, heading + 307 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [6, 6, 7.5]), cut(ball([0, 0, 4.35], d: 3.3), blend: 0.8)], at: spot(51 deg, 20, 11.8), turn: [0, 14 deg, heading + 51 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [5.4, 5.4, 6.75]), cut(ball([0, 0, 3.915], d: 2.97), blend: 0.8)], at: spot(116 deg, 20.2, 11.5), turn: [0, 14 deg, heading + 116 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [6, 6, 7.5]), cut(ball([0, 0, 4.35], d: 3.3), blend: 0.8)], at: spot(181 deg, 20, 11.8), turn: [0, 14 deg, heading + 181 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [5.4, 5.4, 6.75]), cut(ball([0, 0, 3.915], d: 2.97), blend: 0.8)], at: spot(249 deg, 20.2, 11.5), turn: [0, 14 deg, heading + 249 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [3.6, 3.6, 4.5]), cut(ball([0, 0, 2.61], d: 1.98), blend: 0.8)], at: spot(335 deg, 21.6, 10), turn: [0, 14 deg, heading + 335 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [3.6, 3.6, 4.5]), cut(ball([0, 0, 2.61], d: 1.98), blend: 0.8)], at: spot(58 deg, 21.8, 10.4), turn: [0, 14 deg, heading + 58 deg], blend: 2.2),
+    group([ball([0, 0, 0], d: [3.4, 3.4, 4.25]), cut(ball([0, 0, 2.465], d: 1.87), blend: 0.8)], at: spot(174 deg, 22, 10.2), turn: [0, 14 deg, heading + 174 deg], blend: 2.2),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 3, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving an even skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high, keel(18.9 * cos(heading + 326 deg), 18.9 * sin(heading + 326 deg), foot_high + 15.2, 326 deg, 9) > 0, keel(20.4 * cos(heading + 146.8 deg), 20.4 * sin(heading + 146.8 deg), foot_high + 22.2, 146.8 deg, 9) > 0, keel(19.2 * cos(heading + 6.4 deg), 19.2 * sin(heading + 6.4 deg), foot_high + 41.1, 6.4 deg, 9) > 0, keel(21 * cos(heading + 51.2 deg), 21 * sin(heading + 51.2 deg), foot_high + 13.2, 51.2 deg, 9) > 0, keel(20.5 * cos(heading + 81.4 deg), 20.5 * sin(heading + 81.4 deg), foot_high + 28.5, 81.4 deg, 9) > 0, keel(21 * cos(heading + 180.9 deg), 21 * sin(heading + 180.9 deg), foot_high + 13.2, 180.9 deg, 9) > 0, keel(18.5 * cos(heading + 30.6 deg), 18.5 * sin(heading + 30.6 deg), foot_high + 41.1, 30.6 deg, 9) > 0, keel(4.1 * cos(heading + 195 deg), 4.1 * sin(heading + 195 deg), foot_high + 56.1, 195 deg, 9) > 0, keel(20.2 * cos(heading + 142.3 deg), 20.2 * sin(heading + 142.3 deg), foot_high + 22.2, 142.3 deg, 9) > 0, keel(14.5 * cos(heading + 136.8 deg), 14.5 * sin(heading + 136.8 deg), foot_high + 22.5, 136.8 deg, 9) > 0, keel(19 * cos(heading + 137.6 deg), 19 * sin(heading + 137.6 deg), foot_high + 22.2, 137.6 deg, 9) > 0, keel(19.7 * cos(heading + 153.8 deg), 19.7 * sin(heading + 153.8 deg), foot_high + 22.2, 153.8 deg, 9) > 0, keel(13.9 * cos(heading + 283.8 deg), 13.9 * sin(heading + 283.8 deg), foot_high + 17.7, 283.8 deg, 9) > 0, keel(16.1 * cos(heading + 49.2 deg), 16.1 * sin(heading + 49.2 deg), foot_high + 12.7, 49.2 deg, 9) > 0, keel(13.7 * cos(heading + 147.3 deg), 13.7 * sin(heading + 147.3 deg), foot_high + 22.7, 147.3 deg, 9) > 0, keel(13.7 * cos(heading + 80.9 deg), 13.7 * sin(heading + 80.9 deg), foot_high + 28.9, 80.9 deg, 9) > 0, keel(16.6 * cos(heading + 343.6 deg), 16.6 * sin(heading + 343.6 deg), foot_high + 12.5, 343.6 deg, 9) > 0, keel(19.6 * cos(heading + 90.8 deg), 19.6 * sin(heading + 90.8 deg), foot_high + 28.6, 90.8 deg, 9) > 0, keel(17.1 * cos(heading + 309.1 deg), 17.1 * sin(heading + 309.1 deg), foot_high + 12.4, 309.1 deg, 9) > 0, keel(21.3 * cos(heading + 307.4 deg), 21.3 * sin(heading + 307.4 deg), foot_high + 12.8, 307.4 deg, 9) > 0, keel(16.6 * cos(heading + 115.9 deg), 16.6 * sin(heading + 115.9 deg), foot_high + 12.2, 115.9 deg, 9) > 0, keel(16.1 * cos(heading + 184.7 deg), 16.1 * sin(heading + 184.7 deg), foot_high + 12.6, 184.7 deg, 9) > 0, keel(17.7 * cos(heading + 157.3 deg), 17.7 * sin(heading + 157.3 deg), foot_high + 22.4, 157.3 deg, 9) > 0, keel(16 * cos(heading + 30.6 deg), 16 * sin(heading + 30.6 deg), foot_high + 41.2, 30.6 deg, 9) > 0, keel(20.5 * cos(heading + 213.5 deg), 20.5 * sin(heading + 213.5 deg), foot_high + 34.8, 213.5 deg, 9) > 0, keel(14.2 * cos(heading + 91.6 deg), 14.2 * sin(heading + 91.6 deg), foot_high + 28.8, 91.6 deg, 9) > 0, keel(17.4 * cos(heading + 292.9 deg), 17.4 * sin(heading + 292.9 deg), foot_high + 17.4, 292.9 deg, 9) > 0, keel(18.9 * cos(heading + 74.6 deg), 18.9 * sin(heading + 74.6 deg), foot_high + 28.6, 74.6 deg, 9) > 0, keel(13.7 * cos(heading + 208.5 deg), 13.7 * sin(heading + 208.5 deg), foot_high + 35, 208.5 deg, 9) > 0, keel(20.3 * cos(heading + 116 deg), 20.3 * sin(heading + 116 deg), foot_high + 12.8, 116 deg, 9) > 0, keel(20.3 * cos(heading + 249 deg), 20.3 * sin(heading + 249 deg), foot_high + 12.8, 249 deg, 9) > 0, keel(14.5 * cos(heading + 276.2 deg), 14.5 * sin(heading + 276.2 deg), foot_high + 17.6, 276.2 deg, 9) > 0, keel(5.7 * cos(heading + 340 deg), 5.7 * sin(heading + 340 deg), foot_high + 56, 340 deg, 9) > 0, keel(17.3 * cos(heading + 96.4 deg), 17.3 * sin(heading + 96.4 deg), foot_high + 28.6, 96.4 deg, 9) > 0, keel(14.5 * cos(heading + 154.2 deg), 14.5 * sin(heading + 154.2 deg), foot_high + 22.6, 154.2 deg, 9) > 0, keel(21 * cos(heading + 19.3 deg), 21 * sin(heading + 19.3 deg), foot_high + 41, 19.3 deg, 9) > 0, keel(16.7 * cos(heading + 248.7 deg), 16.7 * sin(heading + 248.7 deg), foot_high + 12.2, 248.7 deg, 9) > 0, keel(4.7 * cos(heading + 253.1 deg), 4.7 * sin(heading + 253.1 deg), foot_high + 56, 253.1 deg, 9) > 0, keel(19.5 * cos(heading + 289.1 deg), 19.5 * sin(heading + 289.1 deg), foot_high + 17.2, 289.1 deg, 9) > 0, keel(16.7 * cos(heading + 227 deg), 16.7 * sin(heading + 227 deg), foot_high + 34.8, 227 deg, 9) > 0, keel(25.5 * cos(heading + 248.6 deg), 25.5 * sin(heading + 248.6 deg), foot_high + 3.6, 248.6 deg, 9) > 0, keel(25.1 * cos(heading + 184.3 deg), 25.1 * sin(heading + 184.3 deg), foot_high + 3.8, 184.3 deg, 9) > 0, keel(15.8 * cos(heading + 73.2 deg), 15.8 * sin(heading + 73.2 deg), foot_high + 28.8, 73.2 deg, 9) > 0, keel(13.4 * cos(heading + 23.2 deg), 13.4 * sin(heading + 23.2 deg), foot_high + 41.2, 23.2 deg, 9) > 0, keel(13.7 * cos(heading + 220.6 deg), 13.7 * sin(heading + 220.6 deg), foot_high + 35, 220.6 deg, 9) > 0, keel(19.6 * cos(heading + 221.3 deg), 19.6 * sin(heading + 221.3 deg), foot_high + 34.8, 221.3 deg, 9) > 0, keel(14.1 * cos(heading + 291.4 deg), 14.1 * sin(heading + 291.4 deg), foot_high + 17.6, 291.4 deg, 9) > 0, keel(5.4 * cos(heading + 23.5 deg), 5.4 * sin(heading + 23.5 deg), foot_high + 56, 23.5 deg, 9) > 0, keel(5.5 * cos(heading + 297.9 deg), 5.5 * sin(heading + 297.9 deg), foot_high + 56, 297.9 deg, 9) > 0, keel(13.06 * cos(heading + 83.9 deg), 13.06 * sin(heading + 83.9 deg), foot_high + 28.55, 250 deg, 2.1) > 0, keel(15.38 * cos(heading + 4.1 deg), 15.38 * sin(heading + 4.1 deg), foot_high + 40.95, 255 deg, 1.7) > 0, keel(14.58 * cos(heading + 72.9 deg), 14.58 * sin(heading + 72.9 deg), foot_high + 28.50, 306 deg, 2.1) > 0, keel(20.55 * cos(heading + 10.7 deg), 20.55 * sin(heading + 10.7 deg), foot_high + 40.80, 11 deg, 2.0) > 0, keel(14.60 * cos(heading + 30.9 deg), 14.60 * sin(heading + 30.9 deg), foot_high + 40.95, 155 deg, 1.7) > 0, keel(3.92 * cos(heading + 162.9 deg), 3.92 * sin(heading + 162.9 deg), foot_high + 55.85, 162 deg, 1.5) > 0, keel(12.90 * cos(heading + 14.8 deg), 12.90 * sin(heading + 14.8 deg), foot_high + 40.97, 202 deg, 1.8) > 0, keel(13.01 * cos(heading + 22.6 deg), 13.01 * sin(heading + 22.6 deg), foot_high + 40.97, 23 deg, 1.7) > 0, keel(5.19 * cos(heading + 51.4 deg), 5.19 * sin(heading + 51.4 deg), foot_high + 55.77, 57 deg, 1.5) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 7.5, foot_high], [led_hole / 2 + 7.5, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

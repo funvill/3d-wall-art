@@ -44,6 +44,11 @@ Leaves (agave, echeveria, quill, teardrop, faceted, pinecone) lean over the LED 
 translucent filament (choose **Filament** under **Lights** to preview it) and use about 35–50 g of plastic each, against 20–30 g for a leaf. Under **Layout**, **Leaning**
 sets whether everything leans out from the centre, in toward it (full-tile shapes except the shell) or sweeps across the panel.
 
+## Sculpted objects
+
+[objects/](objects/README.md) holds ten ready-made pieces for the same bases: corals, gems, sea grass, a barnacle and a
+unicorn horn, with their design rules, spec and changelog.
+
 ## Light it up
 
 `firmware/` holds FastLED firmware for an ESP32-C3 (a Seeed XIAO): five patterns and one button. The zip

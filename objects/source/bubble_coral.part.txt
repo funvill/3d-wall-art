@@ -1,0 +1,105 @@
+partdown 2
+part "Bubble coral" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 41 in 38..50 "Height of the tallest bubble"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param plump: ratio = 1 in 0.88..1.04 "Bubble size"
+  param dimples: length = 0.6 in 0..0.8 "Depth of the dimples"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.1 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 29 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+
+  // Dimples spread evenly over the upper part of a ball of radius r
+  let dimple_at = formula(k, r, is: [r * sqrt(1 - (0.95 - k * 0.075) * (0.95 - k * 0.075)) * cos(k * 137.5 deg), r * sqrt(1 - (0.95 - k * 0.075) * (0.95 - k * 0.075)) * sin(k * 137.5 deg), r * (0.95 - k * 0.075)])
+  // A bubble of radius r, squashed by wide and thin, on a thick neck that reaches down into the mound
+  let bubble = formula(r, wide, thin, neck, is: group([
+    ball([0, 0, 0], d: [2 * r * wide, 2 * r * thin, 2 * r]),
+    raise(ball(plot(k, from: 0, to: 14, count: 8, at: dimple_at(k, r)), d: 0.5 * r), by: 0 - dimples, blend: 2.4),
+    raise(ball(plot(k, from: 1, to: 15, count: 8, at: dimple_at(k, r)), d: 0.22 * r), by: 0 - 0.8 * dimples, blend: 1.6),
+    limb([[0, 0, 0 - neck], [0, 0, 0 - 0.5 * r]], d: [1.5 * r, 1.35 * r], blend: 3)
+  ]))
+  // Its hollow, one wall inside
+  let hollow = formula(r, wide, thin, neck, is: group([
+    ball([0, 0, 0], d: [2 * (r * wide - wall), 2 * (r * thin - wall), 2 * (r - wall)]),
+    limb([[0, 0, 0 - neck], [0, 0, 0 - 0.5 * r]], d: [1.35 * r - 2 * wall, 1.35 * r - 2 * wall])
+  ], blend: 1))
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The mound and the bubbles that sit on it. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  coral = sculpt([
+    limb([[0, 0, foot_high + -6], [0, 0, foot_high + -1], [0, 0, foot_high + 4], [0, 0, foot_high + 8.6], [0, 0, foot_high + 13.8], [0, 0, foot_high + 17.6], [0, 0, foot_high + 19]], d: [[72, 72, 3], [70, 70, 3], [59.0, 59.0, 3], [47.0, 47.0, 3], [35.0, 35.0, 3], [24, 24, 3], [14, 14, 3]]),
+    // Seven bubbles, each a different size, height and squash
+    group([bubble(10.4 * plump, 1.03, 0.95, 18)], at: spot(150 deg, 2, tall - 10.4 * plump), turn: [0, 0, heading + 150 deg], blend: 2.6),
+    group([bubble(9 * plump, 0.95, 1.05, 11)], at: spot(304 deg, 14.7, tall * 0.44), turn: [0, 0, heading + 304 deg], blend: 2.6),
+    group([bubble(9 * plump, 0.96, 1.05, 14)], at: spot(62 deg, 14.8, tall * 0.53), turn: [0, 0, heading + 62 deg], blend: 2.6),
+    group([bubble(8 * plump, 1.03, 0.95, 9)], at: spot(190 deg, 15.6, tall * 0.39), turn: [0, 0, heading + 190 deg], blend: 2.6),
+    group([bubble(7.4 * plump, 0.95, 1.04, 12)], at: spot(244 deg, 16.2, tall * 0.46), turn: [0, 0, heading + 244 deg], blend: 2.6),
+    group([bubble(7.2 * plump, 0.98, 1.05, 7)], at: spot(8 deg, 16.4, tall * 0.34), turn: [0, 0, heading + 8 deg], blend: 2.6),
+    group([bubble(6.6 * plump, 0.96, 1.06, 7)], at: spot(127 deg, 16.8, tall * 0.33), turn: [0, 0, heading + 127 deg], blend: 2.6),
+    // Small bubbles tucked between the big ones
+    ball(spot(95 deg, 11.5, tall * 0.62), d: 6.8, blend: 2),
+    ball(spot(276 deg, 13, tall * 0.57), d: 6, blend: 2),
+    ball(spot(345 deg, 11.5, tall * 0.52), d: 7.2, blend: 2),
+    ball(spot(218 deg, 11, tall * 0.6), d: 6.4, blend: 2),
+    ball(spot(158 deg, 14.5, tall * 0.5), d: 6, blend: 2),
+    ball(spot(34 deg, 13.5, tall * 0.5), d: 6.4, blend: 2),
+    ball(spot(325 deg, 17.5, tall * 0.31), d: 5.2, blend: 2),
+    ball(spot(104 deg, 19, tall * 0.31), d: 4.8, blend: 2),
+    // Beads tucked round the foot
+    ball(spot(336 deg, 20.2, 12), d: [6.6, 6.6, 7.59], blend: 2.2),
+    ball(spot(350 deg, 21.2, 10.9), d: [4.8, 4.8, 5.52], blend: 2.2),
+    ball(spot(34 deg, 20.4, 11.8), d: [6.2, 6.2, 7.13], blend: 2.2),
+    ball(spot(95 deg, 20.2, 12), d: [6.4, 6.4, 7.36], blend: 2.2),
+    ball(spot(158 deg, 20.4, 11.8), d: [6.4, 6.4, 7.36], blend: 2.2),
+    ball(spot(172 deg, 21.3, 10.8), d: [4.8, 4.8, 5.52], blend: 2.2),
+    ball(spot(217 deg, 20.8, 11.4), d: [5.8, 5.8, 6.67], blend: 2.2),
+    ball(spot(274 deg, 20.4, 11.8), d: [6.2, 6.2, 7.13], blend: 2.2),
+    ball(spot(283 deg, 21.8, 10), d: [3.8, 3.8, 4.37], blend: 2.2),
+    ball(spot(46 deg, 21.8, 10), d: [3.8, 3.8, 4.37], blend: 2.2),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 2.6, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving an even skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high, keel(9.7 * cos(heading + 222.4 deg), 9.7 * sin(heading + 222.4 deg), foot_high + 18.2, 222.4 deg, 9) > 0, keel(10.3 * cos(heading + 12.1 deg), 10.3 * sin(heading + 12.1 deg), foot_high + 17.7, 12.1 deg, 9) > 0, keel(8.8 * cos(heading + 262.9 deg), 8.8 * sin(heading + 262.9 deg), foot_high + 18.2, 262.9 deg, 9) > 0, keel(17.7 * cos(heading + 262.9 deg), 17.7 * sin(heading + 262.9 deg), foot_high + 9.7, 262.9 deg, 9) > 0, keel(16.6 * cos(heading + 158.3 deg), 16.6 * sin(heading + 158.3 deg), foot_high + 13.7, 158.3 deg, 9) > 0, keel(17 * cos(heading + 97.4 deg), 17 * sin(heading + 97.4 deg), foot_high + 13.8, 97.4 deg, 9) > 0, keel(12.5 * cos(heading + 130 deg), 12.5 * sin(heading + 130 deg), foot_high + 17.2, 130 deg, 9) > 0, keel(11.3 * cos(heading + 79.1 deg), 11.3 * sin(heading + 79.1 deg), foot_high + 27.9, 79.1 deg, 9) > 0, keel(19.3 * cos(heading + 12.6 deg), 19.3 * sin(heading + 12.6 deg), foot_high + 9, 12.6 deg, 9) > 0, keel(20.2 * cos(heading + 78.5 deg), 20.2 * sin(heading + 78.5 deg), foot_high + 19.2, 78.5 deg, 9) > 0, keel(18.7 * cos(heading + 222.6 deg), 18.7 * sin(heading + 222.6 deg), foot_high + 9.4, 222.6 deg, 9) > 0, keel(21.5 * cos(heading + 128.9 deg), 21.5 * sin(heading + 128.9 deg), foot_high + 8.4, 128.9 deg, 9) > 0, keel(7.1 * cos(heading + 336.6 deg), 7.1 * sin(heading + 336.6 deg), foot_high + 18.8, 336.6 deg, 9) > 0, keel(11 * cos(heading + 125.6 deg), 11 * sin(heading + 125.6 deg), foot_high + 17.2, 125.6 deg, 9) > 0, keel(2.5 * cos(heading + 148.7 deg), 2.5 * sin(heading + 148.7 deg), foot_high + 39.2, 148.7 deg, 9) > 0, keel(17.3 * cos(heading + 151.3 deg), 17.3 * sin(heading + 151.3 deg), foot_high + 13.6, 151.3 deg, 9) > 0, keel(14.9 * cos(heading + 62.2 deg), 14.9 * sin(heading + 62.2 deg), foot_high + 29, 62.2 deg, 9) > 0, keel(19.3 * cos(heading + 216.2 deg), 19.3 * sin(heading + 216.2 deg), foot_high + 13.6, 216.2 deg, 9) > 0, keel(16 * cos(heading + 336.4 deg), 16 * sin(heading + 336.4 deg), foot_high + 10.2, 336.4 deg, 9) > 0, keel(20 * cos(heading + 124.6 deg), 20 * sin(heading + 124.6 deg), foot_high + 8.4, 124.6 deg, 9) > 0, keel(11.3 * cos(heading + 135.1 deg), 11.3 * sin(heading + 135.1 deg), foot_high + 17.2, 135.1 deg, 9) > 0, keel(20.2 * cos(heading + 134.9 deg), 20.2 * sin(heading + 134.9 deg), foot_high + 8.6, 134.9 deg, 9) > 0, keel(9.56 * cos(heading + 203.7 deg), 9.56 * sin(heading + 203.7 deg), foot_high + 19.85, 299 deg, 1.6) > 0, keel(19.86 * cos(heading + 126.0 deg), 19.86 * sin(heading + 126.0 deg), foot_high + 8.15, 125 deg, 1.5) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 7.5, foot_high], [led_hole / 2 + 7.5, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

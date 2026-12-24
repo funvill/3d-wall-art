@@ -1,0 +1,121 @@
+partdown 2
+part "Barnacle" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 37 in 32..42 "Height above the foot"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param mouth_slope: angle = 7 in 0..10 "Slope of the mouth"
+  param ridges: length = 1.5 in 0..1.8 "How far the ridges stand out"
+  param growth: length = 0.45 in 0..0.5 "Depth of the growth lines"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.1 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 137 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The mound, the ribbed shell and the small barnacles on it. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  shell = sculpt([
+    limb([[0, 0, foot_high - 6], [0, 0, foot_high - 1], [0, 0, foot_high + 3.4], [0, 0, foot_high + 7], [0, 0, foot_high + 10], [0, 0, foot_high + 13]], d: [[72, 72, 3], [70, 70, 3], [57, 57, 3], [44, 44, 3], [35, 35, 3], [28, 28, 3]]),
+    // The shell opens out as it rises. Its fine growth lines run round it
+    limb([[0, 0, foot_high + tall * 0.0541], [0, 0, foot_high + tall * 0.1000], [0, 0, foot_high + tall * 0.1459], [0, 0, foot_high + tall * 0.1919], [0, 0, foot_high + tall * 0.2378], [0, 0, foot_high + tall * 0.2838], [0, 0, foot_high + tall * 0.3297], [0, 0, foot_high + tall * 0.3757], [0, 0, foot_high + tall * 0.4216], [0, 0, foot_high + tall * 0.4676], [0, 0, foot_high + tall * 0.5135], [0, 0, foot_high + tall * 0.5595], [0, 0, foot_high + tall * 0.6054], [0, 0, foot_high + tall * 0.6514], [0, 0, foot_high + tall * 0.6973], [0, 0, foot_high + tall * 0.7432], [0, 0, foot_high + tall * 0.7892], [0, 0, foot_high + tall * 0.8351], [0, 0, foot_high + tall * 0.8811], [0, 0, foot_high + tall * 0.9270], [0, 0, foot_high + tall * 0.9730], [0, 0, foot_high + tall * 1.0189], [0, 0, foot_high + tall * 1.0649]], d: [29.20 + 1.97 * growth, 29.20 - 2.16 * growth, 29.20 + 2.17 * growth, 29.20 - 1.64 * growth, 29.20 + 1.51 * growth, 29.20 - 1.87 * growth, 29.75 + 1.77 * growth, 30.62 - 2.31 * growth, 31.54 + 2.19 * growth, 32.48 - 2.10 * growth, 33.45 + 2.06 * growth, 34.43 - 2.16 * growth, 35.43 + 1.65 * growth, 36.43 - 1.94 * growth, 37.45 + 1.66 * growth, 38.48 - 2.41 * growth, 39.52 + 1.56 * growth, 40.56 - 2.32 * growth, 41.62 + 1.57 * growth, 42.67 - 2.19 * growth, 43.74 + 1.84 * growth, 44.81 - 1.90 * growth, 45.89 + 2.34 * growth], blend: 4),
+    // Uneven ridges, no two alike, wandering a little as they climb
+    group([
+      limb([spot(0.0 deg, 13.33 + ridges, tall * 0.1081), spot(1.7 deg, 13.44 + ridges, tall * 0.3110), spot(0.2 deg, 15.46 + ridges, tall * 0.5139), spot(1.3 deg, 17.68 + ridges, tall * 0.7167), spot(3.7 deg, 19.99 + ridges, tall * 0.9196), spot(5.3 deg, 22.36 + ridges, tall * 1.1225)], d: [2.06, 2.72, 2.59, 2.69, 2.75, 2.83]),
+      limb([spot(19.0 deg, 12.62 + ridges, tall * 0.1081), spot(19.2 deg, 12.62 + ridges, tall * 0.2962), spot(21.6 deg, 14.43 + ridges, tall * 0.4844), spot(24.2 deg, 16.47 + ridges, tall * 0.6725), spot(24.9 deg, 18.59 + ridges, tall * 0.8606), spot(28.4 deg, 20.77 + ridges, tall * 1.0487)], d: [3.55, 3.42, 4.59, 4.58, 4.53, 5.17]),
+      limb([spot(37.7 deg, 13.14 + ridges, tall * 0.1081), spot(36.4 deg, 13.15 + ridges, tall * 0.2990), spot(38.9 deg, 15.01 + ridges, tall * 0.4899), spot(40.2 deg, 17.08 + ridges, tall * 0.6807), spot(42.8 deg, 19.24 + ridges, tall * 0.8716), spot(44.5 deg, 21.45 + ridges, tall * 1.0625)], d: [2.63, 3.05, 3.05, 3.19, 3.67, 3.70]),
+      limb([spot(55.2 deg, 12.72 + ridges, tall * 0.1081), spot(54.9 deg, 12.72 + ridges, tall * 0.2920), spot(56.0 deg, 14.45 + ridges, tall * 0.4759), spot(57.7 deg, 16.43 + ridges, tall * 0.6598), spot(58.8 deg, 18.50 + ridges, tall * 0.8437), spot(59.2 deg, 20.63 + ridges, tall * 1.0276)], d: [3.49, 3.60, 3.70, 4.62, 4.91, 5.17]),
+      limb([spot(75.0 deg, 13.18 + ridges, tall * 0.1081), spot(78.2 deg, 13.29 + ridges, tall * 0.3109), spot(79.1 deg, 15.31 + ridges, tall * 0.5137), spot(81.5 deg, 17.52 + ridges, tall * 0.7165), spot(87.4 deg, 19.83 + ridges, tall * 0.9193), spot(90.0 deg, 22.20 + ridges, tall * 1.1221)], d: [2.41, 2.65, 2.61, 3.24, 3.75, 3.15]),
+      limb([spot(95.8 deg, 12.64 + ridges, tall * 0.1081), spot(97.8 deg, 12.68 + ridges, tall * 0.3028), spot(99.6 deg, 14.60 + ridges, tall * 0.4975), spot(104.4 deg, 16.71 + ridges, tall * 0.6922), spot(106.6 deg, 18.92 + ridges, tall * 0.8868), spot(110.7 deg, 21.18 + ridges, tall * 1.0815)], d: [3.55, 3.92, 4.51, 4.00, 5.04, 5.42]),
+      limb([spot(118.1 deg, 12.72 + ridges, tall * 0.1081), spot(120.3 deg, 12.72 + ridges, tall * 0.2901), spot(121.0 deg, 14.41 + ridges, tall * 0.4722), spot(124.6 deg, 16.37 + ridges, tall * 0.6542), spot(127.9 deg, 18.42 + ridges, tall * 0.8363), spot(132.0 deg, 20.52 + ridges, tall * 1.0183)], d: [3.18, 3.81, 4.26, 3.91, 4.94, 4.83]),
+      limb([spot(145.1 deg, 12.48 + ridges, tall * 0.1081), spot(146.8 deg, 12.48 + ridges, tall * 0.2962), spot(148.0 deg, 14.30 + ridges, tall * 0.4843), spot(151.9 deg, 16.33 + ridges, tall * 0.6724), spot(153.5 deg, 18.46 + ridges, tall * 0.8605), spot(159.8 deg, 20.64 + ridges, tall * 1.0486)], d: [4.17, 4.18, 4.26, 4.77, 5.25, 5.67]),
+      limb([spot(170.5 deg, 12.53 + ridges, tall * 0.1081), spot(171.4 deg, 12.61 + ridges, tall * 0.3072), spot(174.7 deg, 14.58 + ridges, tall * 0.5064), spot(176.0 deg, 16.75 + ridges, tall * 0.7055), spot(177.7 deg, 19.01 + ridges, tall * 0.9047), spot(182.3 deg, 21.33 + ridges, tall * 1.1038)], d: [3.37, 3.83, 4.50, 4.73, 4.92, 5.04]),
+      limb([spot(189.3 deg, 12.98 + ridges, tall * 0.1081), spot(190.5 deg, 13.03 + ridges, tall * 0.3042), spot(193.0 deg, 14.97 + ridges, tall * 0.5002), spot(195.2 deg, 17.10 + ridges, tall * 0.6963), spot(194.9 deg, 19.32 + ridges, tall * 0.8923), spot(198.3 deg, 21.60 + ridges, tall * 1.0884)], d: [2.62, 3.28, 3.49, 3.47, 3.80, 3.73]),
+      limb([spot(215.1 deg, 13.04 + ridges, tall * 0.1081), spot(214.2 deg, 13.04 + ridges, tall * 0.2935), spot(215.0 deg, 14.80 + ridges, tall * 0.4789), spot(216.5 deg, 16.80 + ridges, tall * 0.6643), spot(219.0 deg, 18.89 + ridges, tall * 0.8498), spot(220.2 deg, 21.04 + ridges, tall * 1.0352)], d: [2.47, 2.86, 3.19, 3.80, 3.85, 3.86]),
+      limb([spot(237.9 deg, 12.59 + ridges, tall * 0.1081), spot(237.0 deg, 12.59 + ridges, tall * 0.2974), spot(239.5 deg, 14.43 + ridges, tall * 0.4868), spot(240.8 deg, 16.48 + ridges, tall * 0.6761), spot(243.4 deg, 18.62 + ridges, tall * 0.8655), spot(244.7 deg, 20.82 + ridges, tall * 1.0548)], d: [3.90, 3.93, 4.07, 4.63, 4.80, 4.84]),
+      limb([spot(260.8 deg, 13.06 + ridges, tall * 0.1081), spot(261.6 deg, 13.06 + ridges, tall * 0.2945), spot(263.4 deg, 14.84 + ridges, tall * 0.4809), spot(267.0 deg, 16.85 + ridges, tall * 0.6673), spot(270.0 deg, 18.95 + ridges, tall * 0.8537), spot(271.6 deg, 21.11 + ridges, tall * 1.0401)], d: [2.53, 3.02, 2.85, 3.24, 3.72, 4.19]),
+      limb([spot(288.2 deg, 13.06 + ridges, tall * 0.1081), spot(288.6 deg, 13.10 + ridges, tall * 0.3028), spot(289.0 deg, 15.02 + ridges, tall * 0.4976), spot(289.7 deg, 17.13 + ridges, tall * 0.6923), spot(291.0 deg, 19.34 + ridges, tall * 0.8870), spot(293.7 deg, 21.60 + ridges, tall * 1.0818)], d: [2.84, 2.92, 3.02, 3.32, 3.54, 3.54]),
+      limb([spot(305.2 deg, 13.12 + ridges, tall * 0.1081), spot(308.8 deg, 13.13 + ridges, tall * 0.2993), spot(310.2 deg, 15.00 + ridges, tall * 0.4905), spot(313.6 deg, 17.07 + ridges, tall * 0.6818), spot(319.2 deg, 19.24 + ridges, tall * 0.8730), spot(322.2 deg, 21.46 + ridges, tall * 1.0642)], d: [2.88, 3.09, 3.25, 3.00, 3.77, 4.04]),
+      limb([spot(322.7 deg, 13.07 + ridges, tall * 0.1081), spot(323.5 deg, 13.07 + ridges, tall * 0.2889), spot(323.8 deg, 14.73 + ridges, tall * 0.4696), spot(326.5 deg, 16.68 + ridges, tall * 0.6504), spot(325.6 deg, 18.71 + ridges, tall * 0.8312), spot(327.9 deg, 20.80 + ridges, tall * 1.0119)], d: [2.89, 2.74, 3.03, 3.48, 3.77, 3.77]),
+      limb([spot(346.2 deg, 12.76 + ridges, tall * 0.1081), spot(347.5 deg, 12.77 + ridges, tall * 0.2988), spot(349.3 deg, 14.63 + ridges, tall * 0.4895), spot(353.1 deg, 16.70 + ridges, tall * 0.6802), spot(357.3 deg, 18.85 + ridges, tall * 0.8709), spot(361.2 deg, 21.07 + ridges, tall * 1.0616)], d: [3.28, 3.47, 3.83, 3.86, 4.32, 4.80])
+    ], blend: 1.1),
+    // Deep seams between the plates
+    cut(group([
+      limb([spot(45.6 deg, 16.35, tall * 0.4054), spot(46.8 deg, 17.42, tall * 0.5081), spot(48.9 deg, 18.52, tall * 0.6108), spot(51.7 deg, 19.66, tall * 0.7135), spot(54.9 deg, 20.82, tall * 0.8162), spot(58.6 deg, 21.99, tall * 0.9189)], d: [1.2, 2, 2.4, 2.5, 2.4, 1.4]),
+      limb([spot(108.6 deg, 16.35, tall * 0.4054), spot(109.8 deg, 17.42, tall * 0.5081), spot(111.9 deg, 18.52, tall * 0.6108), spot(114.7 deg, 19.66, tall * 0.7135), spot(118.0 deg, 20.82, tall * 0.8162), spot(121.6 deg, 21.99, tall * 0.9189)], d: [1.2, 2, 2.4, 2.5, 2.4, 1.4]),
+      limb([spot(180.3 deg, 16.35, tall * 0.4054), spot(181.4 deg, 17.42, tall * 0.5081), spot(183.6 deg, 18.52, tall * 0.6108), spot(186.3 deg, 19.66, tall * 0.7135), spot(189.6 deg, 20.82, tall * 0.8162), spot(193.3 deg, 21.99, tall * 0.9189)], d: [1.2, 2, 2.4, 2.5, 2.4, 1.4]),
+      limb([spot(251.3 deg, 16.35, tall * 0.4054), spot(252.5 deg, 17.42, tall * 0.5081), spot(254.6 deg, 18.52, tall * 0.6108), spot(257.4 deg, 19.66, tall * 0.7135), spot(260.6 deg, 20.82, tall * 0.8162), spot(264.3 deg, 21.99, tall * 0.9189)], d: [1.2, 2, 2.4, 2.5, 2.4, 1.4]),
+      limb([spot(313.6 deg, 16.35, tall * 0.4054), spot(314.8 deg, 17.42, tall * 0.5081), spot(316.9 deg, 18.52, tall * 0.6108), spot(319.7 deg, 19.66, tall * 0.7135), spot(322.9 deg, 20.82, tall * 0.8162), spot(326.6 deg, 21.99, tall * 0.9189)], d: [1.2, 2, 2.4, 2.5, 2.4, 1.4])
+    ]), blend: 0.9),
+    // Pits in the plates
+    raise(ball([spot(347.6 deg, 19.77, tall * 0.7275), spot(345.8 deg, 18.54, tall * 0.6170), spot(268.8 deg, 18.44, tall * 0.6079), spot(341.9 deg, 19.40, tall * 0.6952), spot(10.1 deg, 20.11, tall * 0.7584), spot(82.1 deg, 20.53, tall * 0.7953), spot(333.4 deg, 17.16, tall * 0.4884), spot(171.2 deg, 16.86, tall * 0.4594), spot(74.4 deg, 17.06, tall * 0.4792), spot(272.5 deg, 16.95, tall * 0.4689), spot(152.5 deg, 16.83, tall * 0.4568), spot(195.5 deg, 16.62, tall * 0.4361), spot(113.7 deg, 17.71, tall * 0.5403), spot(87.0 deg, 17.08, tall * 0.4814), spot(31.4 deg, 19.78, tall * 0.7288), spot(218.5 deg, 19.44, tall * 0.6987)], d: 2.6), by: -0.6, blend: 1.2),
+    // Small barnacles in uneven groups round the foot, each with its own mouth
+    group([limb([[0, 0, -4.42], [0, 0, 3.23]], d: [9.18, 4.93]), cut(limb([[0, 0, 3.91], [0, 0, 7.48]], d: [2.55, 4.42]), blend: 0.6)], at: spot(20.0 deg, 19.20, tall * 0.2324), turn: [0, 14 deg, heading + 20 deg], blend: 1.6),
+    group([limb([[0, 0, -3.25], [0, 0, 2.38]], d: [6.75, 3.62]), cut(limb([[0, 0, 2.88], [0, 0, 5.50]], d: [1.88, 3.25]), blend: 0.6)], at: spot(38.0 deg, 21.00, tall * 0.1784), turn: [0, 14 deg, heading + 38 deg], blend: 1.6),
+    group([limb([[0, 0, -2.86], [0, 0, 2.09]], d: [5.94, 3.19]), cut(limb([[0, 0, 2.53], [0, 0, 4.84]], d: [1.65, 2.86]), blend: 0.6)], at: spot(5.0 deg, 21.30, tall * 0.1676), turn: [0, 14 deg, heading + 5 deg], blend: 1.6),
+    group([limb([[0, 0, -2.99], [0, 0, 2.18]], d: [6.21, 3.33]), cut(limb([[0, 0, 2.64], [0, 0, 5.06]], d: [1.72, 2.99]), blend: 0.6)], at: spot(27.0 deg, 16.80, tall * 0.3351), turn: [0, 14 deg, heading + 27 deg], blend: 1.6),
+    group([limb([[0, 0, -3.90], [0, 0, 2.85]], d: [8.10, 4.35]), cut(limb([[0, 0, 3.45], [0, 0, 6.60]], d: [2.25, 3.90]), blend: 0.6)], at: spot(118.0 deg, 19.60, tall * 0.2216), turn: [0, 14 deg, heading + 118 deg], blend: 1.6),
+    group([limb([[0, 0, -2.99], [0, 0, 2.18]], d: [6.21, 3.33]), cut(limb([[0, 0, 2.64], [0, 0, 5.06]], d: [1.72, 2.99]), blend: 0.6)], at: spot(137.0 deg, 20.80, tall * 0.1838), turn: [0, 14 deg, heading + 137 deg], blend: 1.6),
+    group([limb([[0, 0, -4.68], [0, 0, 3.42]], d: [9.72, 5.22]), cut(limb([[0, 0, 4.14], [0, 0, 7.92]], d: [2.70, 4.68]), blend: 0.6)], at: spot(205.0 deg, 19.00, tall * 0.2432), turn: [0, 14 deg, heading + 205 deg], blend: 1.6),
+    group([limb([[0, 0, -3.51], [0, 0, 2.56]], d: [7.29, 3.92]), cut(limb([[0, 0, 3.10], [0, 0, 5.94]], d: [2.03, 3.51]), blend: 0.6)], at: spot(226.0 deg, 20.80, tall * 0.1892), turn: [0, 14 deg, heading + 226 deg], blend: 1.6),
+    group([limb([[0, 0, -2.86], [0, 0, 2.09]], d: [5.94, 3.19]), cut(limb([[0, 0, 2.53], [0, 0, 4.84]], d: [1.65, 2.86]), blend: 0.6)], at: spot(188.0 deg, 21.20, tall * 0.1730), turn: [0, 14 deg, heading + 188 deg], blend: 1.6),
+    group([limb([[0, 0, -3.12], [0, 0, 2.28]], d: [6.48, 3.48]), cut(limb([[0, 0, 2.76], [0, 0, 5.28]], d: [1.80, 3.12]), blend: 0.6)], at: spot(213.0 deg, 16.60, tall * 0.3514), turn: [0, 14 deg, heading + 213 deg], blend: 1.6),
+    group([limb([[0, 0, -3.38], [0, 0, 2.47]], d: [7.02, 3.77]), cut(limb([[0, 0, 2.99], [0, 0, 5.72]], d: [1.95, 3.38]), blend: 0.6)], at: spot(292.0 deg, 20.40, tall * 0.1946), turn: [0, 14 deg, heading + 292 deg], blend: 1.6),
+    group([limb([[0, 0, -2.60], [0, 0, 1.90]], d: [5.40, 2.90]), cut(limb([[0, 0, 2.30], [0, 0, 4.40]], d: [1.50, 2.60]), blend: 0.6)], at: spot(318.0 deg, 21.20, tall * 0.1730), turn: [0, 14 deg, heading + 318 deg], blend: 1.6),
+    // The mouth: a deep funnel. Light climbs all round behind it, straight to the rim
+    cut(limb([[0, 0, foot_high + tall * 0.2838], [0, 0, foot_high + tall * 0.4054], [0, 0, foot_high + tall * 0.5405], [0, 0, foot_high + tall * 0.7027], [0, 0, foot_high + tall * 0.8378], [0, 0, foot_high + tall * 0.9459], [0, 0, foot_high + tall * 1.0811], [0, 0, foot_high + tall * 1.2432]], d: [1.6, 5.8, 12.6, 22.4, 30.4, 35.2, 38.4, 40.0]), blend: 0.8),
+    // The rim slopes, and it is worn away unevenly
+    cut(ball([90 * sin(mouth_slope) * cos(heading), 90 * sin(mouth_slope) * sin(heading), foot_high + tall + 90 * cos(mouth_slope)], d: 180), blend: 2.2),
+    cut(ball(spot(33.0 deg, 20.90, tall * 1.0348), d: 8), blend: 2),
+    cut(ball(spot(74.0 deg, 20.90, tall * 1.0623), d: 5.5), blend: 2),
+    cut(ball(spot(121.0 deg, 20.90, tall * 1.1323), d: 9), blend: 2),
+    cut(ball(spot(164.0 deg, 20.90, tall * 1.1519), d: 5), blend: 2),
+    cut(ball(spot(203.0 deg, 20.90, tall * 1.1653), d: 8.5), blend: 2),
+    cut(ball(spot(252.0 deg, 20.90, tall * 1.1183), d: 6.5), blend: 2),
+    cut(ball(spot(300.0 deg, 20.90, tall * 1.0687), d: 9), blend: 2),
+    cut(ball(spot(341.0 deg, 20.90, tall * 1.0168), d: 5), blend: 2),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 3, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving an even skin that the LED shines through. Three thin webs carry the tip of the funnel as it prints
+  glow_room = cut(where: [inside > wall, z > foot_high, keel(0, 0, foot_high + tall * 0.2838 - 1.8, 15 deg, 28) > 0, keel(0, 0, foot_high + tall * 0.2838 - 1.8, 130 deg, 28) > 0, keel(0, 0, foot_high + tall * 0.2838 - 1.8, 255 deg, 28) > 0, keel(20 * cos(heading + 205.2 deg), 20 * sin(heading + 205.2 deg), foot_high + 10.7, 205.2 deg, 9) > 0, keel(20.1 * cos(heading + 19.9 deg), 20.1 * sin(heading + 19.9 deg), foot_high + 10, 19.9 deg, 9) > 0, keel(21.4 * cos(heading + 136.7 deg), 21.4 * sin(heading + 136.7 deg), foot_high + 7.4, 136.7 deg, 9) > 0, keel(21.4 * cos(heading + 226.2 deg), 21.4 * sin(heading + 226.2 deg), foot_high + 7.8, 226.2 deg, 9) > 0, keel(22 * cos(heading + 4.8 deg), 22 * sin(heading + 4.8 deg), foot_high + 6.8, 4.8 deg, 9) > 0, keel(20.5 * cos(heading + 118.3 deg), 20.5 * sin(heading + 118.3 deg), foot_high + 9.2, 118.3 deg, 9) > 0, keel(21.78 * cos(heading + 38.0 deg), 21.78 * sin(heading + 38.0 deg), foot_high + 7.25, 42 deg, 1.9) > 0, keel(21.19 * cos(heading + 291.4 deg), 21.19 * sin(heading + 291.4 deg), foot_high + 7.85, 272 deg, 2.0) > 0, keel(17.61 * cos(heading + 212.2 deg), 17.61 * sin(heading + 212.2 deg), foot_high + 14.15, 228 deg, 1.8) > 0, keel(21.78 * cos(heading + 318.0 deg), 21.78 * sin(heading + 318.0 deg), foot_high + 6.75, 329 deg, 1.9) > 0, keel(20.45 * cos(heading + 119.7 deg), 20.45 * sin(heading + 119.7 deg), foot_high + 9.15, 85 deg, 1.2) > 0, keel(21.55 * cos(heading + 116.8 deg), 21.55 * sin(heading + 116.8 deg), foot_high + 7.75, 105 deg, 1.4) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 4, foot_high], [led_hole / 2 + 4, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

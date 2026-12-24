@@ -1,0 +1,249 @@
+partdown 2
+part "Geode" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 48 in 43..53 "Height of the geode above the foot"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param wall: length = 0.85 in 0.8..2 "Wall thickness of the crystals"
+  param shell: length = 0.9 in 0.8..3 "Wall thickness of the outer shell"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.08 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = -43 deg + 20 deg * chance(5)
+
+  // An uneven six-sided outline: its sides keep their directions at any size, so every facet between two of them is flat.
+  // inset moves all six sides in, and pick chooses which side comes first
+  let uneven = [1, 0.88, 1.07, 0.94, 1.1, 0.9, 1, 0.88, 1.07, 0.94, 1.1, 0.9, 1]
+  let side_at = formula(k, r, inset, pick, is: max(0.3, r * uneven[k + pick] - inset))
+  let corner_of = formula(a, b, way, is: [a * cos(way) - (b - a / 2) / 0.8660254 * sin(way), a * sin(way) + (b - a / 2) / 0.8660254 * cos(way)])
+  let corner = formula(k, r, inset, pick, is: corner_of(side_at(k, r, inset, pick), side_at(k + 1 - 6 * floor((k + 1) / 6), r, inset, pick), 60 deg * k))
+  // A crystal's own directions: it leans by lean towards way
+  let axis = formula(way, lean, is: [sin(lean) * cos(heading + way), sin(lean) * sin(heading + way), cos(lean)])
+  let across = formula(way, lean, is: [cos(lean) * cos(heading + way), cos(lean) * sin(heading + way), 0 - sin(lean)])
+  // A point along its middle: it starts at the distance out in the direction from, at the height h
+  let along = formula(from, out, h, way, lean, far, is: [out * cos(heading + from) + far * sin(lean) * cos(heading + way), out * sin(heading + from) + far * sin(lean) * sin(heading + way), foot_high + h + far * cos(lean)])
+
+  // The outer shell: a rough stone with flat faces
+  sketch shell_0 on xy(foot_high + 0.0000 * tall) { o = turn(polygon([[17.600, 4.489], [7.125, 16.973], [-1.430, 18.481], [-14.816, 10.753], [-17.793, 2.573], [-11.883, -13.665], [-4.945, -17.671], [9.881, -15.057], [17.600, -5.858]]), heading) }
+  sketch shell_1 on xy(foot_high + 0.1458 * tall) { o = turn(polygon([[21.400, 5.458], [8.664, 20.637], [-1.739, 22.471], [-18.015, 13.074], [-21.635, 3.128], [-14.448, -16.616], [-6.012, -21.486], [12.015, -18.308], [21.400, -7.123]]), heading) }
+  sketch shell_2 on xy(foot_high + 0.3333 * tall) { o = turn(polygon([[22.800, 5.816], [9.230, 21.987], [-1.852, 23.941], [-19.193, 13.930], [-23.050, 3.333], [-15.394, -17.703], [-6.406, -22.892], [12.801, -19.505], [22.800, -7.589]]), heading) }
+  sketch shell_3 on xy(foot_high + 0.5833 * tall) { o = turn(polygon([[21.600, 5.510], [8.745, 20.830], [-1.755, 22.681], [-18.183, 13.196], [-21.837, 3.158], [-14.583, -16.771], [-6.069, -21.687], [12.127, -18.479], [21.600, -7.190]]), heading) }
+  sketch shell_4 on xy(foot_high + 0.7917 * tall) { o = turn(polygon([[17.200, 4.387], [6.963, 16.587], [-1.397, 18.061], [-14.479, 10.508], [-17.389, 2.514], [-11.613, -13.355], [-4.832, -17.269], [9.657, -14.715], [17.200, -5.725]]), heading) }
+  sketch shell_5 on xy(foot_high + 0.9583 * tall) { o = turn(polygon([[10.500, 2.678], [4.251, 10.126], [-0.853, 11.026], [-8.839, 6.415], [-10.615, 1.535], [-7.089, -8.153], [-2.950, -10.542], [5.895, -8.983], [10.500, -3.495]]), heading) }
+  sketch shell_6 on xy(foot_high + 1.0000 * tall) { o = turn(polygon([[7.500, 1.913], [3.036, 7.233], [-0.609, 7.875], [-6.314, 4.582], [-7.582, 1.096], [-5.064, -5.823], [-2.107, -7.530], [4.211, -6.416], [7.500, -2.496]]), heading) }
+  shell_0_body = loft([shell_0, shell_1])
+  shell_1_body = loft([shell_1, shell_2])
+  shell_2_body = loft([shell_2, shell_3])
+  shell_3_body = loft([shell_3, shell_4])
+  shell_4_body = loft([shell_4, shell_5])
+  shell_5_body = loft([shell_5, shell_6])
+  // Rough rock round its foot
+  sketch skirt_a on xy(foot_high + 0) { o = polygon([corner_of(24.7, 24.7, 0 deg), corner_of(24.7, 24.7, 60 deg), corner_of(24.7, 24.7, 120 deg), corner_of(24.7, 24.7, 180 deg), corner_of(24.7, 24.7, 240 deg), corner_of(24.7, 24.7, 300 deg)]) }
+  sketch skirt_b on xy(foot_high + 8.5) { o = polygon([corner_of(16.4, 17.2, 0 deg), corner_of(17.2, 15.8, 60 deg), corner_of(15.8, 16.8, 120 deg), corner_of(16.8, 16, 180 deg), corner_of(16, 17, 240 deg), corner_of(17, 16.4, 300 deg)]) }
+  skirt = loft([skirt_a, skirt_b])
+  // Its hollow, one shell thickness inside
+  sketch cave_0 on xy(foot_high + 0.0000 * tall) { o = turn(polygon([[17.600 - 1.1378 * shell, 4.489 - 0.4141 * shell], [7.125 - 0.6054 * shell, 16.973 - 1.0486 * shell], [-1.430 - -0.2103 * shell, 18.481 - 1.1925 * shell], [-14.816 - -0.9276 * shell, 10.753 - 0.7783 * shell], [-17.793 - -1.2109 * shell, 2.573 - 0.0000 * shell], [-11.883 - -0.9276 * shell, -13.665 - -0.7783 * shell], [-4.945 - -0.2103 * shell, -17.671 - -1.1925 * shell], [9.881 - 0.6054 * shell, -15.057 - -1.0486 * shell], [17.600 - 1.1378 * shell, -5.858 - -0.4141 * shell]]), heading) }
+  sketch cave_1 on xy(foot_high + 0.1458 * tall) { o = turn(polygon([[21.400 - 1.1378 * shell, 5.458 - 0.4141 * shell], [8.664 - 0.6054 * shell, 20.637 - 1.0486 * shell], [-1.739 - -0.2103 * shell, 22.471 - 1.1925 * shell], [-18.015 - -0.9276 * shell, 13.074 - 0.7783 * shell], [-21.635 - -1.2109 * shell, 3.128 - 0.0000 * shell], [-14.448 - -0.9276 * shell, -16.616 - -0.7783 * shell], [-6.012 - -0.2103 * shell, -21.486 - -1.1925 * shell], [12.015 - 0.6054 * shell, -18.308 - -1.0486 * shell], [21.400 - 1.1378 * shell, -7.123 - -0.4141 * shell]]), heading) }
+  sketch cave_2 on xy(foot_high + 0.3333 * tall) { o = turn(polygon([[22.800 - 1.0120 * shell, 5.816 - 0.3683 * shell], [9.230 - 0.5385 * shell, 21.987 - 0.9327 * shell], [-1.852 - -0.1870 * shell, 23.941 - 1.0606 * shell], [-19.193 - -0.8250 * shell, 13.930 - 0.6923 * shell], [-23.050 - -1.0770 * shell, 3.333 - 0.0000 * shell], [-15.394 - -0.8250 * shell, -17.703 - -0.6923 * shell], [-6.406 - -0.1870 * shell, -22.892 - -1.0606 * shell], [12.801 - 0.5385 * shell, -19.505 - -0.9327 * shell], [22.800 - 1.0120 * shell, -7.589 - -0.3683 * shell]]), heading) }
+  sketch cave_3 on xy(foot_high + 0.5833 * tall) { o = turn(polygon([[21.600 - 1.0925 * shell, 5.510 - 0.3976 * shell], [8.745 - 0.5813 * shell, 20.830 - 1.0069 * shell], [-1.755 - -0.2019 * shell, 22.681 - 1.1450 * shell], [-18.183 - -0.8906 * shell, 13.196 - 0.7473 * shell], [-21.837 - -1.1626 * shell, 3.158 - 0.0000 * shell], [-14.583 - -0.8906 * shell, -16.771 - -0.7473 * shell], [-6.069 - -0.2019 * shell, -21.687 - -1.1450 * shell], [12.127 - 0.5813 * shell, -18.479 - -1.0069 * shell], [21.600 - 1.0925 * shell, -7.190 - -0.3976 * shell]]), heading) }
+  sketch cave_4 on xy(foot_high + 0.9375 * tall) { o = turn(polygon([[11.338 - 1.8028 * shell, 2.892 - 0.6562 * shell], [4.590 - 0.9592 * shell, 10.933 - 1.6614 * shell], [-0.921 - -0.3331 * shell, 11.905 - 1.8893 * shell], [-9.544 - -1.4696 * shell, 6.927 - 1.2332 * shell], [-11.462 - -1.9185 * shell, 1.657 - 0.0000 * shell], [-7.655 - -1.4696 * shell, -8.803 - -1.2332 * shell], [-3.185 - -0.3331 * shell, -11.383 - -1.8893 * shell], [6.365 - 0.9592 * shell, -9.699 - -1.6614 * shell], [11.337 - 1.8028 * shell, -3.774 - -0.6562 * shell]]), heading) }
+  cave_0_cut = cut(loft: [cave_0, cave_1])
+  cave_1_cut = cut(loft: [cave_1, cave_2])
+  cave_2_cut = cut(loft: [cave_2, cave_3])
+  cave_3_cut = cut(loft: [cave_3, cave_4])
+  // Sliced open at a slant, so the front is low and the back stands tall
+  sketch slice_plan on place(origin: [0, 0, foot_high + 0.5417 * tall], z: [0 - sin(47 deg) * cos(heading), 0 - sin(47 deg) * sin(heading), 0 - cos(47 deg)], x: [0 - sin(heading), cos(heading), 0]) { all = rect(160, 160) }
+  slice = cut(slice_plan, depth: 90)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+
+  // The floor the crystals grow from
+  sketch rock_0 on xy(foot_high + 0) { o = polygon([corner_of(15.2, 14.8, 0 deg), corner_of(14.8, 15.4, 60 deg), corner_of(15.4, 15, 120 deg), corner_of(15, 14.6, 180 deg), corner_of(14.6, 15.2, 240 deg), corner_of(15.2, 15.2, 300 deg)]) }
+  sketch rock_1 on xy(foot_high + 6.5) { o = polygon([corner_of(8, 6.8, 0 deg), corner_of(6.8, 8.8, 60 deg), corner_of(8.8, 7.6, 120 deg), corner_of(7.6, 7, 180 deg), corner_of(7, 8, 240 deg), corner_of(8, 8, 300 deg)]) }
+  sketch rock_2 on xy(foot_high + 12.5) { o = polygon([corner_of(1.2, 1.2, 0 deg), corner_of(1.2, 1.2, 60 deg), corner_of(1.2, 1.2, 120 deg), corner_of(1.2, 1.2, 180 deg), corner_of(1.2, 1.2, 240 deg), corner_of(1.2, 1.2, 300 deg)]) }
+  rock_0_body = loft([rock_0, rock_1])
+  rock_1_body = loft([rock_1, rock_2])
+
+  // Four hollow crystals over the LED, each with a blunt tip
+  sketch tallest_a on place(origin: along(180 deg, 3.6, 1.5, 358 deg, 8 deg, 0), z: axis(358 deg, 8 deg), x: across(358 deg, 8 deg)) { o = turn(polygon([corner(0, 5.4, 0, 0), corner(1, 5.4, 0, 0), corner(2, 5.4, 0, 0), corner(3, 5.4, 0, 0), corner(4, 5.4, 0, 0), corner(5, 5.4, 0, 0)]), 12 deg) }
+  sketch tallest_b on place(origin: along(180 deg, 3.6, 1.5, 358 deg, 8 deg, 0.6250 * tall), z: axis(358 deg, 8 deg), x: across(358 deg, 8 deg)) { o = turn(polygon([corner(0, 5.13, 0, 0), corner(1, 5.13, 0, 0), corner(2, 5.13, 0, 0), corner(3, 5.13, 0, 0), corner(4, 5.13, 0, 0), corner(5, 5.13, 0, 0)]), 12 deg) }
+  sketch tallest_c on place(origin: along(180 deg, 3.6, 1.5, 358 deg, 8 deg, 0.8438 * tall), z: axis(358 deg, 8 deg), x: across(358 deg, 8 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 12 deg), [1.1, -0.6]) }
+  tallest_sides = loft([tallest_a, tallest_b])
+  tallest_point = loft([tallest_b, tallest_c])
+  sketch second_a on place(origin: along(98 deg, 8, 1.5, 80 deg, 16 deg, 0), z: axis(80 deg, 16 deg), x: across(80 deg, 16 deg)) { o = turn(polygon([corner(0, 4.4, 0, 2), corner(1, 4.4, 0, 2), corner(2, 4.4, 0, 2), corner(3, 4.4, 0, 2), corner(4, 4.4, 0, 2), corner(5, 4.4, 0, 2)]), 35 deg) }
+  sketch second_b on place(origin: along(98 deg, 8, 1.5, 80 deg, 16 deg, 0.3750 * tall), z: axis(80 deg, 16 deg), x: across(80 deg, 16 deg)) { o = turn(polygon([corner(0, 4.18, 0, 2), corner(1, 4.18, 0, 2), corner(2, 4.18, 0, 2), corner(3, 4.18, 0, 2), corner(4, 4.18, 0, 2), corner(5, 4.18, 0, 2)]), 35 deg) }
+  sketch second_c on place(origin: along(98 deg, 8, 1.5, 80 deg, 16 deg, 0.5729 * tall), z: axis(80 deg, 16 deg), x: across(80 deg, 16 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 2), corner(1, 1.05, 0, 2), corner(2, 1.05, 0, 2), corner(3, 1.05, 0, 2), corner(4, 1.05, 0, 2), corner(5, 1.05, 0, 2)]), 35 deg), [-0.7, 0.8]) }
+  second_sides = loft([second_a, second_b])
+  second_point = loft([second_b, second_c])
+  sketch third_a on place(origin: along(258 deg, 8, 1.5, 285 deg, 18 deg, 0), z: axis(285 deg, 18 deg), x: across(285 deg, 18 deg)) { o = turn(polygon([corner(0, 4.2, 0, 4), corner(1, 4.2, 0, 4), corner(2, 4.2, 0, 4), corner(3, 4.2, 0, 4), corner(4, 4.2, 0, 4), corner(5, 4.2, 0, 4)]), 48 deg) }
+  sketch third_b on place(origin: along(258 deg, 8, 1.5, 285 deg, 18 deg, 0.3021 * tall), z: axis(285 deg, 18 deg), x: across(285 deg, 18 deg)) { o = turn(polygon([corner(0, 3.99, 0, 4), corner(1, 3.99, 0, 4), corner(2, 3.99, 0, 4), corner(3, 3.99, 0, 4), corner(4, 3.99, 0, 4), corner(5, 3.99, 0, 4)]), 48 deg) }
+  sketch third_c on place(origin: along(258 deg, 8, 1.5, 285 deg, 18 deg, 0.4896 * tall), z: axis(285 deg, 18 deg), x: across(285 deg, 18 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 4), corner(1, 1.05, 0, 4), corner(2, 1.05, 0, 4), corner(3, 1.05, 0, 4), corner(4, 1.05, 0, 4), corner(5, 1.05, 0, 4)]), 48 deg), [0.7, 0.5]) }
+  third_sides = loft([third_a, third_b])
+  third_point = loft([third_b, third_c])
+  sketch fourth_a on place(origin: along(8 deg, 9.4, 0.8, 5 deg, 20 deg, 0), z: axis(5 deg, 20 deg), x: across(5 deg, 20 deg)) { o = turn(polygon([corner(0, 4, 0, 1), corner(1, 4, 0, 1), corner(2, 4, 0, 1), corner(3, 4, 0, 1), corner(4, 4, 0, 1), corner(5, 4, 0, 1)]), 5 deg) }
+  sketch fourth_b on place(origin: along(8 deg, 9.4, 0.8, 5 deg, 20 deg, 0.1875 * tall), z: axis(5 deg, 20 deg), x: across(5 deg, 20 deg)) { o = turn(polygon([corner(0, 3.8, 0, 1), corner(1, 3.8, 0, 1), corner(2, 3.8, 0, 1), corner(3, 3.8, 0, 1), corner(4, 3.8, 0, 1), corner(5, 3.8, 0, 1)]), 5 deg) }
+  sketch fourth_c on place(origin: along(8 deg, 9.4, 0.8, 5 deg, 20 deg, 0.3438 * tall), z: axis(5 deg, 20 deg), x: across(5 deg, 20 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 5 deg), [0.5, -0.6]) }
+  fourth_sides = loft([fourth_a, fourth_b])
+  fourth_point = loft([fourth_b, fourth_c])
+
+  // Hollows it all, leaving one even skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high], detail: 0.5)
+
+
+  // Small crystals lining the shell, pointing in and up
+  sketch lining_0_a on place(origin: along(-70.8 deg, 19.49, 0.1404 * tall, 120.5 deg, 19.3 deg, 0), z: axis(120.5 deg, 19.3 deg), x: across(120.5 deg, 19.3 deg)) { o = turn(polygon([corner(0, 0.5, 0, 0), corner(1, 0.5, 0, 0), corner(2, 0.5, 0, 0), corner(3, 0.5, 0, 0), corner(4, 0.5, 0, 0), corner(5, 0.5, 0, 0)]), 59 deg) }
+  sketch lining_0_b on place(origin: along(-70.8 deg, 19.49, 0.1404 * tall, 120.5 deg, 19.3 deg, 4.6), z: axis(120.5 deg, 19.3 deg), x: across(120.5 deg, 19.3 deg)) { o = turn(polygon([corner(0, 2.34, 0, 0), corner(1, 2.34, 0, 0), corner(2, 2.34, 0, 0), corner(3, 2.34, 0, 0), corner(4, 2.34, 0, 0), corner(5, 2.34, 0, 0)]), 59 deg) }
+  sketch lining_0_c on place(origin: along(-70.8 deg, 19.49, 0.1404 * tall, 120.5 deg, 19.3 deg, 8.3), z: axis(120.5 deg, 19.3 deg), x: across(120.5 deg, 19.3 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 59 deg), [-0.11, -0.15]) }
+  lining_0_root = loft([lining_0_a, lining_0_b])
+  lining_0_point = loft([lining_0_b, lining_0_c])
+  sketch lining_1_a on place(origin: along(-47.8 deg, 20.45, 0.1492 * tall, 123.4 deg, 22.2 deg, 0), z: axis(123.4 deg, 22.2 deg), x: across(123.4 deg, 22.2 deg)) { o = turn(polygon([corner(0, 0.5, 0, 1), corner(1, 0.5, 0, 1), corner(2, 0.5, 0, 1), corner(3, 0.5, 0, 1), corner(4, 0.5, 0, 1), corner(5, 0.5, 0, 1)]), 33 deg) }
+  sketch lining_1_b on place(origin: along(-47.8 deg, 20.45, 0.1492 * tall, 123.4 deg, 22.2 deg, 5.4), z: axis(123.4 deg, 22.2 deg), x: across(123.4 deg, 22.2 deg)) { o = turn(polygon([corner(0, 2.82, 0, 1), corner(1, 2.82, 0, 1), corner(2, 2.82, 0, 1), corner(3, 2.82, 0, 1), corner(4, 2.82, 0, 1), corner(5, 2.82, 0, 1)]), 33 deg) }
+  sketch lining_1_c on place(origin: along(-47.8 deg, 20.45, 0.1492 * tall, 123.4 deg, 22.2 deg, 9.8), z: axis(123.4 deg, 22.2 deg), x: across(123.4 deg, 22.2 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 33 deg), [0.24, -0.18]) }
+  lining_1_root = loft([lining_1_a, lining_1_b])
+  lining_1_point = loft([lining_1_b, lining_1_c])
+  sketch lining_2_a on place(origin: along(-21.3 deg, 20.15, 0.0999 * tall, 165.1 deg, 15.4 deg, 0), z: axis(165.1 deg, 15.4 deg), x: across(165.1 deg, 15.4 deg)) { o = turn(polygon([corner(0, 0.5, 0, 2), corner(1, 0.5, 0, 2), corner(2, 0.5, 0, 2), corner(3, 0.5, 0, 2), corner(4, 0.5, 0, 2), corner(5, 0.5, 0, 2)]), 31 deg) }
+  sketch lining_2_b on place(origin: along(-21.3 deg, 20.15, 0.0999 * tall, 165.1 deg, 15.4 deg, 4.5), z: axis(165.1 deg, 15.4 deg), x: across(165.1 deg, 15.4 deg)) { o = turn(polygon([corner(0, 2.82, 0, 2), corner(1, 2.82, 0, 2), corner(2, 2.82, 0, 2), corner(3, 2.82, 0, 2), corner(4, 2.82, 0, 2), corner(5, 2.82, 0, 2)]), 31 deg) }
+  sketch lining_2_c on place(origin: along(-21.3 deg, 20.15, 0.0999 * tall, 165.1 deg, 15.4 deg, 8.2), z: axis(165.1 deg, 15.4 deg), x: across(165.1 deg, 15.4 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 2), corner(1, 1.05, 0, 2), corner(2, 1.05, 0, 2), corner(3, 1.05, 0, 2), corner(4, 1.05, 0, 2), corner(5, 1.05, 0, 2)]), 31 deg), [-0.18, 0.21]) }
+  lining_2_root = loft([lining_2_a, lining_2_b])
+  lining_2_point = loft([lining_2_b, lining_2_c])
+  sketch lining_3_a on place(origin: along(31.3 deg, 19.60, 0.1561 * tall, 220.2 deg, 19.2 deg, 0), z: axis(220.2 deg, 19.2 deg), x: across(220.2 deg, 19.2 deg)) { o = turn(polygon([corner(0, 0.45, 0, 3), corner(1, 0.45, 0, 3), corner(2, 0.45, 0, 3), corner(3, 0.45, 0, 3), corner(4, 0.45, 0, 3), corner(5, 0.45, 0, 3)]), 29 deg) }
+  sketch lining_3_b on place(origin: along(31.3 deg, 19.46, 0.1561 * tall, 220.2 deg, 19.2 deg, 4.2), z: axis(220.2 deg, 19.2 deg), x: across(220.2 deg, 19.2 deg)) { o = turn(polygon([corner(0, 2.39, 0, 3), corner(1, 2.39, 0, 3), corner(2, 2.39, 0, 3), corner(3, 2.39, 0, 3), corner(4, 2.39, 0, 3), corner(5, 2.39, 0, 3)]), 29 deg) }
+  sketch lining_3_c on place(origin: along(31.3 deg, 19.46, 0.1561 * tall, 220.2 deg, 19.2 deg, 7.6), z: axis(220.2 deg, 19.2 deg), x: across(220.2 deg, 19.2 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 3), corner(1, 1.05, 0, 3), corner(2, 1.05, 0, 3), corner(3, 1.05, 0, 3), corner(4, 1.05, 0, 3), corner(5, 1.05, 0, 3)]), 29 deg), [-0.26, -0.13]) }
+  lining_3_root = loft([lining_3_a, lining_3_b])
+  lining_3_point = loft([lining_3_b, lining_3_c])
+  sketch lining_4_a on place(origin: along(64.5 deg, 21.2, 0.1553 * tall, 247.3 deg, 19.5 deg, 0), z: axis(247.3 deg, 19.5 deg), x: across(247.3 deg, 19.5 deg)) { o = turn(polygon([corner(0, 0.5, 0, 4), corner(1, 0.5, 0, 4), corner(2, 0.5, 0, 4), corner(3, 0.5, 0, 4), corner(4, 0.5, 0, 4), corner(5, 0.5, 0, 4)]), 38 deg) }
+  sketch lining_4_b on place(origin: along(64.5 deg, 21.2, 0.1553 * tall, 247.3 deg, 19.5 deg, 5.2), z: axis(247.3 deg, 19.5 deg), x: across(247.3 deg, 19.5 deg)) { o = turn(polygon([corner(0, 2.57, 0, 4), corner(1, 2.57, 0, 4), corner(2, 2.57, 0, 4), corner(3, 2.57, 0, 4), corner(4, 2.57, 0, 4), corner(5, 2.57, 0, 4)]), 38 deg) }
+  sketch lining_4_c on place(origin: along(64.5 deg, 21.2, 0.1553 * tall, 247.3 deg, 19.5 deg, 9.4), z: axis(247.3 deg, 19.5 deg), x: across(247.3 deg, 19.5 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 4), corner(1, 1.05, 0, 4), corner(2, 1.05, 0, 4), corner(3, 1.05, 0, 4), corner(4, 1.05, 0, 4), corner(5, 1.05, 0, 4)]), 38 deg), [-0.29, 0.12]) }
+  lining_4_root = loft([lining_4_a, lining_4_b])
+  lining_4_point = loft([lining_4_b, lining_4_c])
+  sketch lining_5_a on place(origin: along(83.0 deg, 21.14, 0.1497 * tall, 276.5 deg, 14.7 deg, 0), z: axis(276.5 deg, 14.7 deg), x: across(276.5 deg, 14.7 deg)) { o = turn(polygon([corner(0, 0.5, 0, 5), corner(1, 0.5, 0, 5), corner(2, 0.5, 0, 5), corner(3, 0.5, 0, 5), corner(4, 0.5, 0, 5), corner(5, 0.5, 0, 5)]), 46 deg) }
+  sketch lining_5_b on place(origin: along(83.0 deg, 21.14, 0.1497 * tall, 276.5 deg, 14.7 deg, 4.8), z: axis(276.5 deg, 14.7 deg), x: across(276.5 deg, 14.7 deg)) { o = turn(polygon([corner(0, 2.05, 0, 5), corner(1, 2.05, 0, 5), corner(2, 2.05, 0, 5), corner(3, 2.05, 0, 5), corner(4, 2.05, 0, 5), corner(5, 2.05, 0, 5)]), 46 deg) }
+  sketch lining_5_c on place(origin: along(83.0 deg, 21.14, 0.1497 * tall, 276.5 deg, 14.7 deg, 8.8), z: axis(276.5 deg, 14.7 deg), x: across(276.5 deg, 14.7 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 5), corner(1, 1.05, 0, 5), corner(2, 1.05, 0, 5), corner(3, 1.05, 0, 5), corner(4, 1.05, 0, 5), corner(5, 1.05, 0, 5)]), 46 deg), [0.17, -0.24]) }
+  lining_5_root = loft([lining_5_a, lining_5_b])
+  lining_5_point = loft([lining_5_b, lining_5_c])
+  sketch lining_6_a on place(origin: along(118.3 deg, 20.46, 0.2266 * tall, 311.5 deg, 20.1 deg, 0), z: axis(311.5 deg, 20.1 deg), x: across(311.5 deg, 20.1 deg)) { o = turn(polygon([corner(0, 0.5, 0, 0), corner(1, 0.5, 0, 0), corner(2, 0.5, 0, 0), corner(3, 0.5, 0, 0), corner(4, 0.5, 0, 0), corner(5, 0.5, 0, 0)]), 48 deg) }
+  sketch lining_6_b on place(origin: along(118.3 deg, 20.46, 0.2266 * tall, 311.5 deg, 20.1 deg, 6), z: axis(311.5 deg, 20.1 deg), x: across(311.5 deg, 20.1 deg)) { o = turn(polygon([corner(0, 2.72, 0, 0), corner(1, 2.72, 0, 0), corner(2, 2.72, 0, 0), corner(3, 2.72, 0, 0), corner(4, 2.72, 0, 0), corner(5, 2.72, 0, 0)]), 48 deg) }
+  sketch lining_6_c on place(origin: along(118.3 deg, 20.46, 0.2266 * tall, 311.5 deg, 20.1 deg, 10.9), z: axis(311.5 deg, 20.1 deg), x: across(311.5 deg, 20.1 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 48 deg), [0.15, -0.12]) }
+  lining_6_root = loft([lining_6_a, lining_6_b])
+  lining_6_point = loft([lining_6_b, lining_6_c])
+  sketch lining_7_a on place(origin: along(141.6 deg, 21.66, 0.2179 * tall, 321.5 deg, 18.9 deg, 0), z: axis(321.5 deg, 18.9 deg), x: across(321.5 deg, 18.9 deg)) { o = turn(polygon([corner(0, 0.5, 0, 1), corner(1, 0.5, 0, 1), corner(2, 0.5, 0, 1), corner(3, 0.5, 0, 1), corner(4, 0.5, 0, 1), corner(5, 0.5, 0, 1)]), 5 deg) }
+  sketch lining_7_b on place(origin: along(141.6 deg, 21.66, 0.2179 * tall, 321.5 deg, 18.9 deg, 4.8), z: axis(321.5 deg, 18.9 deg), x: across(321.5 deg, 18.9 deg)) { o = turn(polygon([corner(0, 2.28, 0, 1), corner(1, 2.28, 0, 1), corner(2, 2.28, 0, 1), corner(3, 2.28, 0, 1), corner(4, 2.28, 0, 1), corner(5, 2.28, 0, 1)]), 5 deg) }
+  sketch lining_7_c on place(origin: along(141.6 deg, 21.66, 0.2179 * tall, 321.5 deg, 18.9 deg, 8.7), z: axis(321.5 deg, 18.9 deg), x: across(321.5 deg, 18.9 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 5 deg), [-0.09, -0.04]) }
+  lining_7_root = loft([lining_7_a, lining_7_b])
+  lining_7_point = loft([lining_7_b, lining_7_c])
+  sketch lining_8_a on place(origin: along(161.2 deg, 21.11, 0.1665 * tall, 328.4 deg, 13.8 deg, 0), z: axis(328.4 deg, 13.8 deg), x: across(328.4 deg, 13.8 deg)) { o = turn(polygon([corner(0, 0.5, 0, 2), corner(1, 0.5, 0, 2), corner(2, 0.5, 0, 2), corner(3, 0.5, 0, 2), corner(4, 0.5, 0, 2), corner(5, 0.5, 0, 2)]), 45 deg) }
+  sketch lining_8_b on place(origin: along(161.2 deg, 21.11, 0.1665 * tall, 328.4 deg, 13.8 deg, 5.5), z: axis(328.4 deg, 13.8 deg), x: across(328.4 deg, 13.8 deg)) { o = turn(polygon([corner(0, 2.43, 0, 2), corner(1, 2.43, 0, 2), corner(2, 2.43, 0, 2), corner(3, 2.43, 0, 2), corner(4, 2.43, 0, 2), corner(5, 2.43, 0, 2)]), 45 deg) }
+  sketch lining_8_c on place(origin: along(161.2 deg, 21.11, 0.1665 * tall, 328.4 deg, 13.8 deg, 9.9), z: axis(328.4 deg, 13.8 deg), x: across(328.4 deg, 13.8 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 2), corner(1, 1.05, 0, 2), corner(2, 1.05, 0, 2), corner(3, 1.05, 0, 2), corner(4, 1.05, 0, 2), corner(5, 1.05, 0, 2)]), 45 deg), [-0.13, 0.19]) }
+  lining_8_root = loft([lining_8_a, lining_8_b])
+  lining_8_point = loft([lining_8_b, lining_8_c])
+  sketch lining_9_a on place(origin: along(198.1 deg, 18.98, 0.1703 * tall, 366.5 deg, 17.6 deg, 0), z: axis(366.5 deg, 17.6 deg), x: across(366.5 deg, 17.6 deg)) { o = turn(polygon([corner(0, 0.5, 0, 3), corner(1, 0.5, 0, 3), corner(2, 0.5, 0, 3), corner(3, 0.5, 0, 3), corner(4, 0.5, 0, 3), corner(5, 0.5, 0, 3)]), 58 deg) }
+  sketch lining_9_b on place(origin: along(198.1 deg, 18.98, 0.1703 * tall, 366.5 deg, 17.6 deg, 4.9), z: axis(366.5 deg, 17.6 deg), x: across(366.5 deg, 17.6 deg)) { o = turn(polygon([corner(0, 2.8, 0, 3), corner(1, 2.8, 0, 3), corner(2, 2.8, 0, 3), corner(3, 2.8, 0, 3), corner(4, 2.8, 0, 3), corner(5, 2.8, 0, 3)]), 58 deg) }
+  sketch lining_9_c on place(origin: along(198.1 deg, 18.98, 0.1703 * tall, 366.5 deg, 17.6 deg, 8.9), z: axis(366.5 deg, 17.6 deg), x: across(366.5 deg, 17.6 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 3), corner(1, 1.05, 0, 3), corner(2, 1.05, 0, 3), corner(3, 1.05, 0, 3), corner(4, 1.05, 0, 3), corner(5, 1.05, 0, 3)]), 58 deg), [0.26, 0.14]) }
+  lining_9_root = loft([lining_9_a, lining_9_b])
+  lining_9_point = loft([lining_9_b, lining_9_c])
+  sketch lining_10_a on place(origin: along(223.7 deg, 20.54, 0.1807 * tall, 413.8 deg, 16.7 deg, 0), z: axis(413.8 deg, 16.7 deg), x: across(413.8 deg, 16.7 deg)) { o = turn(polygon([corner(0, 0.5, 0, 4), corner(1, 0.5, 0, 4), corner(2, 0.5, 0, 4), corner(3, 0.5, 0, 4), corner(4, 0.5, 0, 4), corner(5, 0.5, 0, 4)]), 23 deg) }
+  sketch lining_10_b on place(origin: along(223.7 deg, 20.54, 0.1807 * tall, 413.8 deg, 16.7 deg, 5), z: axis(413.8 deg, 16.7 deg), x: across(413.8 deg, 16.7 deg)) { o = turn(polygon([corner(0, 2.02, 0, 4), corner(1, 2.02, 0, 4), corner(2, 2.02, 0, 4), corner(3, 2.02, 0, 4), corner(4, 2.02, 0, 4), corner(5, 2.02, 0, 4)]), 23 deg) }
+  sketch lining_10_c on place(origin: along(223.7 deg, 20.54, 0.1807 * tall, 413.8 deg, 16.7 deg, 9.1), z: axis(413.8 deg, 16.7 deg), x: across(413.8 deg, 16.7 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 4), corner(1, 1.05, 0, 4), corner(2, 1.05, 0, 4), corner(3, 1.05, 0, 4), corner(4, 1.05, 0, 4), corner(5, 1.05, 0, 4)]), 23 deg), [0.2, -0.04]) }
+  lining_10_root = loft([lining_10_a, lining_10_b])
+  lining_10_point = loft([lining_10_b, lining_10_c])
+  sketch lining_11_a on place(origin: along(241.4 deg, 21.77, 0.2251 * tall, 427.1 deg, 24.5 deg, 0), z: axis(427.1 deg, 24.5 deg), x: across(427.1 deg, 24.5 deg)) { o = turn(polygon([corner(0, 0.5, 0, 5), corner(1, 0.5, 0, 5), corner(2, 0.5, 0, 5), corner(3, 0.5, 0, 5), corner(4, 0.5, 0, 5), corner(5, 0.5, 0, 5)]), 11 deg) }
+  sketch lining_11_b on place(origin: along(241.4 deg, 21.77, 0.2251 * tall, 427.1 deg, 24.5 deg, 4.7), z: axis(427.1 deg, 24.5 deg), x: across(427.1 deg, 24.5 deg)) { o = turn(polygon([corner(0, 2.39, 0, 5), corner(1, 2.39, 0, 5), corner(2, 2.39, 0, 5), corner(3, 2.39, 0, 5), corner(4, 2.39, 0, 5), corner(5, 2.39, 0, 5)]), 11 deg) }
+  sketch lining_11_c on place(origin: along(241.4 deg, 21.77, 0.2251 * tall, 427.1 deg, 24.5 deg, 8.5), z: axis(427.1 deg, 24.5 deg), x: across(427.1 deg, 24.5 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 5), corner(1, 1.05, 0, 5), corner(2, 1.05, 0, 5), corner(3, 1.05, 0, 5), corner(4, 1.05, 0, 5), corner(5, 1.05, 0, 5)]), 11 deg), [-0.06, 0.28]) }
+  lining_11_root = loft([lining_11_a, lining_11_b])
+  lining_11_point = loft([lining_11_b, lining_11_c])
+  sketch lining_12_a on place(origin: along(257.3 deg, 21.67, 0.2267 * tall, 445.2 deg, 16.6 deg, 0), z: axis(445.2 deg, 16.6 deg), x: across(445.2 deg, 16.6 deg)) { o = turn(polygon([corner(0, 0.5, 0, 0), corner(1, 0.5, 0, 0), corner(2, 0.5, 0, 0), corner(3, 0.5, 0, 0), corner(4, 0.5, 0, 0), corner(5, 0.5, 0, 0)]), 57 deg) }
+  sketch lining_12_b on place(origin: along(257.3 deg, 21.67, 0.2267 * tall, 445.2 deg, 16.6 deg, 5.1), z: axis(445.2 deg, 16.6 deg), x: across(445.2 deg, 16.6 deg)) { o = turn(polygon([corner(0, 1.9, 0, 0), corner(1, 1.9, 0, 0), corner(2, 1.9, 0, 0), corner(3, 1.9, 0, 0), corner(4, 1.9, 0, 0), corner(5, 1.9, 0, 0)]), 57 deg) }
+  sketch lining_12_c on place(origin: along(257.3 deg, 21.67, 0.2267 * tall, 445.2 deg, 16.6 deg, 9.3), z: axis(445.2 deg, 16.6 deg), x: across(445.2 deg, 16.6 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 57 deg), [0.16, -0.21]) }
+  lining_12_root = loft([lining_12_a, lining_12_b])
+  lining_12_point = loft([lining_12_b, lining_12_c])
+  sketch lining_13_a on place(origin: along(95.4 deg, 22.69, 0.4105 * tall, 284.8 deg, 25.8 deg, 0), z: axis(284.8 deg, 25.8 deg), x: across(284.8 deg, 25.8 deg)) { o = turn(polygon([corner(0, 0.5, 0, 1), corner(1, 0.5, 0, 1), corner(2, 0.5, 0, 1), corner(3, 0.5, 0, 1), corner(4, 0.5, 0, 1), corner(5, 0.5, 0, 1)]), 48 deg) }
+  sketch lining_13_b on place(origin: along(95.4 deg, 22.69, 0.4105 * tall, 284.8 deg, 25.8 deg, 5.6), z: axis(284.8 deg, 25.8 deg), x: across(284.8 deg, 25.8 deg)) { o = turn(polygon([corner(0, 2.12, 0, 1), corner(1, 2.12, 0, 1), corner(2, 2.12, 0, 1), corner(3, 2.12, 0, 1), corner(4, 2.12, 0, 1), corner(5, 2.12, 0, 1)]), 48 deg) }
+  sketch lining_13_c on place(origin: along(95.4 deg, 22.69, 0.4105 * tall, 284.8 deg, 25.8 deg, 10.2), z: axis(284.8 deg, 25.8 deg), x: across(284.8 deg, 25.8 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 48 deg), [0.27, -0.06]) }
+  lining_13_root = loft([lining_13_a, lining_13_b])
+  lining_13_point = loft([lining_13_b, lining_13_c])
+  sketch lining_14_a on place(origin: along(129.7 deg, 21.26, 0.3899 * tall, 302.5 deg, 30.4 deg, 0), z: axis(302.5 deg, 30.4 deg), x: across(302.5 deg, 30.4 deg)) { o = turn(polygon([corner(0, 0.5, 0, 2), corner(1, 0.5, 0, 2), corner(2, 0.5, 0, 2), corner(3, 0.5, 0, 2), corner(4, 0.5, 0, 2), corner(5, 0.5, 0, 2)]), 13 deg) }
+  sketch lining_14_b on place(origin: along(129.7 deg, 21.26, 0.3899 * tall, 302.5 deg, 30.4 deg, 5.9), z: axis(302.5 deg, 30.4 deg), x: across(302.5 deg, 30.4 deg)) { o = turn(polygon([corner(0, 2.4, 0, 2), corner(1, 2.4, 0, 2), corner(2, 2.4, 0, 2), corner(3, 2.4, 0, 2), corner(4, 2.4, 0, 2), corner(5, 2.4, 0, 2)]), 13 deg) }
+  sketch lining_14_c on place(origin: along(129.7 deg, 21.26, 0.3899 * tall, 302.5 deg, 30.4 deg, 10.7), z: axis(302.5 deg, 30.4 deg), x: across(302.5 deg, 30.4 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 2), corner(1, 1.05, 0, 2), corner(2, 1.05, 0, 2), corner(3, 1.05, 0, 2), corner(4, 1.05, 0, 2), corner(5, 1.05, 0, 2)]), 13 deg), [0.05, 0.05]) }
+  lining_14_root = loft([lining_14_a, lining_14_b])
+  lining_14_point = loft([lining_14_b, lining_14_c])
+  sketch lining_15_a on place(origin: along(151.0 deg, 22.46, 0.3696 * tall, 320.2 deg, 32.2 deg, 0), z: axis(320.2 deg, 32.2 deg), x: across(320.2 deg, 32.2 deg)) { o = turn(polygon([corner(0, 0.5, 0, 3), corner(1, 0.5, 0, 3), corner(2, 0.5, 0, 3), corner(3, 0.5, 0, 3), corner(4, 0.5, 0, 3), corner(5, 0.5, 0, 3)]), 53 deg) }
+  sketch lining_15_b on place(origin: along(151.0 deg, 22.46, 0.3696 * tall, 320.2 deg, 32.2 deg, 5.5), z: axis(320.2 deg, 32.2 deg), x: across(320.2 deg, 32.2 deg)) { o = turn(polygon([corner(0, 2.21, 0, 3), corner(1, 2.21, 0, 3), corner(2, 2.21, 0, 3), corner(3, 2.21, 0, 3), corner(4, 2.21, 0, 3), corner(5, 2.21, 0, 3)]), 53 deg) }
+  sketch lining_15_c on place(origin: along(151.0 deg, 22.46, 0.3696 * tall, 320.2 deg, 32.2 deg, 10), z: axis(320.2 deg, 32.2 deg), x: across(320.2 deg, 32.2 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 3), corner(1, 1.05, 0, 3), corner(2, 1.05, 0, 3), corner(3, 1.05, 0, 3), corner(4, 1.05, 0, 3), corner(5, 1.05, 0, 3)]), 53 deg), [0.02, -0.24]) }
+  lining_15_root = loft([lining_15_a, lining_15_b])
+  lining_15_point = loft([lining_15_b, lining_15_c])
+  sketch lining_16_a on place(origin: along(180.5 deg, 21.06, 0.3881 * tall, 354.7 deg, 30.6 deg, 0), z: axis(354.7 deg, 30.6 deg), x: across(354.7 deg, 30.6 deg)) { o = turn(polygon([corner(0, 0.5, 0, 4), corner(1, 0.5, 0, 4), corner(2, 0.5, 0, 4), corner(3, 0.5, 0, 4), corner(4, 0.5, 0, 4), corner(5, 0.5, 0, 4)]), 27 deg) }
+  sketch lining_16_b on place(origin: along(180.5 deg, 21.06, 0.3881 * tall, 354.7 deg, 30.6 deg, 5.8), z: axis(354.7 deg, 30.6 deg), x: across(354.7 deg, 30.6 deg)) { o = turn(polygon([corner(0, 2.45, 0, 4), corner(1, 2.45, 0, 4), corner(2, 2.45, 0, 4), corner(3, 2.45, 0, 4), corner(4, 2.45, 0, 4), corner(5, 2.45, 0, 4)]), 27 deg) }
+  sketch lining_16_c on place(origin: along(180.5 deg, 21.06, 0.3881 * tall, 354.7 deg, 30.6 deg, 10.5), z: axis(354.7 deg, 30.6 deg), x: across(354.7 deg, 30.6 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 4), corner(1, 1.05, 0, 4), corner(2, 1.05, 0, 4), corner(3, 1.05, 0, 4), corner(4, 1.05, 0, 4), corner(5, 1.05, 0, 4)]), 27 deg), [-0.25, -0.2]) }
+  lining_16_root = loft([lining_16_a, lining_16_b])
+  lining_16_point = loft([lining_16_b, lining_16_c])
+  sketch lining_17_a on place(origin: along(200.3 deg, 19.99, 0.3520 * tall, 372.7 deg, 27.8 deg, 0), z: axis(372.7 deg, 27.8 deg), x: across(372.7 deg, 27.8 deg)) { o = turn(polygon([corner(0, 0.5, 0, 5), corner(1, 0.5, 0, 5), corner(2, 0.5, 0, 5), corner(3, 0.5, 0, 5), corner(4, 0.5, 0, 5), corner(5, 0.5, 0, 5)]), 3 deg) }
+  sketch lining_17_b on place(origin: along(200.3 deg, 19.99, 0.3520 * tall, 372.7 deg, 27.8 deg, 6.5), z: axis(372.7 deg, 27.8 deg), x: across(372.7 deg, 27.8 deg)) { o = turn(polygon([corner(0, 2.45, 0, 5), corner(1, 2.45, 0, 5), corner(2, 2.45, 0, 5), corner(3, 2.45, 0, 5), corner(4, 2.45, 0, 5), corner(5, 2.45, 0, 5)]), 3 deg) }
+  sketch lining_17_c on place(origin: along(200.3 deg, 19.99, 0.3520 * tall, 372.7 deg, 27.8 deg, 11.8), z: axis(372.7 deg, 27.8 deg), x: across(372.7 deg, 27.8 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 5), corner(1, 1.05, 0, 5), corner(2, 1.05, 0, 5), corner(3, 1.05, 0, 5), corner(4, 1.05, 0, 5), corner(5, 1.05, 0, 5)]), 3 deg), [-0.19, 0.05]) }
+  lining_17_root = loft([lining_17_a, lining_17_b])
+  lining_17_point = loft([lining_17_b, lining_17_c])
+  sketch lining_18_a on place(origin: along(231.8 deg, 22.71, 0.3556 * tall, 402.0 deg, 29.6 deg, 0), z: axis(402.0 deg, 29.6 deg), x: across(402.0 deg, 29.6 deg)) { o = turn(polygon([corner(0, 0.5, 0, 0), corner(1, 0.5, 0, 0), corner(2, 0.5, 0, 0), corner(3, 0.5, 0, 0), corner(4, 0.5, 0, 0), corner(5, 0.5, 0, 0)]), 29 deg) }
+  sketch lining_18_b on place(origin: along(231.8 deg, 22.71, 0.3556 * tall, 402.0 deg, 29.6 deg, 5.7), z: axis(402.0 deg, 29.6 deg), x: across(402.0 deg, 29.6 deg)) { o = turn(polygon([corner(0, 2.04, 0, 0), corner(1, 2.04, 0, 0), corner(2, 2.04, 0, 0), corner(3, 2.04, 0, 0), corner(4, 2.04, 0, 0), corner(5, 2.04, 0, 0)]), 29 deg) }
+  sketch lining_18_c on place(origin: along(231.8 deg, 22.71, 0.3556 * tall, 402.0 deg, 29.6 deg, 10.3), z: axis(402.0 deg, 29.6 deg), x: across(402.0 deg, 29.6 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 29 deg), [-0.13, 0.24]) }
+  lining_18_root = loft([lining_18_a, lining_18_b])
+  lining_18_point = loft([lining_18_b, lining_18_c])
+  sketch lining_19_a on place(origin: along(263.8 deg, 21.44, 0.4246 * tall, 451.9 deg, 27 deg, 0), z: axis(451.9 deg, 27 deg), x: across(451.9 deg, 27 deg)) { o = turn(polygon([corner(0, 0.5, 0, 1), corner(1, 0.5, 0, 1), corner(2, 0.5, 0, 1), corner(3, 0.5, 0, 1), corner(4, 0.5, 0, 1), corner(5, 0.5, 0, 1)]), 53 deg) }
+  sketch lining_19_b on place(origin: along(263.8 deg, 21.44, 0.4246 * tall, 451.9 deg, 27 deg, 5), z: axis(451.9 deg, 27 deg), x: across(451.9 deg, 27 deg)) { o = turn(polygon([corner(0, 2.18, 0, 1), corner(1, 2.18, 0, 1), corner(2, 2.18, 0, 1), corner(3, 2.18, 0, 1), corner(4, 2.18, 0, 1), corner(5, 2.18, 0, 1)]), 53 deg) }
+  sketch lining_19_c on place(origin: along(263.8 deg, 21.44, 0.4246 * tall, 451.9 deg, 27 deg, 9.1), z: axis(451.9 deg, 27 deg), x: across(451.9 deg, 27 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 53 deg), [-0.17, -0.15]) }
+  lining_19_root = loft([lining_19_a, lining_19_b])
+  lining_19_point = loft([lining_19_b, lining_19_c])
+  sketch lining_20_a on place(origin: along(109.9 deg, 20.65, 0.5270 * tall, 288.3 deg, 30.8 deg, 0), z: axis(288.3 deg, 30.8 deg), x: across(288.3 deg, 30.8 deg)) { o = turn(polygon([corner(0, 0.5, 0, 2), corner(1, 0.5, 0, 2), corner(2, 0.5, 0, 2), corner(3, 0.5, 0, 2), corner(4, 0.5, 0, 2), corner(5, 0.5, 0, 2)]), 20 deg) }
+  sketch lining_20_b on place(origin: along(109.9 deg, 20.65, 0.5270 * tall, 288.3 deg, 30.8 deg, 5.1), z: axis(288.3 deg, 30.8 deg), x: across(288.3 deg, 30.8 deg)) { o = turn(polygon([corner(0, 2, 0, 2), corner(1, 2, 0, 2), corner(2, 2, 0, 2), corner(3, 2, 0, 2), corner(4, 2, 0, 2), corner(5, 2, 0, 2)]), 20 deg) }
+  sketch lining_20_c on place(origin: along(109.9 deg, 20.65, 0.5270 * tall, 288.3 deg, 30.8 deg, 9.3), z: axis(288.3 deg, 30.8 deg), x: across(288.3 deg, 30.8 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 2), corner(1, 1.05, 0, 2), corner(2, 1.05, 0, 2), corner(3, 1.05, 0, 2), corner(4, 1.05, 0, 2), corner(5, 1.05, 0, 2)]), 20 deg), [0.21, 0.17]) }
+  lining_20_root = loft([lining_20_a, lining_20_b])
+  lining_20_point = loft([lining_20_b, lining_20_c])
+  sketch lining_21_a on place(origin: along(146.0 deg, 21.79, 0.5256 * tall, 321.0 deg, 33.4 deg, 0), z: axis(321.0 deg, 33.4 deg), x: across(321.0 deg, 33.4 deg)) { o = turn(polygon([corner(0, 0.5, 0, 3), corner(1, 0.5, 0, 3), corner(2, 0.5, 0, 3), corner(3, 0.5, 0, 3), corner(4, 0.5, 0, 3), corner(5, 0.5, 0, 3)]), 15 deg) }
+  sketch lining_21_b on place(origin: along(146.0 deg, 21.79, 0.5256 * tall, 321.0 deg, 33.4 deg, 5.6), z: axis(321.0 deg, 33.4 deg), x: across(321.0 deg, 33.4 deg)) { o = turn(polygon([corner(0, 2.15, 0, 3), corner(1, 2.15, 0, 3), corner(2, 2.15, 0, 3), corner(3, 2.15, 0, 3), corner(4, 2.15, 0, 3), corner(5, 2.15, 0, 3)]), 15 deg) }
+  sketch lining_21_c on place(origin: along(146.0 deg, 21.79, 0.5256 * tall, 321.0 deg, 33.4 deg, 10.2), z: axis(321.0 deg, 33.4 deg), x: across(321.0 deg, 33.4 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 3), corner(1, 1.05, 0, 3), corner(2, 1.05, 0, 3), corner(3, 1.05, 0, 3), corner(4, 1.05, 0, 3), corner(5, 1.05, 0, 3)]), 15 deg), [-0.21, 0.03]) }
+  lining_21_root = loft([lining_21_a, lining_21_b])
+  lining_21_point = loft([lining_21_b, lining_21_c])
+  sketch lining_22_a on place(origin: along(162.0 deg, 21.42, 0.5301 * tall, 344.3 deg, 29.4 deg, 0), z: axis(344.3 deg, 29.4 deg), x: across(344.3 deg, 29.4 deg)) { o = turn(polygon([corner(0, 0.5, 0, 4), corner(1, 0.5, 0, 4), corner(2, 0.5, 0, 4), corner(3, 0.5, 0, 4), corner(4, 0.5, 0, 4), corner(5, 0.5, 0, 4)]), 2 deg) }
+  sketch lining_22_b on place(origin: along(162.0 deg, 21.42, 0.5301 * tall, 344.3 deg, 29.4 deg, 5.4), z: axis(344.3 deg, 29.4 deg), x: across(344.3 deg, 29.4 deg)) { o = turn(polygon([corner(0, 1.61, 0, 4), corner(1, 1.61, 0, 4), corner(2, 1.61, 0, 4), corner(3, 1.61, 0, 4), corner(4, 1.61, 0, 4), corner(5, 1.61, 0, 4)]), 2 deg) }
+  sketch lining_22_c on place(origin: along(162.0 deg, 21.42, 0.5301 * tall, 344.3 deg, 29.4 deg, 9.7), z: axis(344.3 deg, 29.4 deg), x: across(344.3 deg, 29.4 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 4), corner(1, 1.05, 0, 4), corner(2, 1.05, 0, 4), corner(3, 1.05, 0, 4), corner(4, 1.05, 0, 4), corner(5, 1.05, 0, 4)]), 2 deg), [0.27, 0.03]) }
+  lining_22_root = loft([lining_22_a, lining_22_b])
+  lining_22_point = loft([lining_22_b, lining_22_c])
+  sketch lining_23_a on place(origin: along(194.4 deg, 19.17, 0.5628 * tall, 374.6 deg, 36.1 deg, 0), z: axis(374.6 deg, 36.1 deg), x: across(374.6 deg, 36.1 deg)) { o = turn(polygon([corner(0, 0.5, 0, 5), corner(1, 0.5, 0, 5), corner(2, 0.5, 0, 5), corner(3, 0.5, 0, 5), corner(4, 0.5, 0, 5), corner(5, 0.5, 0, 5)]), 19 deg) }
+  sketch lining_23_b on place(origin: along(194.4 deg, 19.17, 0.5628 * tall, 374.6 deg, 36.1 deg, 5.3), z: axis(374.6 deg, 36.1 deg), x: across(374.6 deg, 36.1 deg)) { o = turn(polygon([corner(0, 1.83, 0, 5), corner(1, 1.83, 0, 5), corner(2, 1.83, 0, 5), corner(3, 1.83, 0, 5), corner(4, 1.83, 0, 5), corner(5, 1.83, 0, 5)]), 19 deg) }
+  sketch lining_23_c on place(origin: along(194.4 deg, 19.17, 0.5628 * tall, 374.6 deg, 36.1 deg, 9.7), z: axis(374.6 deg, 36.1 deg), x: across(374.6 deg, 36.1 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 5), corner(1, 1.05, 0, 5), corner(2, 1.05, 0, 5), corner(3, 1.05, 0, 5), corner(4, 1.05, 0, 5), corner(5, 1.05, 0, 5)]), 19 deg), [0.25, -0.07]) }
+  lining_23_root = loft([lining_23_a, lining_23_b])
+  lining_23_point = loft([lining_23_b, lining_23_c])
+  sketch lining_24_a on place(origin: along(217.9 deg, 19.91, 0.5310 * tall, 391.4 deg, 33.6 deg, 0), z: axis(391.4 deg, 33.6 deg), x: across(391.4 deg, 33.6 deg)) { o = turn(polygon([corner(0, 0.5, 0, 0), corner(1, 0.5, 0, 0), corner(2, 0.5, 0, 0), corner(3, 0.5, 0, 0), corner(4, 0.5, 0, 0), corner(5, 0.5, 0, 0)]), 54 deg) }
+  sketch lining_24_b on place(origin: along(217.9 deg, 19.91, 0.5310 * tall, 391.4 deg, 33.6 deg, 5.4), z: axis(391.4 deg, 33.6 deg), x: across(391.4 deg, 33.6 deg)) { o = turn(polygon([corner(0, 1.94, 0, 0), corner(1, 1.94, 0, 0), corner(2, 1.94, 0, 0), corner(3, 1.94, 0, 0), corner(4, 1.94, 0, 0), corner(5, 1.94, 0, 0)]), 54 deg) }
+  sketch lining_24_c on place(origin: along(217.9 deg, 19.91, 0.5310 * tall, 391.4 deg, 33.6 deg, 9.9), z: axis(391.4 deg, 33.6 deg), x: across(391.4 deg, 33.6 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 0), corner(1, 1.05, 0, 0), corner(2, 1.05, 0, 0), corner(3, 1.05, 0, 0), corner(4, 1.05, 0, 0), corner(5, 1.05, 0, 0)]), 54 deg), [0.17, 0.05]) }
+  lining_24_root = loft([lining_24_a, lining_24_b])
+  lining_24_point = loft([lining_24_b, lining_24_c])
+  sketch lining_25_a on place(origin: along(238.2 deg, 21.61, 0.5343 * tall, 427.9 deg, 33.2 deg, 0), z: axis(427.9 deg, 33.2 deg), x: across(427.9 deg, 33.2 deg)) { o = turn(polygon([corner(0, 0.5, 0, 1), corner(1, 0.5, 0, 1), corner(2, 0.5, 0, 1), corner(3, 0.5, 0, 1), corner(4, 0.5, 0, 1), corner(5, 0.5, 0, 1)]), 53 deg) }
+  sketch lining_25_b on place(origin: along(238.2 deg, 21.61, 0.5343 * tall, 427.9 deg, 33.2 deg, 6.1), z: axis(427.9 deg, 33.2 deg), x: across(427.9 deg, 33.2 deg)) { o = turn(polygon([corner(0, 2.17, 0, 1), corner(1, 2.17, 0, 1), corner(2, 2.17, 0, 1), corner(3, 2.17, 0, 1), corner(4, 2.17, 0, 1), corner(5, 2.17, 0, 1)]), 53 deg) }
+  sketch lining_25_c on place(origin: along(238.2 deg, 21.61, 0.5343 * tall, 427.9 deg, 33.2 deg, 11.1), z: axis(427.9 deg, 33.2 deg), x: across(427.9 deg, 33.2 deg)) { o = move(turn(polygon([corner(0, 1.05, 0, 1), corner(1, 1.05, 0, 1), corner(2, 1.05, 0, 1), corner(3, 1.05, 0, 1), corner(4, 1.05, 0, 1), corner(5, 1.05, 0, 1)]), 53 deg), [0.2, -0.25]) }
+  lining_25_root = loft([lining_25_a, lining_25_b])
+  lining_25_point = loft([lining_25_b, lining_25_c])
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 4.2, foot_high], [led_hole / 2 + 4.2, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

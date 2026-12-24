@@ -1,0 +1,100 @@
+# Changelog
+
+What changed in each object, and how the prints came out. Newest first. Each object has its own version number.
+
+## Current versions
+
+| Object | Version | Date | Printed? |
+| --- | --- | --- | --- |
+| Unicorn horn | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Sea grass | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Barnacle | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Quartz cluster | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Cut gem | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Geode | 1.0.1 | 2026-12-24 | **Not printed** |
+| Pipe coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Staghorn coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Bubble coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+
+**Version numbers:** the last number goes up for a fix that keeps the look, the middle one for a visible change, and the
+first for a new design that replaces the old one.
+
+## Print log
+
+One row per print. Fill in the blanks when it comes off the bed.
+
+| Started | Object | Version | Filament and settings | Result | Feedback |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | Unicorn horn | 1.0.0 | | In progress | |
+| 2026-12-24 | Sea grass | 1.0.1 | | In progress | |
+| 2026-12-24 | Barnacle | 1.0.1 | | In progress | |
+| 2026-12-24 | Coral | 1.0.0 | | In progress | |
+| 2026-12-24 | Quartz cluster | 1.0.1 | | In progress | |
+| 2026-12-24 | Cut gem | 1.0.0 | | In progress | |
+| 2026-12-24 | Pipe coral | 1.0.1 | | In progress | |
+| 2026-12-24 | Staghorn coral | 1.0.1 | | In progress | |
+| 2026-12-24 | Bubble coral | 1.0.1 | | In progress | |
+
+**Which version was printed?** The slicer gave no floating region warning for this plate, so it is taken to be 1.0.1.
+The barnacle, staghorn coral and bubble coral may come from an early 1.0.1, published about 20 minutes before the final
+one. It lacked the last few inside ribs, and three thin ribs inside the barnacle were not yet joined to the wall.
+
+**What to look for when they come off**
+
+- Loose bits or gaps inside, above all in the barnacle (from about 10 mm up) and the staghorn coral (from about 15 mm up).
+- Holes or see-through seams in the thin walls.
+- Wobble or poor layers near the tips of the slim ones.
+- Rough or sagging ceilings: look up through the LED hole.
+- The fit: pins in the foot, LED through its hole, and room beside its neighbours.
+- With the LED on: does the light reach the tips, and do the inside ribs show?
+
+## 1.0.1 - 2026-12-24
+
+The slicer reported floating regions in the geode, barnacle and pipe coral: small spots inside that started in mid-air. A
+stricter check found smaller ones in four more objects. The outside looks the same on all of them.
+
+- **Geode:** the small lining crystals started just clear of the shell. They now sit deeper in it. One shows very
+  slightly through the back.
+- **Barnacle:** added small sloped ribs under the hollows inside its bumps, and joined three loose ribs to the wall.
+- **Pipe coral:** added nine ribs under the ceilings below three of the pipe mouths.
+- **Staghorn coral:** added ribs inside. PrusaSlicer still warns of a collapsing overhang.
+- **Quartz cluster:** added one rib inside.
+- **Bubble coral:** added two ribs inside.
+- **Sea grass:** added two hidden ribs. The blades are the same.
+
+Unicorn horn, coral and cut gem passed the stricter check and stay at 1.0.0.
+
+## 1.0.0 - 2026-12-24
+
+The first versions sent to a printer. Known problem: floating regions in seven of the ten, fixed in 1.0.1. The files for
+those seven are in [archive/1.0.0](archive/1.0.0).
+
+## Before 1.0.0
+
+Design feedback, in the order it came, and what it led to.
+
+| Feedback | What changed |
+| --- | --- |
+| More of a unicorn twist, not symmetrical, unique whichever way it is turned | Unicorn horn, from a tentacle |
+| Make shapes that mix with the tentacles | Barnacle, coral and a swirl bud |
+| Extend the short coral finger to match the other two | Three fingers of the same height |
+| Open the barnacle outward, but keep it printable | A mouth about 40 mm wide, now about 38 mm |
+| Make the coral's base more interesting | Polyps and beads around the foot |
+| More coral-style objects | Pipe, staghorn and bubble coral |
+| More complex, with fewer harsh edges | Soft joins, ribs, dimples and rounded rims on every coral |
+| Little petals at the ends of the prongs | Six small blooms on the staghorn |
+| Replace the three leaves with gemstones | Quartz cluster, cut gem and geode |
+| Walls as thin as possible, and a straight line from the LED to the top | Walls from about 2 mm to about 0.9 mm, straighter shapes |
+| More texture on the barnacle | Ridges, growth lines, seams, pits and tiny barnacles |
+| Make the fan shell look like sea grass, with more texture | Sea grass replaced the fan shell, which had replaced the swirl bud |
+| Keep the grass blades sturdy | Thicker blades kept, instead of flatter ones that snap more easily |
+| Printable without supports | Now a rule for every object |
+
+## Adding an entry
+
+- **A new version:** add a dated heading, say what changed and why, and update the table at the top. Move the old files
+  to `archive/` if they were printed.
+- **A print:** add a row to the print log, even if it failed. Note the filament, layer height and slicer, then what
+  worked, what did not and what to change.
+- **A lesson for every object:** also change [RULES.md](RULES.md).

@@ -1,0 +1,47 @@
+partdown 2
+
+// Ten petals for the same wall base, set on the wall's 50 mm grid with gaps between them. Each one is a separate print.
+assembly "Tentacle wall petals" {
+  let pitch = 50
+  let row = pitch * sqrt(3) / 2
+
+  use horn = part("horn.part")
+  frame horn_spot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint horn_place = fixed(horn_spot, horn.up, same_way: true)
+
+  use bud = part("bud.part")
+  frame bud_spot = place(origin: [pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint bud_place = fixed(bud_spot, bud.up, same_way: true)
+
+  use barnacle = part("barnacle.part")
+  frame barnacle_spot = place(origin: [2 * pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint barnacle_place = fixed(barnacle_spot, barnacle.up, same_way: true)
+
+  use coral = part("coral.part")
+  frame coral_spot = place(origin: [-pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint coral_place = fixed(coral_spot, coral.up, same_way: true)
+
+  use quartz = part("quartz.part")
+  frame quartz_spot = place(origin: [0, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint quartz_place = fixed(quartz_spot, quartz.up, same_way: true)
+
+  use cut_gem = part("cut_gem.part")
+  frame cut_gem_spot = place(origin: [2 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint cut_gem_place = fixed(cut_gem_spot, cut_gem.up, same_way: true)
+
+  use geode = part("geode.part")
+  frame geode_spot = place(origin: [3 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint geode_place = fixed(geode_spot, geode.up, same_way: true)
+
+  use pipe_coral = part("pipe_coral.part")
+  frame pipe_coral_spot = place(origin: [0, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint pipe_coral_place = fixed(pipe_coral_spot, pipe_coral.up, same_way: true)
+
+  use staghorn = part("staghorn.part")
+  frame staghorn_spot = place(origin: [pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint staghorn_place = fixed(staghorn_spot, staghorn.up, same_way: true)
+
+  use bubble_coral = part("bubble_coral.part")
+  frame bubble_coral_spot = place(origin: [2 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint bubble_coral_place = fixed(bubble_coral_spot, bubble_coral.up, same_way: true)
+}

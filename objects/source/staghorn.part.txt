@@ -1,0 +1,112 @@
+partdown 2
+part "Staghorn coral" {
+  material "PLA"
+  color "#a3bda6"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 72 in 55..80 "Height of the main branch"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param spread: ratio = 1 in 0.6..1.05 "How far the branches fork outward"
+  param thick: ratio = 1 in 0.85..1.12 "Branch thickness"
+  param tip: length = 2.4 in 2..2.8 "Thickness under each bloom, as a radius"
+  param bloom: ratio = 1 in 0.8..1.15 "Size of the blooms"
+  param petal: length = 2.1 in 1.7..2.5 "Petal thickness"
+  param bumps: length = 0.8 in 0..1 "How far the bumps stand out"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.1 * chance(1))
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 41 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+
+  let add = formula(p, q, is: [p[0] + q[0], p[1] + q[1], p[2] + q[2]])
+  // Branches fork outward, then turn up. The main one's middle at the share t of its height:
+  let bend_out = formula(t, is: 1.25 * t - 0.25 * t * t)
+  let rise = formula(t, is: 2 + (tall - 2) * t)
+  let main_at = formula(t, is: spot(0 deg, 13 * spread * bend_out(t) - 4, rise(t)))
+  // A fork's middle: it leaves the main branch at the share from, reaches out in the direction way and climbs by the share up
+  let fork_at = formula(from, up, way, reach, t, is: add(main_at(from), [reach * spread * bend_out(t) * cos(heading + way), reach * spread * bend_out(t) * sin(heading + way), (tall - 2) * up * t]))
+  // One petal of a bloom, in the direction way: it rises, flares out and widens. longer makes it uneven
+  let petal_on = formula(way, longer, wide, is: limb([[0.7, 0, 0], [2.3 * bloom, 0, 3 * bloom], [(3.9 + 0.5 * longer) * bloom, 0, (5.3 + 0.9 * longer) * bloom], [(4.7 + 0.6 * longer) * bloom, 0, (6.2 + longer) * bloom]], d: [[petal + 0.4, 2.8, 2.6], [petal, 0.85 * wide * bloom, 2.4], [petal, wide * bloom, 2.4], [0.9 * petal, 0.62 * wide * bloom, 2.4]], turn: [0, 0, way]))
+  // A twig leaves a fork halfway up it
+  let twig_at = formula(start, up, way, reach, t, is: add(start, [reach * spread * bend_out(t) * cos(heading + way), reach * spread * bend_out(t) * sin(heading + way), (tall - 2) * up * t]))
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The mound and the branches that grow from it. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  coral = sculpt([
+    limb([[0, 0, foot_high + -6], [0, 0, foot_high + -1], [0, 0, foot_high + 3.4], [0, 0, foot_high + 7.4], [0, 0, foot_high + 11.4], [0, 0, foot_high + 16], [0, 0, foot_high + 18.5]], d: [[72, 72, 3], [70, 70, 3], [58, 58, 3], [46, 46, 3], [30, 30, 3], [16, 16, 3], [10, 10, 3]]),
+    // Main branch
+    limb([main_at(0), main_at(0.27), main_at(0.54), main_at(0.8), main_at(1)], d: [23 * thick, 18.2 * thick, 13.42 * thick, 8.8 * thick, 2 * tip + 2.2], blend: 4),
+    // Left fork
+    limb([fork_at(0.27, 0.5, 160 deg, 18, 0), fork_at(0.27, 0.5, 160 deg, 18, 0.27), fork_at(0.27, 0.5, 160 deg, 18, 0.54), fork_at(0.27, 0.5, 160 deg, 18, 0.8), fork_at(0.27, 0.5, 160 deg, 18, 1)], d: [16.4 * thick, 13.56 * thick, 10.74 * thick, 8 * thick, 2 * tip + 2.2], blend: 4),
+    // Right fork
+    limb([fork_at(0.15, 0.42, 262 deg, 17, 0), fork_at(0.15, 0.42, 262 deg, 17, 0.27), fork_at(0.15, 0.42, 262 deg, 17, 0.54), fork_at(0.15, 0.42, 262 deg, 17, 0.8), fork_at(0.15, 0.42, 262 deg, 17, 1)], d: [15.6 * thick, 13.04 * thick, 10.46 * thick, 8 * thick, 2 * tip + 2.2], blend: 4),
+    // High fork
+    limb([fork_at(0.42, 0.4, 80 deg, 16, 0), fork_at(0.42, 0.4, 80 deg, 16, 0.27), fork_at(0.42, 0.4, 80 deg, 16, 0.54), fork_at(0.42, 0.4, 80 deg, 16, 0.8), fork_at(0.42, 0.4, 80 deg, 16, 1)], d: [13.6 * thick, 11.44 * thick, 9.28 * thick, 7.2 * thick, 2 * tip + 2.2], blend: 4),
+    // Twig
+    limb([fork_at(0.56, 0.3, -65 deg, 12, 0), fork_at(0.56, 0.3, -65 deg, 12, 0.27), fork_at(0.56, 0.3, -65 deg, 12, 0.54), fork_at(0.56, 0.3, -65 deg, 12, 0.8), fork_at(0.56, 0.3, -65 deg, 12, 1)], d: [11.6 * thick, 9.92 * thick, 8.22 * thick, 6.6 * thick, 2 * tip + 2.2], blend: 4),
+    // Spur
+    limb([twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0), twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.27), twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.54), twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.8), twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 1)], d: [10 * thick, 8.66 * thick, 7.3 * thick, 6 * thick, 2 * tip + 2.2], blend: 4),
+    // A small open bloom at the end of every prong, each uneven and facing its own way
+    group([petal_on(7 deg, 0.1, 3.9), petal_on(67 deg, 0.1, 3.7), petal_on(123 deg, 0.1, 3.7), petal_on(192 deg, -0.6, 3.5), petal_on(242 deg, 0.5, 3.8), petal_on(301 deg, 0.8, 4.0)], at: main_at(1), turn: [0, 5 deg, heading + 20 deg], blend: 0.8),
+    group([petal_on(67 deg, 0.2, 4.0), petal_on(130 deg, 0.1, 4.0), petal_on(204 deg, -0.3, 3.9), petal_on(280 deg, -0.0, 4.7), petal_on(353 deg, 0.3, 4.3)], at: fork_at(0.27, 0.5, 160 deg, 18, 1), turn: [0, 9 deg, heading + 175 deg], blend: 0.8),
+    group([petal_on(95 deg, -0.0, 4.2), petal_on(171 deg, 0.8, 4.7), petal_on(239 deg, -0.2, 4.1), petal_on(306 deg, -0.6, 4.6), petal_on(379 deg, 0.6, 4.2)], at: fork_at(0.15, 0.42, 262 deg, 17, 1), turn: [0, 9 deg, heading + 250 deg], blend: 0.8),
+    group([petal_on(29 deg, 0.6, 3.9), petal_on(90 deg, 0.7, 4.3), petal_on(173 deg, -0.1, 4.0), petal_on(240 deg, 0.5, 4.1), petal_on(304 deg, -0.2, 4.8)], at: fork_at(0.42, 0.4, 80 deg, 16, 1), turn: [0, 8 deg, heading + 60 deg], blend: 0.8),
+    group([petal_on(118 deg, -0.5, 4.1), petal_on(181 deg, -0.6, 4.6), petal_on(254 deg, 0.1, 4.3), petal_on(326 deg, 0.4, 4.0), petal_on(405 deg, -0.5, 4.3)], at: fork_at(0.56, 0.3, -65 deg, 12, 1), turn: [0, 10 deg, heading + 310 deg], blend: 0.8),
+    group([petal_on(37 deg, -0.3, 4.8), petal_on(117 deg, -0.2, 4.7), petal_on(181 deg, -0.1, 4.7), petal_on(259 deg, -0.5, 4.8), petal_on(325 deg, -0.3, 4.6)], at: twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 1), turn: [0, 7 deg, heading + 110 deg], blend: 0.8),
+    // Limpets in uneven groups round the foot, each with a dimple
+    group([limb([[0, 0, -4], [0, 0, 2.75]], d: [10, 4.75]), cut(ball([0, 0, 6.25], d: 3), blend: 0.6)], at: spot(297 deg, 17.8, 10.5), blend: 2.4),
+    group([limb([[0, 0, -2.72], [0, 0, 1.87]], d: [6.8, 3.23]), cut(ball([0, 0, 4.25], d: 2.04), blend: 0.6)], at: spot(269 deg, 19, 8.46), blend: 2.4),
+    group([limb([[0, 0, -2.88], [0, 0, 1.98]], d: [7.2, 3.42]), cut(ball([0, 0, 4.5], d: 2.16), blend: 0.6)], at: spot(-33 deg, 18.8, 8.84), blend: 2.4),
+    group([limb([[0, 0, -3.68], [0, 0, 2.53]], d: [9.2, 4.37]), cut(ball([0, 0, 5.75], d: 2.76), blend: 0.6)], at: spot(11 deg, 18, 9.74), blend: 2.4),
+    group([limb([[0, 0, -2.4], [0, 0, 1.65]], d: [6, 2.85]), cut(ball([0, 0, 3.75], d: 1.8), blend: 0.6)], at: spot(37 deg, 19.6, 8.2), blend: 2.4),
+    group([limb([[0, 0, -3.52], [0, 0, 2.42]], d: [8.8, 4.18]), cut(ball([0, 0, 5.5], d: 2.64), blend: 0.6)], at: spot(81 deg, 18.4, 9.86), blend: 2.4),
+    group([limb([[0, 0, -2.4], [0, 0, 1.65]], d: [6, 2.85]), cut(ball([0, 0, 3.75], d: 1.8), blend: 0.6)], at: spot(107 deg, 19.6, 8.2), blend: 2.4),
+    group([limb([[0, 0, -3.2], [0, 0, 2.2]], d: [8, 3.8]), cut(ball([0, 0, 5], d: 2.4), blend: 0.6)], at: spot(191 deg, 18.8, 9.1), blend: 2.4),
+    group([limb([[0, 0, -1.76], [0, 0, 1.21]], d: [4.4, 2.09]), cut(ball([0, 0, 2.75], d: 1.32), blend: 0.6)], at: spot(284 deg, 21.4, 7.18), blend: 2.4),
+    group([limb([[0, 0, -1.76], [0, 0, 1.21]], d: [4.4, 2.09]), cut(ball([0, 0, 2.75], d: 1.32), blend: 0.6)], at: spot(25 deg, 21.6, 7.08), blend: 2.4),
+    group([limb([[0, 0, -1.76], [0, 0, 1.21]], d: [4.4, 2.09]), cut(ball([0, 0, 2.75], d: 1.32), blend: 0.6)], at: spot(174 deg, 21.4, 7.28), blend: 2.4),
+    // Small round bumps scattered over the branches
+    raise(ball([add(main_at(0.3), [8.7 * thick, 1.4 * thick, 0]), add(main_at(0.55), [2.4 * thick, -6.2 * thick, 0]), add(main_at(0.8), [-4.3 * thick, -1.0 * thick, 0]), add(fork_at(0.27, 0.5, 160 deg, 18, 0.3), [6.4 * thick, 1.8 * thick, 0]), add(fork_at(0.27, 0.5, 160 deg, 18, 0.55), [3.2 * thick, -4.2 * thick, 0]), add(fork_at(0.27, 0.5, 160 deg, 18, 0.8), [-3.8 * thick, -1.3 * thick, 0]), add(fork_at(0.15, 0.42, 262 deg, 17, 0.3), [5.9 * thick, 2.3 * thick, 0]), add(fork_at(0.15, 0.42, 262 deg, 17, 0.55), [1.1 * thick, -5.1 * thick, 0]), add(fork_at(0.15, 0.42, 262 deg, 17, 0.8), [-3.8 * thick, -1.3 * thick, 0]), add(fork_at(0.42, 0.4, 80 deg, 16, 0.3), [4.5 * thick, 3.4 * thick, 0]), add(fork_at(0.42, 0.4, 80 deg, 16, 0.55), [2.8 * thick, -3.7 * thick, 0]), add(fork_at(0.42, 0.4, 80 deg, 16, 0.8), [-3.4 * thick, -1.1 * thick, 0]), add(fork_at(0.56, 0.3, -65 deg, 12, 0.3), [4.7 * thick, 1.0 * thick, 0]), add(fork_at(0.56, 0.3, -65 deg, 12, 0.55), [2.3 * thick, -3.4 * thick, 0]), add(fork_at(0.56, 0.3, -65 deg, 12, 0.8), [-2.3 * thick, -2.3 * thick, 0]), add(twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.3), [4.2 * thick, 0.3 * thick, 0]), add(twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.55), [1.9 * thick, -3.1 * thick, 0]), add(twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.8), [-2.9 * thick, -0.9 * thick, 0])], d: 3.2), by: bumps, blend: 1.8),
+    raise(ball([add(main_at(0.42), [-6.1 * thick, 4.8 * thick, 0]), add(main_at(0.68), [2.8 * thick, 4.7 * thick, 0]), add(fork_at(0.27, 0.5, 160 deg, 18, 0.42), [-6.0 * thick, 0.6 * thick, 0]), add(fork_at(0.27, 0.5, 160 deg, 18, 0.68), [0.6 * thick, 4.6 * thick, 0]), add(fork_at(0.15, 0.42, 262 deg, 17, 0.42), [-5.0 * thick, 3.0 * thick, 0]), add(fork_at(0.15, 0.42, 262 deg, 17, 0.68), [2.5 * thick, 3.8 * thick, 0]), add(fork_at(0.42, 0.4, 80 deg, 16, 0.42), [-5.1 * thick, 0.8 * thick, 0]), add(fork_at(0.42, 0.4, 80 deg, 16, 0.68), [0.4 * thick, 4.1 * thick, 0]), add(fork_at(0.56, 0.3, -65 deg, 12, 0.42), [-4.3 * thick, 1.3 * thick, 0]), add(fork_at(0.56, 0.3, -65 deg, 12, 0.68), [0.2 * thick, 3.7 * thick, 0]), add(twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.42), [-3.8 * thick, 1.2 * thick, 0]), add(twig_at(fork_at(0.27, 0.5, 160 deg, 18, 0.46), 0.25, 75 deg, 10, 0.68), [1.0 * thick, 3.2 * thick, 0])], d: 2.4), by: bumps, blend: 1.8),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 3, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving an even skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high, keel(9.6 * cos(heading + 1 deg), 9.6 * sin(heading + 1 deg), foot_high + 74.4, 1 deg, 9) > 0, keel(15.3 * cos(heading + 115.5 deg), 15.3 * sin(heading + 115.5 deg), foot_high + 56.9, 115.5 deg, 9) > 0, keel(19.4 * cos(heading + 162.1 deg), 19.4 * sin(heading + 162.1 deg), foot_high + 58.1, 162.1 deg, 9) > 0, keel(19 * cos(heading + 255.3 deg), 19 * sin(heading + 255.3 deg), foot_high + 44.1, 255.3 deg, 9) > 0, keel(18.42 * cos(heading + 81.1 deg), 18.42 * sin(heading + 81.1 deg), foot_high + 12.75, 154 deg, 2.2) > 0, keel(18.02 * cos(heading + 11.0 deg), 18.02 * sin(heading + 11.0 deg), foot_high + 12.85, 39 deg, 2.3) > 0, keel(17.81 * cos(heading + 296.9 deg), 17.81 * sin(heading + 296.9 deg), foot_high + 13.95, 224 deg, 2.4) > 0, keel(5.73 * cos(heading + 114.2 deg), 5.73 * sin(heading + 114.2 deg), foot_high + 43.35, 94 deg, 3.6) > 0, keel(18.98 * cos(heading + 174.8 deg), 18.98 * sin(heading + 174.8 deg), foot_high + 8.25, 175 deg, 12) > 0, keel(19.63 * cos(heading + 26.2 deg), 19.63 * sin(heading + 26.2 deg), foot_high + 8.25, 26 deg, 12) > 0, keel(14.10 * cos(heading + 10.9 deg), 14.10 * sin(heading + 10.9 deg), foot_high + 10.85, 11 deg, 12) > 0, keel(13.46 * cos(heading + 297.2 deg), 13.46 * sin(heading + 297.2 deg), foot_high + 11.25, 297 deg, 12) > 0, keel(14.37 * cos(heading + 80.9 deg), 14.37 * sin(heading + 80.9 deg), foot_high + 10.65, 81 deg, 12) > 0, keel(15.66 * cos(heading + 190.7 deg), 15.66 * sin(heading + 190.7 deg), foot_high + 10.25, 191 deg, 12) > 0, keel(15.34 * cos(heading + 326.9 deg), 15.34 * sin(heading + 326.9 deg), foot_high + 10.05, 327 deg, 12) > 0, keel(15.62 * cos(heading + 268.8 deg), 15.62 * sin(heading + 268.8 deg), foot_high + 9.85, 269 deg, 12) > 0, keel(16.40 * cos(heading + 107.0 deg), 16.40 * sin(heading + 107.0 deg), foot_high + 9.45, 107 deg, 12) > 0, keel(16.36 * cos(heading + 37.0 deg), 16.36 * sin(heading + 37.0 deg), foot_high + 9.45, 37 deg, 12) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 7.5, foot_high], [led_hole / 2 + 7.5, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

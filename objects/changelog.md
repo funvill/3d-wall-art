@@ -12,7 +12,7 @@ What changed in each object, and how the prints came out. Newest first. Each obj
 | Coral | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
 | Quartz cluster | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Cut gem | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
-| Geode | 1.0.1 | 2026-12-24 | **Not printed** |
+| Geode | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
 | Pipe coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Staghorn coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Bubble coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
@@ -26,6 +26,16 @@ What changed in each object, and how the prints came out. Newest first. Each obj
 | Sea urchin | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
 | Upside-down jellyfish | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
 | Seahorse | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Hydrothermal vent | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Lettuce coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Elkhorn coral | 1.0.0 | 2026-12-25 | Not printed |
+| Kelp holdfast | 1.0.0 | 2026-12-25 | Not printed |
+| Mussel ledge | 1.0.0 | 2026-12-25 | Not printed |
+| Sea grapes | 1.0.0 | 2026-12-25 | Not printed |
+| Glass sponges | 1.0.0 | 2026-12-25 | Not printed |
+| Sea pens | 1.0.0 | 2026-12-25 | Not printed |
+| Sea stars on a rock | 1.0.0 | 2026-12-25 | Not printed |
+| Nautilus | 1.0.0 | 2026-12-25 | Not printed |
 
 **Version numbers:** the last number goes up for a fix that keeps the look, the middle one for a visible change, and the
 first for a new design that replaces the old one.
@@ -55,9 +65,15 @@ One row per print. Fill in the blanks when it comes off the bed.
 | 2026-12-24 | Sea urchin | 1.0.0 | | In progress | |
 | 2026-12-24 | Upside-down jellyfish | 1.0.0 | | In progress | |
 | 2026-12-24 | Seahorse | 1.0.0 | | In progress | |
+| 2026-12-24 | Geode | 1.0.1 | | In progress | |
+| 2026-12-24 | Hydrothermal vent | 1.0.0 | | In progress | |
+| 2026-12-24 | Lettuce coral | 1.0.0 | | In progress | |
+
+**Printing sessions:** session one was plate 1 without the geode. Session two is plate 2, the geode, and the hydrothermal
+vent and lettuce coral from plate 3.
 
 **Plate 1 feedback, 2026-12-24:** "Plate 1 is printed and looks great! Everything worked well and fit." It was given for
-the plate as a whole, not piece by piece. The geode was not part of it and has not been printed.
+the plate as a whole, not piece by piece. The geode was not part of it.
 
 **Which version was printed?** The slicer gave no floating region warning for plate 1, so it is taken to be 1.0.1.
 The barnacle, staghorn coral and bubble coral may come from an early 1.0.1, published about 20 minutes before the final
@@ -71,6 +87,19 @@ one. It lacked the last few inside ribs, and three thin ribs inside the barnacle
 - Rough or sagging ceilings: look up through the LED hole.
 - The fit: pins in the foot, LED through its hole, and room beside its neighbours.
 - With the LED on: does the light reach the tips, and do the inside ribs show?
+
+## Plate 3, 1.0.0 - 2026-12-25
+
+Ten sea floor objects, all at 1.0.0: hydrothermal vent, lettuce coral, elkhorn coral, kelp holdfast, mussel ledge, sea
+grapes, glass sponges, sea pens, sea stars on a rock and nautilus. The vent and lettuce coral went to the printer
+first, on 2026-12-24 in session two.
+
+- **Feedback on the designs:** the vent, the lettuce coral and the sea stars on a rock were liked. Turtle, treasure chest,
+  whale tail, eel and crab designs were dropped as too much like an office aquarium. New objects should look like the
+  natural sea floor. The nautilus was judged okay and kept.
+- **Print at 0.2 mm layers.** At 0.28 mm the slicer warns about the glass sponges and sea pens.
+- **Strengthened before release:** the sea grapes' roots failed an estimated push test and were thickened, so they may
+  look darker when lit.
 
 ## Plate 2, 1.0.0 - 2026-12-24
 

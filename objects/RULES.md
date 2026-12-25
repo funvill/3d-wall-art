@@ -51,7 +51,8 @@ which print it came from.
 ### Style
 
 - **S1. Sea life:** soft joins that melt together, rounded rims, winding ribs, dimples, small buds and bumps. Avoid
-  hard creases.
+  hard creases. Aim for the natural sea floor (coral, sea plants, sponges, vents, rock), not office aquarium ornaments
+  such as turtles, treasure chests or whale tails.
 - **S2. Crystals and gems:** the opposite. Crisp flat facets, uneven sizes, and a rough rock base.
 - **S3. Two sizes of detail.** One bold shape for across the room, and texture for up close.
 - **S4. Dress the base.** Roots, polyps, small stones or sand look better than a bare foot.

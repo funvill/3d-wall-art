@@ -1,10 +1,11 @@
 # Wall objects
 
-Twenty sculpted pieces that fit the same hex bases as the petals from the [generator](../README.md). Each one sits over
-one LED and glows from inside. They mix with each other and with the generator's tentacles in any order.
+Thirty sculpted pieces that fit the same hex bases as the petals from the [generator](../README.md). Each one sits
+over one LED and glows from inside. They mix with each other and with the generator's tentacles in any order.
 
-> **Print status, 24 December 2026:** plate 1 is printed, looks good and fits. The **geode** has not
-> been printed. Plate 2 is on the printer, with no results yet. See the [print log](changelog.md#print-log).
+> **Print status, 25 December 2026:** plate 1, except the geode, is printed, looks good and fits. Plate 2, the
+> geode, the hydrothermal vent and the lettuce coral are on the printer, with no results yet. The
+> other eight plate 3 pieces have not been printed. See the [print log](changelog.md#print-log).
 
 **Plate 1**
 
@@ -36,6 +37,21 @@ one LED and glows from inside. They mix with each other and with the generator's
 | Upside-down jellyfish | 1.0.0 | 58 mm | [STL](stl/upside-down-jellyfish-1.0.0.stl) · [3MF](3mf/upside-down-jellyfish-1.0.0.3mf) |
 | Seahorse | 1.0.0 | 85 mm | [STL](stl/seahorse-1.0.0.stl) · [3MF](3mf/seahorse-1.0.0.3mf) |
 
+**Plate 3, sea floor.** Print these at 0.2 mm layers.
+
+| Object | Version | Height | Files |
+| --- | --- | --- | --- |
+| Hydrothermal vent | 1.0.0 | 87 mm | [STL](stl/hydrothermal-vent-1.0.0.stl) · [3MF](3mf/hydrothermal-vent-1.0.0.3mf) |
+| Lettuce coral | 1.0.0 | 63 mm | [STL](stl/lettuce-coral-1.0.0.stl) · [3MF](3mf/lettuce-coral-1.0.0.3mf) |
+| Elkhorn coral | 1.0.0 | 72 mm | [STL](stl/elkhorn-coral-1.0.0.stl) · [3MF](3mf/elkhorn-coral-1.0.0.3mf) |
+| Kelp holdfast | 1.0.0 | 72 mm | [STL](stl/kelp-holdfast-1.0.0.stl) · [3MF](3mf/kelp-holdfast-1.0.0.3mf) |
+| Mussel ledge | 1.0.0 | 76 mm | [STL](stl/mussel-ledge-1.0.0.stl) · [3MF](3mf/mussel-ledge-1.0.0.3mf) |
+| Sea grapes | 1.0.0 | 84 mm | [STL](stl/sea-grapes-1.0.0.stl) · [3MF](3mf/sea-grapes-1.0.0.3mf) |
+| Glass sponges | 1.0.0 | 92 mm | [STL](stl/glass-sponges-1.0.0.stl) · [3MF](3mf/glass-sponges-1.0.0.3mf) |
+| Sea pens | 1.0.0 | 93 mm | [STL](stl/sea-pens-1.0.0.stl) · [3MF](3mf/sea-pens-1.0.0.3mf) |
+| Sea stars on a rock | 1.0.0 | 76 mm | [STL](stl/sea-stars-1.0.0.stl) · [3MF](3mf/sea-stars-1.0.0.3mf) |
+| Nautilus | 1.0.0 | 60 mm | [STL](stl/nautilus-1.0.0.stl) · [3MF](3mf/nautilus-1.0.0.3mf) |
+
 ## What is here
 
 - [RULES.md](RULES.md): what every object must do, and what tends to work. Start here for a new object.
@@ -44,7 +60,8 @@ one LED and glows from inside. They mix with each other and with the generator's
 - `stl/` and `3mf/`: the current files, foot down on the bed. The 3MF files also set 3 walls and 15% infill.
 - `source/`: the editable models, in Partdown, the text format of Claude's 3D Builds. `bud.part.txt` is the sea grass
   and `horn.part.txt` the unicorn horn; their names are older than the shapes. `main.asm.txt` lays out plate 1 and
-  `plate-2.main.asm.txt` plate 2; rename that one to `main.asm.txt` to build it.
+  `plate-2.main.asm.txt` and `plate-3.main.asm.txt` the other two; rename one to `main.asm.txt` to build it.
+  `seep.part.txt` is the mussel ledge.
 - `checks/`: Python scripts that look for floating regions, thin walls and a blocked light path in an STL.
 - `archive/`: earlier versions, kept so a print can be matched to the file it came from.
 

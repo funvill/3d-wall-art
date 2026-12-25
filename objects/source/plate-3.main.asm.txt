@@ -1,0 +1,47 @@
+partdown 2
+
+// Ten pieces of the sea floor for the same wall base, set on the wall's 50 mm grid with gaps between them. Each one is a separate print.
+assembly "Plate 3" {
+  let pitch = 50
+  let row = pitch * sqrt(3) / 2
+
+  use lettuce = part("lettuce.part")
+  frame lettuce_spot = place(origin: [-pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint lettuce_place = fixed(lettuce_spot, lettuce.up, same_way: true)
+
+  use elkhorn = part("elkhorn.part")
+  frame elkhorn_spot = place(origin: [pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint elkhorn_place = fixed(elkhorn_spot, elkhorn.up, same_way: true)
+
+  use pens = part("pens.part")
+  frame pens_spot = place(origin: [2 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint pens_place = fixed(pens_spot, pens.up, same_way: true)
+
+  use nautilus = part("nautilus.part")
+  frame nautilus_spot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint nautilus_place = fixed(nautilus_spot, nautilus.up, same_way: true)
+
+  use seep = part("seep.part")
+  frame seep_spot = place(origin: [2 * pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint seep_place = fixed(seep_spot, seep.up, same_way: true)
+
+  use kelp = part("kelp.part")
+  frame kelp_spot = place(origin: [3 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint kelp_place = fixed(kelp_spot, kelp.up, same_way: true)
+
+  use grapes = part("grapes.part")
+  frame grapes_spot = place(origin: [0, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint grapes_place = fixed(grapes_spot, grapes.up, same_way: true)
+
+  use glass = part("glass.part")
+  frame glass_spot = place(origin: [0, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint glass_place = fixed(glass_spot, glass.up, same_way: true)
+
+  use starfish = part("starfish.part")
+  frame starfish_spot = place(origin: [2 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint starfish_place = fixed(starfish_spot, starfish.up, same_way: true)
+
+  use vent = part("vent.part")
+  frame vent_spot = place(origin: [pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint vent_place = fixed(vent_spot, vent.up, same_way: true)
+}

@@ -46,7 +46,7 @@ sets whether everything leans out from the centre, in toward it (full-tile shape
 
 ## Sculpted objects
 
-[objects/](objects/README.md) holds twenty ready-made pieces for the same bases: corals, gems, sea creatures, shells and
+[objects/](objects/README.md) holds 30 ready-made pieces for the same bases: corals, gems, sea creatures, shells and
 a unicorn horn, with their design rules, spec and changelog.
 
 ## Light it up

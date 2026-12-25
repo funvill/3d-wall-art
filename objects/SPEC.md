@@ -31,13 +31,17 @@ A base has pin holes in all six corners, so an object can be fitted six ways.
 | Slope from upright | 45° outside, 55° inside, 60° for small patches |
 | Bridge | 10 |
 | Floating regions | none, at layers of 0.1, 0.15, 0.2 and 0.28 |
-| Strength | holds a 20 N sideways push near the tip with a safety factor of 2, in PLA |
-| Whole object | about 57 x 50 on the bed, up to about 90 high |
+| Strength | holds a 20 N sideways push near the tip with a safety factor of 2, in PLA; aim for 2.5 |
+| Roots of slim parts over 60 tall | about 1.3 to 1.7 wall, tapering to the thin wall |
+| Whole object | about 57 x 50 on the bed, up to 90 high |
+| Plastic and time | aim for 25 g and 3 hours or less |
 
 ## Print settings
 
 The files are designed for a 0.4 nozzle, 0.2 layers, 3 walls, 15% infill and no supports. A translucent filament shows
-the light best. The filament and printer profile used for a print belong in the [print log](changelog.md#print-log).
+the light best. Stay at 0.2 layers: at 0.28 the slicer warns about collapsing overhangs on eight objects, listed
+[below](#where-they-miss-the-limits). Ten objects need two 250 x 210 beds. The filament and printer profile used for a
+print belong in the [print log](changelog.md#print-log).
 
 ## The objects
 
@@ -75,11 +79,22 @@ Plastic and time are PrusaSlicer estimates for PLA with generic settings, not a 
 | Sea pens | 1.0.0 | 93.0 | 0.9, thicker at the roots | 25 g | 3 h 1 min |
 | Sea stars on a rock | 1.0.0 | 76 | 0.9 | 17 g | 1 h 42 min |
 | Nautilus | 1.0.0 | 60 | 0.9 | 16 g | 1 h 44 min |
+| Sea fan | 1.0.0 | 77.0 | 0.9, thicker at the roots | 22 g | 2 h 32 min |
+| Pillow lava | 1.0.0 | 51.3 | 1.0 | 14 g | 1 h 38 min |
+| Sea squirts | 1.0.0 | 67.5 | 0.9 | 15 g | 1 h 37 min |
+| Toadstool leather coral | 1.0.0 | 74.7 | 0.9 | 18 g | 2 h 7 min |
+| Cactus algae | 1.0.0 | 64.3 | 0.9, thicker at the roots | 19 g | 2 h 4 min |
+| Sea whips | 1.0.0 | 82.5 | 0.9, thicker at the roots | 24 g | 3 h 12 min |
+| Pillar coral | 1.0.0 | 68.8 | 0.9, thicker at the roots | 23 g | 3 h 7 min |
+| Soft coral tree | 1.0.0 | 81.8 | 0.9, thicker at the roots | 24 g | 3 h 13 min |
+| Bladder wrack | 1.0.0 | 81.0 | 0.9, thicker at the roots | 24 g | 2 h 51 min |
+| Sea lily | 1.0.0 | 87.5 | 0.9, thicker at the roots | 25 g | 3 h 12 min |
 
 For plate 1 (unicorn horn to bubble coral), light path and strength were measured on 1.0.0. In 1.0.1 only the barnacle,
 geode, staghorn and pipe coral light paths were measured again, and no strength was. For plate 2, both are for 1.0.0; the
 giant clam and seahorse were push tested just before small changes to their pebbles. Plate 3 is also for 1.0.0; the
-elkhorn coral and mussel ledge were push tested just before small ribs or lumps were added.
+elkhorn coral and mussel ledge were push tested just before small ribs or lumps were added. Every plate 4 strength
+figure is for 1.0.0 on a simplified copy, without the fine detail or inside ribs.
 
 | Object | Light path | Strength, target 2 (estimated) |
 | --- | --- | --- |
@@ -113,11 +128,21 @@ elkhorn coral and mussel ledge were push tested just before small ribs or lumps 
 | Sea pens | 2.0 to 4.7, all four pens | 3.22 to 10.6, three of four, on a simplified copy |
 | Sea stars on a rock | 7.0 wide | 7.24 |
 | Nautilus | 7.7 wide | 2.95 |
+| Sea fan | 3.8 and 2.1 wide | 3.32 and 4.51 |
+| Pillow lava | 7.9 wide | 5.61 |
+| Sea squirts | 5.3 to 5.6, three tallest | 3.02 and 3.49, two of them |
+| Toadstool leather coral | 6.8 wide | 3.20 |
+| Cactus algae | 4.5 and 3.3 wide | 2.60 and 8.32, two chains |
+| Sea whips | 1.9 to 4.6, all five stems | 2.80 to 4.10, three of five |
+| Pillar coral | 6.3 to 8.4, four main columns | 6.49 and 6.76 (rough), two columns |
+| Soft coral tree | 3.8 to 6.2, all ten clusters | 3.22 and 5.78 (rough), two clusters |
+| Bladder wrack | 2.2 to 4.2, six fronds | 3.65 and 4.09, two tips |
+| Sea lily | 3.8 to 7.5, all three | 2.70 to 17.7 (rough), all three |
 
 ## Where they miss the limits
 
-- **Steep ceilings inside:** every object has some surface past 60° inside, from 8 mm² (unicorn horn) to about 750 mm²
-  (staghorn coral). The insides may come out rough.
+- **Steep ceilings inside:** every object on plates 1 to 3 has some surface past 60° inside, from 8 mm² (unicorn horn) to about
+  750 mm² (staghorn coral). The insides may come out rough.
 - **Steep patches outside:** barnacle, geode and bubble coral each have a few mm² past 60°.
 - **Thin spots:** most have a few small creases or grooves under 0.8 mm. The barnacle has the most, about 74 mm².
 - **Light path:** staghorn coral, the fourth sea grass blade and one barnacle path are narrower than 2 mm.
@@ -134,9 +159,18 @@ elkhorn coral and mussel ledge were push tested just before small ribs or lumps 
 - **Glass sponges:** the tall tube's estimated buckling factor is 2.17, just over the target.
 - **Dim spots on plate 3:** the short sea grape stems, the lower kelp blades and the mussel ledge glow least.
 - **Height:** the glass sponges and sea pens are 2 to 3 mm over the suggested 90.
+- **Cactus algae:** the weakest of plate 4. A poorly bonded print could snap its tallest chain at slightly under the
+  20 N push.
+- **Not push tested on plate 4:** the shorter stems, columns, clusters, fronds and urns, the small
+  toadstool and the sponges on the lava. The sea lily's thin arm tips were not tested either, and are the likeliest
+  parts to chip.
+- **Dim spot on plate 4:** one of the shorter sea whips gets a beam 1.9 mm wide.
+- **Thin lips on plate 4:** where details meet, about 30 mm² on the leather coral (under 0.8 mm) and 18 mm² on the sea
+  lily (under 0.6 mm).
+- **Print time on plate 4:** the sea whips, pillar coral, soft coral tree and sea lily run 7 to 13 minutes over 3 hours.
 - **Giant clam light:** the light reaches the mantle. The shell lips are solid and only pick up a glow.
-- **Sealed pockets:** the sponge cluster rims, one anemone tentacle and the worm crowns hold tiny closed gaps, up to
-  about 12 mm³.
+- **Sealed pockets:** the sponge cluster rims, one anemone tentacle, the worm crowns and the sea lily hold tiny closed
+  gaps, up to about 12 mm³.
 - **Other variations:** only variation 1 is checked and exported. In the six that were tried, variations 4 and 9 still
   have floating spots.
 
@@ -153,5 +187,9 @@ python checks/light_path.py barnacle stl/barnacle-1.0.1.stl
 - **Floating regions:** every setting should read `0+0`. The first number is spots with nothing below them, the second
   is spots that barely touch. A few objects have one to four of the second kind, each 0.01 mm² or less.
 - **Walls:** look at every spot under 0.8 mm. Sharp outer edges read as thin too, and are fine.
+- **Light:** `light_path.py` aims at the highest point. If that is a thin edge or a frill, it can report a blocked path
+  when the light gets close to the top anyway. Then check the widest straight beam that ends within 7.5 mm of the tip.
+- **Strength:** the solver often cannot handle the full detail. A plainer copy with the same walls is fine for an
+  estimate, but record it as one.
 - **Slicer:** slice with supports off and read the warnings. This matters most: the first version passed our own check,
   and the slicer still found floating regions in three objects.

@@ -1,0 +1,47 @@
+partdown 2
+
+// Ten pieces of the sea floor for the same wall base, set on the wall's 50 mm grid with gaps between them. Each one is a separate print.
+assembly "Plate 4" {
+  let pitch = 50
+  let row = pitch * sqrt(3) / 2
+
+  use seafan = part("seafan.part")
+  frame seafan_spot = place(origin: [2 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint seafan_place = fixed(seafan_spot, seafan.up, same_way: true)
+
+  use pillow = part("pillow.part")
+  frame pillow_spot = place(origin: [0 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint pillow_place = fixed(pillow_spot, pillow.up, same_way: true)
+
+  use squirts = part("squirts.part")
+  frame squirts_spot = place(origin: [0 * pitch, 0 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint squirts_place = fixed(squirts_spot, squirts.up, same_way: true)
+
+  use leather = part("leather.part")
+  frame leather_spot = place(origin: [1 * pitch, 0 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint leather_place = fixed(leather_spot, leather.up, same_way: true)
+
+  use halimeda = part("halimeda.part")
+  frame halimeda_spot = place(origin: [2 * pitch, 0 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint halimeda_place = fixed(halimeda_spot, halimeda.up, same_way: true)
+
+  use whips = part("whips.part")
+  frame whips_spot = place(origin: [-1 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint whips_place = fixed(whips_spot, whips.up, same_way: true)
+
+  use pillar = part("pillar.part")
+  frame pillar_spot = place(origin: [2 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint pillar_place = fixed(pillar_spot, pillar.up, same_way: true)
+
+  use softtree = part("softtree.part")
+  frame softtree_spot = place(origin: [3 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint softtree_place = fixed(softtree_spot, softtree.up, same_way: true)
+
+  use wrack = part("wrack.part")
+  frame wrack_spot = place(origin: [0 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint wrack_place = fixed(wrack_spot, wrack.up, same_way: true)
+
+  use sealily = part("sealily.part")
+  frame sealily_spot = place(origin: [1 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint sealily_place = fixed(sealily_spot, sealily.up, same_way: true)
+}

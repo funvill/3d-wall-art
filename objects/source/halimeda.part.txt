@@ -1,0 +1,124 @@
+partdown 2
+part "Cactus algae" {
+  material "PLA"
+  color "#8fae4a"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 58 in 50..66 "Height above the foot"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.08 * chance(1))
+  let grow = tall / 58
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 9 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h over the foot. The second one grows with the height
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+  let at = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h * grow])
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The sand and the branching chains of flat segments. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  body = sculpt([
+    limb([[0, 0, foot_high + -6], [0, 0, foot_high + -1], [0, 0, foot_high + 4.2], [0, 0, foot_high + 9.4], [0, 0, foot_high + 13.6], [0, 0, foot_high + 18], [0, 0, foot_high + 23], [0, 0, foot_high + 28]], d: [[72, 72, 3], [70, 70, 3], [58, 58, 3], [44, 44, 3], [33, 33, 3], [25, 25, 3], [18, 18, 3], [12, 12, 3]]),
+    // The tallest chain and its branches
+    group([
+      slab(polygon([[7.12, 1.61], [9, 5.63], [9.81, 9.38], [8.2, 12.86], [4.97, 14.2], [1.07, 14.07], [-2.02, 13.13], [-5.24, 13.94], [-8.33, 12.6], [-9.67, 9.38], [-9.14, 5.9], [-7.39, 1.88], [-5.51, -2.14], [5.51, -2.14]], corner: 2), 11.42, on: xz, round: 7.53, at: [0, 0, 3 * grow], turn: [-6.7 deg, 3 deg, 20 deg]),
+      slab(polygon([[6.31, 1.52], [7.98, 5.31], [8.69, 8.86], [7.26, 12.14], [4.41, 13.41], [0.95, 13.28], [-1.79, 12.4], [-4.64, 13.16], [-7.38, 11.89], [-8.57, 8.86], [-8.1, 5.57], [-6.55, 1.77], [-4.88, -2.02], [4.88, -2.02]], corner: 2), 10.71, on: xz, round: 7.07, at: [0.09, 1.31, 13.23 * grow], turn: [12.49 deg, 4.92 deg, 14.65 deg]),
+      slab(polygon([[5.93, 1.4], [7.5, 4.89], [8.17, 8.15], [6.82, 11.17], [4.14, 12.34], [0.89, 12.22], [-1.68, 11.41], [-4.36, 12.1], [-6.94, 10.94], [-8.05, 8.15], [-7.61, 5.12], [-6.15, 1.63], [-4.59, -1.86], [4.59, -1.86]], corner: 2), 9.76, on: xz, round: 6.44, at: [-1.67, -0.67, 19.87 * grow], turn: [16.31 deg, -27 deg, 14.65 deg]),
+      slab(polygon([[-4.41, -1.74], [4.41, -1.74], [5.92, 1.52], [7.32, 4.79], [7.75, 7.62], [6.67, 10.23], [4.2, 11.32], [1.61, 10.67], [-0.86, 11.43], [-3.98, 11.54], [-6.56, 10.45], [-7.85, 7.62], [-7.21, 4.57], [-5.7, 1.31]], corner: 2), 9.05, on: xz, round: 5.98, at: [-4.82, -4.09, 27.53 * grow], turn: [-0.59 deg, -26.65 deg, 8.85 deg]),
+      slab(polygon([[-4.09, -1.62], [4.09, -1.62], [5.49, 1.42], [6.79, 4.46], [7.19, 7.1], [6.19, 9.53], [3.89, 10.54], [1.5, 9.94], [-0.8, 10.64], [-3.69, 10.75], [-6.09, 9.73], [-7.29, 7.1], [-6.69, 4.26], [-5.29, 1.22]], corner: 2), 8.35, on: xz, round: 5.51, at: [-8.54, -4.59, 35.02 * grow], turn: [16.28 deg, -27.19 deg, 1.41 deg]),
+      slab(polygon([[-5.06, -1.9], [5.06, -1.9], [6.79, 1.67], [8.4, 5.24], [8.89, 8.33], [7.66, 11.19], [4.82, 12.38], [1.85, 11.66], [-0.99, 12.5], [-4.57, 12.61], [-7.53, 11.42], [-9.01, 8.33], [-8.27, 5], [-6.54, 1.43]], corner: 2), 10.01, on: xz, round: 6.6, at: [1.41, -0.52, 22.71 * grow], turn: [-6.7 deg, 2.48 deg, 17.78 deg]),
+      slab(polygon([[5.4, 1.31], [6.82, 4.6], [7.44, 7.66], [6.21, 10.51], [3.77, 11.6], [0.81, 11.5], [-1.53, 10.73], [-3.97, 11.39], [-6.32, 10.29], [-7.33, 7.66], [-6.93, 4.82], [-5.6, 1.53], [-4.18, -1.75], [4.18, -1.75]], corner: 2), 9.11, on: xz, round: 6.01, at: [3.94, 1.08, 29.07 * grow], turn: [-15.47 deg, 27 deg, 17.78 deg]),
+      slab(polygon([[5.82, 1.22], [7.36, 4.28], [8.02, 7.14], [6.7, 9.79], [4.06, 10.81], [0.88, 10.71], [-1.65, 9.99], [-4.28, 10.61], [-6.81, 9.59], [-7.91, 7.14], [-7.47, 4.49], [-6.04, 1.43], [-4.5, -1.63], [4.5, -1.63]], corner: 2), 8.41, on: xz, round: 5.55, at: [6.77, 4.35, 36.31 * grow], turn: [1.52 deg, 25.91 deg, 11.93 deg]),
+      slab(polygon([[5.77, 1.34], [7.29, 4.68], [7.94, 7.81], [6.64, 10.7], [4.03, 11.82], [0.87, 11.71], [-1.63, 10.93], [-4.24, 11.6], [-6.75, 10.48], [-7.84, 7.81], [-7.4, 4.91], [-5.99, 1.56], [-4.46, -1.78], [4.46, -1.78]], corner: 2), 9.3, on: xz, round: 6.14, at: [1.46, 0.62, 31.8 * grow], turn: [12.52 deg, 3.06 deg, 22.52 deg]),
+      slab(polygon([[-4.46, -1.66], [4.46, -1.66], [5.99, 1.46], [7.4, 4.58], [7.84, 7.28], [6.75, 9.78], [4.24, 10.82], [1.63, 10.19], [-0.87, 10.92], [-4.03, 11.02], [-6.64, 9.98], [-7.95, 7.28], [-7.29, 4.37], [-5.77, 1.25]], corner: 2), 8.6, on: xz, round: 5.67, at: [2.59, -0.93, 40.17 * grow], turn: [-6.68 deg, 4.95 deg, 19.19 deg]),
+      slab(polygon([[5.45, 1.16], [6.88, 4.05], [7.5, 6.76], [6.27, 9.26], [3.8, 10.23], [0.82, 10.13], [-1.54, 9.46], [-4.01, 10.04], [-6.37, 9.07], [-7.4, 6.76], [-6.99, 4.25], [-5.65, 1.35], [-4.21, -1.54], [4.21, -1.54]], corner: 2), 7.89, on: xz, round: 5.21, at: [2.93, 0.18, 48.09 * grow], turn: [12.47 deg, 6 deg, 12.77 deg])
+    ], turn: [0, 0, heading], at: [0, 0, foot_high], blend: 0.8),
+    // A chain in front
+    group([
+      slab(polygon([[6.07, 1.32], [7.67, 4.62], [8.36, 7.7], [6.99, 10.56], [4.24, 11.66], [0.92, 11.55], [-1.72, 10.78], [-4.47, 11.44], [-7.1, 10.34], [-8.25, 7.7], [-7.79, 4.84], [-6.3, 1.54], [-4.7, -1.76], [4.7, -1.76]], corner: 2), 9.16, on: xz, round: 6.05, at: [1.5, -5, 4 * grow], turn: [27.74 deg, -10 deg, 46 deg]),
+      slab(polygon([[-4.41, -1.62], [4.41, -1.62], [5.91, 1.42], [7.31, 4.45], [7.74, 7.08], [6.67, 9.51], [4.19, 10.52], [1.61, 9.92], [-0.86, 10.63], [-3.98, 10.73], [-6.56, 9.72], [-7.85, 7.08], [-7.2, 4.25], [-5.7, 1.21]], corner: 2), 8.33, on: xz, round: 5.5, at: [4.53, -5.83, 9.17 * grow], turn: [12.07 deg, 24 deg, 46 deg]),
+      slab(polygon([[4.8, 1.12], [6.07, 3.94], [6.61, 6.56], [5.53, 9], [3.35, 9.93], [0.72, 9.84], [-1.36, 9.18], [-3.53, 9.74], [-5.62, 8.81], [-6.52, 6.56], [-6.16, 4.12], [-4.98, 1.31], [-3.71, -1.5], [3.71, -1.5]], corner: 2), 7.63, on: xz, round: 5.03, at: [7.86, -4.73, 16.13 * grow], turn: [27.17 deg, 26.62 deg, 52.33 deg]),
+      slab(polygon([[-4.45, -1.64], [4.45, -1.64], [5.96, 1.44], [7.37, 4.51], [7.81, 7.18], [6.72, 9.64], [4.23, 10.66], [1.63, 10.05], [-0.87, 10.76], [-4.01, 10.87], [-6.62, 9.84], [-7.92, 7.18], [-7.27, 4.31], [-5.75, 1.23]], corner: 2), 8.46, on: xz, round: 5.58, at: [3.43, -8.67, 11.38 * grow], turn: [10.77 deg, -11.27 deg, 49.29 deg]),
+      slab(polygon([[-3.66, -1.52], [3.66, -1.52], [4.91, 1.33], [6.08, 4.18], [6.43, 6.65], [5.54, 8.93], [3.48, 9.88], [1.34, 9.31], [-0.71, 9.98], [-3.31, 10.07], [-5.45, 9.12], [-6.52, 6.65], [-5.99, 3.99], [-4.74, 1.14]], corner: 2), 7.75, on: xz, round: 5.12, at: [3.56, -10.79, 18.99 * grow], turn: [27.46 deg, -13.25 deg, 44.19 deg])
+    ], turn: [0, 0, heading], at: [0, 0, foot_high], blend: 0.8),
+    // A chain behind
+    group([
+      slab(polygon([[-4.6, -1.79], [4.6, -1.79], [6.17, 1.57], [7.63, 4.93], [8.08, 7.84], [6.96, 10.53], [4.38, 11.65], [1.68, 10.98], [-0.9, 11.76], [-4.15, 11.87], [-6.84, 10.75], [-8.19, 7.84], [-7.52, 4.7], [-5.95, 1.34]], corner: 2), 9.35, on: xz, round: 6.17, at: [-2, 5.5, 4 * grow], turn: [-10.85 deg, 9 deg, -6 deg]),
+      slab(polygon([[-4.02, -1.65], [4.02, -1.65], [5.39, 1.44], [6.66, 4.53], [7.05, 7.21], [6.08, 9.69], [3.82, 10.72], [1.47, 10.1], [-0.78, 10.82], [-3.63, 10.92], [-5.98, 9.89], [-7.15, 7.21], [-6.56, 4.33], [-5.19, 1.24]], corner: 2), 8.51, on: xz, round: 5.61, at: [-3.41, 6.79, 9.86 * grow], turn: [-26 deg, -24 deg, -6 deg]),
+      slab(polygon([[4.99, 1.15], [6.3, 4.01], [6.87, 6.69], [5.74, 9.17], [3.48, 10.13], [0.75, 10.03], [-1.41, 9.36], [-3.67, 9.94], [-5.83, 8.98], [-6.77, 6.69], [-6.4, 4.2], [-5.18, 1.34], [-3.86, -1.53], [3.86, -1.53]], corner: 2), 7.8, on: xz, round: 5.15, at: [-5.93, 10.55, 16.37 * grow], turn: [-10.22 deg, -21.6 deg, -13.76 deg]),
+      slab(polygon([[5.38, 1.25], [6.8, 4.39], [7.41, 7.32], [6.19, 10.03], [3.76, 11.08], [0.81, 10.97], [-1.52, 10.24], [-3.96, 10.87], [-6.29, 9.82], [-7.31, 7.32], [-6.9, 4.6], [-5.58, 1.46], [-4.16, -1.67], [4.16, -1.67]], corner: 2), 8.64, on: xz, round: 5.7, at: [-0.51, 6.98, 12.37 * grow], turn: [-27.79 deg, 9.21 deg, -1.46 deg]),
+      slab(polygon([[-3.71, -1.55], [3.71, -1.55], [4.98, 1.36], [6.16, 4.27], [6.52, 6.79], [5.61, 9.12], [3.53, 10.09], [1.36, 9.51], [-0.72, 10.19], [-3.35, 10.28], [-5.52, 9.31], [-6.61, 6.79], [-6.07, 4.07], [-4.8, 1.16]], corner: 2), 7.94, on: xz, round: 5.24, at: [0.72, 10.7, 19.39 * grow], turn: [-10.75 deg, 11.93 deg, 4.97 deg])
+    ], turn: [0, 0, heading], at: [0, 0, foot_high], blend: 0.8),
+    // A short chain
+    group([
+      slab(polygon([[-4.17, -1.68], [4.17, -1.68], [5.59, 1.47], [6.92, 4.62], [7.32, 7.35], [6.31, 9.87], [3.97, 10.92], [1.53, 10.29], [-0.81, 11.03], [-3.76, 11.13], [-6.2, 10.08], [-7.42, 7.35], [-6.81, 4.41], [-5.39, 1.26]], corner: 2), 8.69, on: xz, round: 5.74, at: [-7, -3.5, 4 * grow], turn: [-1.52 deg, -26 deg, 25 deg]),
+      slab(polygon([[4.88, 1.17], [6.17, 4.1], [6.72, 6.83], [5.61, 9.36], [3.41, 10.34], [0.74, 10.24], [-1.38, 9.56], [-3.59, 10.14], [-5.71, 9.17], [-6.63, 6.83], [-6.26, 4.29], [-5.06, 1.36], [-3.77, -1.56], [3.77, -1.56]], corner: 2), 7.99, on: xz, round: 5.27, at: [-10.3, -4.8, 11.26 * grow], turn: [15.27 deg, -28.43 deg, 21.33 deg])
+    ], turn: [0, 0, heading], at: [0, 0, foot_high], blend: 0.8),
+    // Another short chain
+    group([
+      slab(polygon([[-4.08, -1.68], [4.08, -1.68], [5.47, 1.47], [6.77, 4.62], [7.17, 7.35], [6.17, 9.87], [3.88, 10.92], [1.49, 10.29], [-0.8, 11.03], [-3.68, 11.13], [-6.07, 10.08], [-7.27, 7.35], [-6.67, 4.41], [-5.27, 1.26]], corner: 2), 8.69, on: xz, round: 5.74, at: [7.5, 2, 4 * grow], turn: [-12.92 deg, 27 deg, 28 deg]),
+      slab(polygon([[5.11, 1.17], [6.46, 4.1], [7.04, 6.83], [5.88, 9.36], [3.57, 10.34], [0.77, 10.24], [-1.45, 9.56], [-3.76, 10.14], [-5.98, 9.17], [-6.95, 6.83], [-6.56, 4.29], [-5.31, 1.36], [-3.96, -1.56], [3.96, -1.56]], corner: 2), 7.99, on: xz, round: 5.27, at: [9.81, 5.28, 11.02 * grow], turn: [4.1 deg, 29.65 deg, 23.48 deg])
+    ], turn: [0, 0, heading], at: [0, 0, foot_high], blend: 0.8),
+    // Broken fingers of coral on the sand
+    group([
+      limb([spot(348.03 deg, 20.89, 10.25), spot(355.23 deg, 20.48, 11.06), spot(2.42 deg, 20.5, 10.55)], d: [2.4, 3.2, 2.75]),
+      limb([spot(20.05 deg, 22.6, 8.95), spot(16.91 deg, 21.22, 10.5), spot(13.76 deg, 20.81, 10.31)], d: [2.4, 3.2, 2.57]),
+      limb([spot(40.68 deg, 18.85, 11.8), spot(53.67 deg, 18.43, 12.62), spot(66.66 deg, 19.42, 11.37)], d: [2.4, 3.2, 2.24]),
+      limb([spot(52.77 deg, 21.67, 9.65), spot(66.5 deg, 20.4, 11.12), spot(80.23 deg, 21.62, 9.69)], d: [2.4, 3.2, 2.49]),
+      limb([spot(109.49 deg, 20.06, 10.88), spot(97.17 deg, 19.68, 11.67), spot(84.85 deg, 18.98, 11.71)], d: [2.4, 3.2, 2.52]),
+      limb([spot(109.45 deg, 18.76, 11.88), spot(116.67 deg, 20, 11.43), spot(123.88 deg, 20.46, 10.57)], d: [2.4, 3.2, 2.33]),
+      limb([spot(134.8 deg, 17.44, 12.88), spot(139.22 deg, 17.76, 13.14), spot(143.64 deg, 19.23, 11.51)], d: [2.4, 3.2, 2.65]),
+      limb([spot(156.66 deg, 20.75, 10.35), spot(170.02 deg, 20.73, 10.87), spot(183.39 deg, 22.52, 9.01)], d: [2.4, 3.2, 2.68]),
+      limb([spot(194.93 deg, 20.89, 10.25), spot(195.29 deg, 19.38, 11.9), spot(195.65 deg, 17.66, 12.71)], d: [2.4, 3.2, 2.02]),
+      limb([spot(224.87 deg, 18.03, 12.43), spot(218.58 deg, 17.67, 13.21), spot(212.3 deg, 17.29, 13)], d: [2.4, 3.2, 2.43]),
+      limb([spot(249.59 deg, 18.01, 12.45), spot(244.76 deg, 19.1, 12.12), spot(239.93 deg, 20.75, 10.35)], d: [2.4, 3.2, 2.65]),
+      limb([spot(260.15 deg, 18.61, 11.99), spot(256.6 deg, 18.19, 12.81), spot(253.04 deg, 17.06, 13.18)], d: [2.4, 3.2, 2.45]),
+      limb([spot(283.65 deg, 20.4, 10.62), spot(290.12 deg, 19.98, 11.44), spot(296.59 deg, 21.26, 9.97)], d: [2.4, 3.2, 2.26]),
+      limb([spot(317.13 deg, 19.02, 11.67), spot(311.7 deg, 19.49, 11.81), spot(306.27 deg, 19.59, 11.24)], d: [2.4, 3.2, 2.71]),
+      limb([spot(350.89 deg, 19.65, 11.19), spot(342.55 deg, 18.15, 12.84), spot(334.2 deg, 19.01, 11.68)], d: [2.4, 3.2, 2.09])
+    ], on_surface: 0.1, blend: 0.6),
+    // Coarse sand
+    ball([spot(283.69 deg, 23.52, 8.27), spot(187.7 deg, 20, 10.93), spot(105.26 deg, 23.13, 8.56), spot(249.69 deg, 19.36, 11.42), spot(205.9 deg, 16.62, 13.51), spot(171.16 deg, 23.37, 8.38), spot(230.53 deg, 15.42, 14.78), spot(6.01 deg, 22.59, 8.96), spot(290.15 deg, 22.6, 8.96), spot(253.23 deg, 20.81, 10.31), spot(167.52 deg, 15.08, 15.16), spot(305.53 deg, 16.6, 13.52), spot(130.69 deg, 15.28, 14.94), spot(183.62 deg, 17.79, 12.61), spot(74.75 deg, 19.59, 11.24), spot(350.36 deg, 21.83, 9.53), spot(172.51 deg, 18.55, 12.04), spot(59.32 deg, 21.38, 9.87)], d: [2.8, 2.8, 2.24], on_surface: 0, blend: 0.8),
+    ball([spot(145.48 deg, 21.38, 9.87), spot(56.17 deg, 16.77, 13.39), spot(323.2 deg, 23.18, 8.52), spot(21.76 deg, 17.39, 12.92), spot(151.33 deg, 18.38, 12.17), spot(293.86 deg, 20.31, 10.69), spot(314.17 deg, 22.69, 8.89), spot(86.49 deg, 19.91, 11), spot(62.86 deg, 15.63, 14.56), spot(114.42 deg, 20.33, 10.67), spot(23.36 deg, 18.04, 12.43), spot(83.2 deg, 16.63, 13.5), spot(277.76 deg, 19.63, 11.21), spot(317.35 deg, 15.35, 14.87), spot(231.63 deg, 21.1, 10.09), spot(14.61 deg, 22.43, 9.08), spot(213.46 deg, 18.36, 12.18), spot(127.44 deg, 16.49, 13.61), spot(318.97 deg, 19.77, 11.1), spot(91.82 deg, 22.59, 8.96), spot(356.71 deg, 19.64, 11.2), spot(141.31 deg, 23.55, 8.25)], d: [2.1, 2.1, 1.68], on_surface: 0, blend: 0.8),
+    ball([spot(354.16 deg, 19.49, 11.31), spot(75.55 deg, 20.74, 10.36), spot(339.12 deg, 21.97, 9.42), spot(122.62 deg, 15.64, 14.54), spot(254.21 deg, 20.23, 10.75), spot(39.09 deg, 23.52, 8.27), spot(140.05 deg, 21.9, 9.48), spot(204.69 deg, 21.42, 9.84), spot(329.39 deg, 15.51, 14.69), spot(214.84 deg, 16.39, 13.72), spot(354.91 deg, 20.85, 10.27), spot(42.08 deg, 16.66, 13.47), spot(101.92 deg, 20.44, 10.59), spot(158.02 deg, 22.79, 8.81), spot(282 deg, 20.86, 10.27), spot(259.43 deg, 21.5, 9.78), spot(39.47 deg, 16.57, 13.55), spot(232.38 deg, 17.06, 13.17), spot(285.68 deg, 21.49, 9.79), spot(200.2 deg, 19.5, 11.31)], d: [1.6, 1.6, 1.28], on_surface: 0, blend: 0.8),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 3, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving a thin skin that the LED shines through, a little thicker where a sideways knock pulls hardest
+  glow_room = cut(where: [inside > wall + max(0, min(1, (foot_high + 44 * grow - z) / 16)) * (0.5 + 0.6 * max(0, min(1, (z - foot_high - 6) / 13))), z > foot_high, keel(18.63 * cos(heading + 70.2 deg), 18.63 * sin(heading + 70.2 deg), foot_high + 10.05, 41 deg, 6.5) > 0, keel(18.27 * cos(heading + 104.9 deg), 18.27 * sin(heading + 104.9 deg), foot_high + 10.25, 101 deg, 5.9) > 0, keel(16.95 * cos(heading + 47.3 deg), 16.95 * sin(heading + 47.3 deg), foot_high + 11.35, 51 deg, 7.1) > 0, keel(9.57 * cos(heading + 309.8 deg), 9.57 * sin(heading + 309.8 deg), foot_high + 20.55, 301 deg, 2.9) > 0, keel(18.97 * cos(heading + 189.4 deg), 18.97 * sin(heading + 189.4 deg), foot_high + 10.05, 171 deg, 5.9) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 6, foot_high], [led_hole / 2 + 6, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

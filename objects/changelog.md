@@ -36,6 +36,16 @@ What changed in each object, and how the prints came out. Newest first. Each obj
 | Sea pens | 1.0.0 | 2026-12-25 | Not printed |
 | Sea stars on a rock | 1.0.0 | 2026-12-25 | Not printed |
 | Nautilus | 1.0.0 | 2026-12-25 | Not printed |
+| Sea fan | 1.0.0 | 2026-12-25 | Not printed |
+| Pillow lava | 1.0.0 | 2026-12-25 | Not printed |
+| Sea squirts | 1.0.0 | 2026-12-25 | Not printed |
+| Toadstool leather coral | 1.0.0 | 2026-12-25 | Not printed |
+| Cactus algae | 1.0.0 | 2026-12-25 | Not printed |
+| Sea whips | 1.0.0 | 2026-12-25 | Not printed |
+| Pillar coral | 1.0.0 | 2026-12-25 | Not printed |
+| Soft coral tree | 1.0.0 | 2026-12-25 | Not printed |
+| Bladder wrack | 1.0.0 | 2026-12-25 | Not printed |
+| Sea lily | 1.0.0 | 2026-12-25 | Not printed |
 
 **Version numbers:** the last number goes up for a fix that keeps the look, the middle one for a visible change, and the
 first for a new design that replaces the old one.
@@ -87,6 +97,18 @@ one. It lacked the last few inside ribs, and three thin ribs inside the barnacle
 - Rough or sagging ceilings: look up through the LED hole.
 - The fit: pins in the foot, LED through its hole, and room beside its neighbours.
 - With the LED on: does the light reach the tips, and do the inside ribs show?
+
+## Plate 4, 1.0.0 - 2026-12-25
+
+Ten more natural sea floor objects, all at 1.0.0: sea fan, pillow lava, sea squirts, toadstool leather coral, cactus
+algae, sea whips, pillar coral, soft coral tree, bladder wrack and sea lily. None is printed yet.
+
+- **Strengthened before release:** the tallest cactus algae chain, sea whip and wrack frond failed an estimated push
+  test, so they were made shorter and thicker.
+- **Changed while designing:** thin glowing cracks in the pillow lava cut right through the wall, so they are creases
+  instead. The leather coral's cap was made steeper to clear a slicer warning about a thin, fragile part.
+- **Looks alike:** the sea whips and pillar coral are both bumpy columns. They were kept as they are.
+- **Slicer:** no warnings at 0.2 or 0.28 mm layers.
 
 ## Plate 3, 1.0.0 - 2026-12-25
 

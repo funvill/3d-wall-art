@@ -1,0 +1,47 @@
+partdown 2
+
+// Ten sea creatures for the same wall base, set on the wall's 50 mm grid with gaps between them. Each one is a separate print.
+assembly "Plate 2" {
+  let pitch = 50
+  let row = pitch * sqrt(3) / 2
+
+  use anemone = part("anemone.part")
+  frame anemone_spot = place(origin: [-pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint anemone_place = fixed(anemone_spot, anemone.up, same_way: true)
+
+  use shell = part("shell.part")
+  frame shell_spot = place(origin: [pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint shell_place = fixed(shell_spot, shell.up, same_way: true)
+
+  use sponge = part("sponge.part")
+  frame sponge_spot = place(origin: [2 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint sponge_place = fixed(sponge_spot, sponge.up, same_way: true)
+
+  use octopus = part("octopus.part")
+  frame octopus_spot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint octopus_place = fixed(octopus_spot, octopus.up, same_way: true)
+
+  use clam = part("clam.part")
+  frame clam_spot = place(origin: [2 * pitch, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint clam_place = fixed(clam_spot, clam.up, same_way: true)
+
+  use brain = part("brain.part")
+  frame brain_spot = place(origin: [3 * pitch, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint brain_place = fixed(brain_spot, brain.up, same_way: true)
+
+  use worms = part("worms.part")
+  frame worms_spot = place(origin: [0, 2 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint worms_place = fixed(worms_spot, worms.up, same_way: true)
+
+  use urchin = part("urchin.part")
+  frame urchin_spot = place(origin: [0, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint urchin_place = fixed(urchin_spot, urchin.up, same_way: true)
+
+  use jelly = part("jelly.part")
+  frame jelly_spot = place(origin: [2 * pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint jelly_place = fixed(jelly_spot, jelly.up, same_way: true)
+
+  use horse = part("horse.part")
+  frame horse_spot = place(origin: [pitch, 4 * row, 0], z: [0, 0, 1], x: [1, 0, 0])
+  joint horse_place = fixed(horse_spot, horse.up, same_way: true)
+}

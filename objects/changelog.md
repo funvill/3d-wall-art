@@ -6,16 +6,26 @@ What changed in each object, and how the prints came out. Newest first. Each obj
 
 | Object | Version | Date | Printed? |
 | --- | --- | --- | --- |
-| Unicorn horn | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Sea grass | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
-| Barnacle | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
-| Coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Quartz cluster | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
-| Cut gem | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Unicorn horn | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
+| Sea grass | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Barnacle | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Coral | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
+| Quartz cluster | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Cut gem | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
 | Geode | 1.0.1 | 2026-12-24 | **Not printed** |
-| Pipe coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
-| Staghorn coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
-| Bubble coral | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Pipe coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Staghorn coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Bubble coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
+| Sea anemone | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Spiral shell | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Sponge cluster | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Octopus | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Giant clam | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Brain coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Feather duster worms | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Sea urchin | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Upside-down jellyfish | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
+| Seahorse | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
 
 **Version numbers:** the last number goes up for a fix that keeps the look, the middle one for a visible change, and the
 first for a new design that replaces the old one.
@@ -26,17 +36,30 @@ One row per print. Fill in the blanks when it comes off the bed.
 
 | Started | Object | Version | Filament and settings | Result | Feedback |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Unicorn horn | 1.0.0 | | In progress | |
-| 2026-12-24 | Sea grass | 1.0.1 | | In progress | |
-| 2026-12-24 | Barnacle | 1.0.1 | | In progress | |
-| 2026-12-24 | Coral | 1.0.0 | | In progress | |
-| 2026-12-24 | Quartz cluster | 1.0.1 | | In progress | |
-| 2026-12-24 | Cut gem | 1.0.0 | | In progress | |
-| 2026-12-24 | Pipe coral | 1.0.1 | | In progress | |
-| 2026-12-24 | Staghorn coral | 1.0.1 | | In progress | |
-| 2026-12-24 | Bubble coral | 1.0.1 | | In progress | |
+| 2026-12-24 | Unicorn horn | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Sea grass | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Barnacle | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Coral | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Quartz cluster | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Cut gem | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Pipe coral | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Staghorn coral | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Bubble coral | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Sea anemone | 1.0.0 | | In progress | |
+| 2026-12-24 | Spiral shell | 1.0.0 | | In progress | |
+| 2026-12-24 | Sponge cluster | 1.0.0 | | In progress | |
+| 2026-12-24 | Octopus | 1.0.0 | | In progress | |
+| 2026-12-24 | Giant clam | 1.0.0 | | In progress | |
+| 2026-12-24 | Brain coral | 1.0.0 | | In progress | |
+| 2026-12-24 | Feather duster worms | 1.0.0 | | In progress | |
+| 2026-12-24 | Sea urchin | 1.0.0 | | In progress | |
+| 2026-12-24 | Upside-down jellyfish | 1.0.0 | | In progress | |
+| 2026-12-24 | Seahorse | 1.0.0 | | In progress | |
 
-**Which version was printed?** The slicer gave no floating region warning for this plate, so it is taken to be 1.0.1.
+**Plate 1 feedback, 2026-12-24:** "Plate 1 is printed and looks great! Everything worked well and fit." It was given for
+the plate as a whole, not piece by piece. The geode was not part of it and has not been printed.
+
+**Which version was printed?** The slicer gave no floating region warning for plate 1, so it is taken to be 1.0.1.
 The barnacle, staghorn coral and bubble coral may come from an early 1.0.1, published about 20 minutes before the final
 one. It lacked the last few inside ribs, and three thin ribs inside the barnacle were not yet joined to the wall.
 
@@ -49,7 +72,17 @@ one. It lacked the last few inside ribs, and three thin ribs inside the barnacle
 - The fit: pins in the foot, LED through its hole, and room beside its neighbours.
 - With the LED on: does the light reach the tips, and do the inside ribs show?
 
-## 1.0.1 - 2026-12-24
+## Plate 2, 1.0.0 - 2026-12-24
+
+Ten new sea life objects, all at 1.0.0: sea anemone, spiral shell, sponge cluster, octopus, giant clam, brain coral,
+feather duster worms, sea urchin, upside-down jellyfish and seahorse. Printing started the same day.
+
+- **Feedback on the designs:** "These are great." No changes were asked for.
+- **Strengthened before release:** the anemone's tall tentacles, the shell's upper whorls, the seahorse's stem and the
+  roots of the worms got thicker walls after an estimated push test. The urchin and jellyfish were strengthened too.
+- **Print at 0.2 mm layers.** At 0.28 mm the slicer warns about the sponge cluster, giant clam and seahorse.
+
+## Plate 1, 1.0.1 - 2026-12-24
 
 The slicer reported floating regions in the geode, barnacle and pipe coral: small spots inside that started in mid-air. A
 stricter check found smaller ones in four more objects. The outside looks the same on all of them.
@@ -65,7 +98,7 @@ stricter check found smaller ones in four more objects. The outside looks the sa
 
 Unicorn horn, coral and cut gem passed the stricter check and stay at 1.0.0.
 
-## 1.0.0 - 2026-12-24
+## Plate 1, 1.0.0 - 2026-12-24
 
 The first versions sent to a printer. Known problem: floating regions in seven of the ten, fixed in 1.0.1. The files for
 those seven are in [archive/1.0.0](archive/1.0.0).

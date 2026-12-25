@@ -1,7 +1,8 @@
 # Wall object spec
 
 The dimensions every object shares, then the numbers for each one. The rules behind them are in [RULES.md](RULES.md).
-Sizes are in millimetres. "Estimated" means worked out by software; nothing here has been confirmed by a print.
+Sizes are in millimetres. "Estimated" means worked out by software; the plate 1
+prints came out well and fit, but none of these numbers were measured on them.
 
 ## The shared foot
 
@@ -54,9 +55,20 @@ Plastic and time are PrusaSlicer estimates for PLA with generic settings, not a 
 | Pipe coral | 1.0.1 | 69.8 | 0.9 | 18 g | 2 h 15 min |
 | Staghorn coral | 1.0.1 | 86.1 | 0.9 | 17 g | 1 h 58 min |
 | Bubble coral | 1.0.1 | 46.9 | 0.9 | 15 g | 1 h 32 min |
+| Sea anemone | 1.0.0 | 62.7 | 0.9, up to 1.6 at tall tentacle roots | 17 g | 2 h 16 min |
+| Spiral shell | 1.0.0 | 82.8 | 0.9, up to 1.3 at the upper whorls | 16 g | 1 h 59 min |
+| Sponge cluster | 1.0.0 | 65.9 | 0.9 | 19 g | 2 h 20 min |
+| Octopus | 1.0.0 | 61.5 | 0.9 | 14 g | 1 h 28 min |
+| Giant clam | 1.0.0 | 46.0 | 0.9, about 1.2 at the lips | 14 g | 1 h 43 min |
+| Brain coral | 1.0.0 | 48.7 | 0.9 | 13 g | 1 h 21 min |
+| Feather duster worms | 1.0.0 | 73.5 | 0.9, up to 1.7 at the roots | 25 g | 3 h 47 min |
+| Sea urchin | 1.0.0 | 56.1 | 0.9 | 16 g | 1 h 53 min |
+| Upside-down jellyfish | 1.0.0 | 57.7 | 0.9 | 16 g | 1 h 57 min |
+| Seahorse | 1.0.0 | 85.0 | 0.9, up to 1.6 in the stem | 18 g | 2 h 2 min |
 
-Light path and strength were measured on 1.0.0. In 1.0.1 only the barnacle, geode, staghorn and pipe coral light paths
-were measured again, and no strength was.
+For plate 1 (unicorn horn to bubble coral), light path and strength were measured on 1.0.0. In 1.0.1 only the barnacle,
+geode, staghorn and pipe coral light paths were measured again, and no strength was. For plate 2, both are for 1.0.0; the
+giant clam and seahorse were push tested just before small changes to their pebbles.
 
 | Object | Light path | Strength, target 2 (estimated) |
 | --- | --- | --- |
@@ -70,6 +82,16 @@ were measured again, and no strength was.
 | Pipe coral | 2.2 to 8.7, all six pipes | not tested |
 | Staghorn coral | 1.1 to 2.0, stops under each solid bloom | 2.08 to 2.71, rough estimate |
 | Bubble coral | 9.1, top bubble | not tested |
+| Sea anemone | to 3.9 below the top | 3.97 tallest tentacle, 3.55 outer (rough) |
+| Spiral shell | to 4.4 below the top | 2.16 at the tip |
+| Sponge cluster | to 2.1 below the top | 4.18 tall vase, 5.36 barrel (rough) |
+| Octopus | 9.7 wide | 3.72 |
+| Giant clam | 4.9 wide, to the mantle | 3.98 |
+| Brain coral | 9.2 wide | 6.85 |
+| Feather duster worms | 7.2 wide | 3.59 tall tube, 2.68 outer |
+| Sea urchin | 3.8 wide | 2.25 outer spine |
+| Upside-down jellyfish | 5.9 wide | 2.23 |
+| Seahorse | 3.6 wide | 2.02 |
 
 ## Where they miss the limits
 
@@ -80,6 +102,13 @@ were measured again, and no strength was.
 - **Light path:** staghorn coral, the fourth sea grass blade and one barnacle path are narrower than 2 mm.
 - **Slicer warnings on 1.0.1:** at 0.2 mm layers, PrusaSlicer still reports "Collapsing overhang" for the staghorn
   coral, from about 15 mm up. At 0.28 mm it also does for the barnacle and quartz cluster.
+- **Slicer warnings on plate 2:** none at 0.2 mm layers. At 0.28 mm, PrusaSlicer reports "Collapsing overhang" for the
+  sponge cluster, giant clam and seahorse, and "Loose extrusions" for the giant clam.
+- **Close to the strength limit:** the seahorse, spiral shell, upside-down jellyfish and sea urchin only just pass on
+  simplified copies. A poorly bonded print could snap. Worm feathers and the seahorse's crown were not tested.
+- **Giant clam light:** the light reaches the mantle. The shell lips are solid and only pick up a glow.
+- **Sealed pockets:** the sponge cluster rims, one anemone tentacle and the worm crowns hold tiny closed gaps, up to
+  about 12 mm³.
 - **Other variations:** only variation 1 is checked and exported. In the six that were tried, variations 4 and 9 still
   have floating spots.
 
@@ -94,7 +123,7 @@ python checks/light_path.py barnacle stl/barnacle-1.0.1.stl
 ```
 
 - **Floating regions:** every setting should read `0+0`. The first number is spots with nothing below them, the second
-  is spots that barely touch. The geode has four of the second kind and the barnacle one, each too small to measure.
+  is spots that barely touch. A few objects have one to four of the second kind, each 0.01 mm² or less.
 - **Walls:** look at every spot under 0.8 mm. Sharp outer edges read as thin too, and are fine.
 - **Slicer:** slice with supports off and read the warnings. This matters most: the first version passed our own check,
   and the slicer still found floating regions in three objects.

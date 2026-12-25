@@ -1,0 +1,88 @@
+partdown 2
+part "Brain coral" {
+  material "PLA"
+  color "#9cb380"
+  made by print(walls: 3, infill: 15)
+  or made by print(process: "SLS"), material "PA12"
+  or made by print(process: "SLA"), material "Resin" (density: 0.00115 g/mm3), warning "Standard resin is brittle at the tip"
+
+  param high: length = 43 in 37..50 "Height above the foot"
+  param variant: count = 1 in 1..12 "Variation (each number is a different petal)"
+  param wall: length = 0.9 in 0.8..2 "Wall thickness"
+
+  // why: these sizes match the bases already on the wall, so the piece fits any of them
+  let hex_across = 49.4
+  let foot_high = 6
+  let led_hole = 13.5
+  let pin_out = 19.053
+
+  // Variation 1 is the petal as drawn. The others shift its height and the way it faces
+  let mixer = formula(k, is: sin(variant * 137.5 deg + k * 71 deg) * 91.7)
+  let chance = formula(k, is: min(1, variant - 1) * (2 * (mixer(k) - floor(mixer(k))) - 1))
+  let tall = high * (1 + 0.08 * chance(1))
+  let grow = tall / 43
+  // why: off the hexagon's own directions, so no two of the six ways to fit it look alike
+  let heading = 41 deg + 25 deg * chance(5)
+
+  // A point at the direction way, the distance out and the height h over the foot. The second one grows with the height
+  let spot = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h])
+  let at = formula(way, out, h, is: [out * cos(heading + way), out * sin(heading + way), foot_high + h * grow])
+
+  // A small rib under a hanging point of the ceiling. It climbs to that point from the nearest wall, so nothing starts in mid-air
+  let keel = formula(px, py, pz, way, long, is: max(max(abs((y - py) * cos(heading + way) - (x - px) * sin(heading + way)) - 0.5, max(0 - 0.7 - (x - px) * cos(heading + way) - (y - py) * sin(heading + way), (x - px) * cos(heading + way) + (y - py) * sin(heading + way) - long)), pz - 0.95 * ((x - px) * cos(heading + way) + (y - py) * sin(heading + way)) - z))
+
+  // The rock and the domes. Everything here melts together like clay.
+  // why: the last line keeps it inside the hexagon and rounds the line where the body meets the sides
+  body = sculpt([
+    limb([[0, 0, foot_high + -6], [0, 0, foot_high + -1], [0, 0, foot_high + 4.2], [0, 0, foot_high + 9.4], [0, 0, foot_high + 13.6], [0, 0, foot_high + 17], [0, 0, foot_high + 20]], d: [[72, 72, 3], [70, 70, 3], [59, 59, 3], [46, 46, 3], [32, 32, 3], [24, 24, 3], [16, 16, 3]]),
+    // The big lopsided dome and two small ones
+    limb([at(154.8 deg, 3.76, 4), at(155.7 deg, 3.34, 10.05), at(157.03 deg, 2.88, 16.85), at(158.87 deg, 2.42, 23.66), at(161.2 deg, 2.01, 29.7), at(163.93 deg, 1.68, 34.62), at(166.87 deg, 1.44, 38.4), at(169.18 deg, 1.29, 40.67)], d: [[26.56, 26.56, 3], [30.88, 30.88, 3], [33.2, 33.2, 3], [32.04, 32.04, 3], [28.22, 28.22, 3], [22.58, 22.58, 3], [15.6, 15.6, 3], [7.64, 7.64, 3]]),
+    limb([at(321.71 deg, 14.52, 5), at(321.7 deg, 14.73, 8.36), at(321.7 deg, 14.96, 12.14), at(321.69 deg, 15.19, 15.92), at(321.69 deg, 15.4, 19.28), at(321.69 deg, 15.56, 22.01), at(321.68 deg, 15.69, 24.11), at(321.68 deg, 15.77, 25.37)], d: [[13.44, 13.44, 3], [15.62, 15.62, 3], [16.8, 16.8, 3], [16.21, 16.21, 3], [14.28, 14.28, 3], [11.42, 11.42, 3], [7.9, 7.9, 3], [3.86, 3.86, 3]], blend: 2),
+    limb([at(247.12 deg, 16.72, 5), at(247.04 deg, 16.83, 6.92), at(246.96 deg, 16.96, 9.08), at(246.88 deg, 17.08, 11.24), at(246.81 deg, 17.2, 13.16), at(246.75 deg, 17.29, 14.72), at(246.71 deg, 17.36, 15.92), at(246.68 deg, 17.4, 16.64)], d: [[9.92, 9.92, 3], [11.53, 11.53, 3], [12.4, 12.4, 3], [11.97, 11.97, 3], [10.54, 10.54, 3], [8.43, 8.43, 3], [5.83, 5.83, 3], [2.85, 2.85, 3]], blend: 2),
+    // One long ridge winds over the big dome
+    group([
+      limb([at(45.9 deg, 15.14, 20.16), at(52.11 deg, 15.58, 17.49), at(52.52 deg, 15.08, 13.94), at(60.52 deg, 15.23, 12.5), at(71.42 deg, 15.93, 13.09), at(70.74 deg, 16.51, 16.7), at(74.8 deg, 16.52, 19.16), at(83.02 deg, 16.69, 21.25), at(91.95 deg, 16.88, 23.07), at(101.57 deg, 17.26, 23.19), at(112.77 deg, 17.76, 22.48), at(114.36 deg, 18.26, 19.3), at(109.41 deg, 18.31, 17.55), at(99.22 deg, 17.85, 17.67), at(90.5 deg, 17.43, 16.13), at(89.45 deg, 16.94, 13.12), at(99.7 deg, 17.39, 12.5), at(108.62 deg, 17.83, 12.5), at(118.03 deg, 18.23, 12.5), at(128.27 deg, 18.61, 12.62), at(129.94 deg, 19, 15.79)], d: 3.3),
+      limb([at(129.94 deg, 19, 15.79), at(130.82 deg, 18.88, 18.54), at(130.88 deg, 18.4, 21.73), at(132.93 deg, 17.82, 24.54), at(138.85 deg, 16.99, 26.99), at(143.55 deg, 15.98, 29.76), at(145.56 deg, 14.26, 32.46), at(139.16 deg, 12.47, 34.95), at(129.03 deg, 10.64, 36.63), at(112.17 deg, 9.09, 37.84), at(97.39 deg, 10.41, 36.11), at(100.38 deg, 12.48, 33.73), at(114.49 deg, 13.51, 32.71), at(123.35 deg, 14.8, 31.03), at(119.45 deg, 16.22, 27.91), at(109.74 deg, 15.96, 27.85), at(99.52 deg, 15.32, 28.67), at(87.29 deg, 14.58, 29.58), at(79.03 deg, 15.06, 27.27), at(74.45 deg, 15.63, 25), at(62.86 deg, 15.65, 22.86)], d: 3.3),
+      limb([at(62.86 deg, 15.65, 22.86), at(52.71 deg, 14.8, 24.91), at(54.37 deg, 13.84, 28.25), at(61.67 deg, 13.21, 30.45), at(69.08 deg, 12.06, 32.83), at(68.91 deg, 10.24, 35.44), at(68.92 deg, 7.99, 37.85), at(74.14 deg, 5.37, 39.63), at(105.14 deg, 3.32, 40.91), at(141.79 deg, 5.42, 40.39), at(155.25 deg, 8.08, 39.01), at(161.73 deg, 10.61, 37.01), at(166.37 deg, 12.82, 34.77), at(169.5 deg, 14.58, 32.09), at(163.71 deg, 16.15, 29.61), at(157.97 deg, 17.13, 27.07), at(152.41 deg, 18.06, 24.59), at(147.69 deg, 18.64, 22), at(145.69 deg, 19.1, 18.89), at(144.85 deg, 19.35, 16.32), at(145.35 deg, 19, 12.79)], d: 3.3),
+      limb([at(145.35 deg, 19, 12.79), at(155.25 deg, 19.03, 12.5), at(161.8 deg, 19.12, 13.5), at(162.15 deg, 19.44, 17), at(163.62 deg, 19.03, 19.66), at(168.11 deg, 18.63, 22.09), at(173.91 deg, 18, 24.57), at(179.4 deg, 16.97, 27.12), at(188.71 deg, 16.63, 27.6), at(196.62 deg, 17.19, 25.54), at(204.13 deg, 17.63, 23.67), at(210.74 deg, 17.62, 21.61), at(211.39 deg, 17.95, 18.36), at(202.57 deg, 18.42, 17.43), at(195.67 deg, 18.57, 18.28), at(187.62 deg, 18.45, 21.01), at(179.11 deg, 18.92, 19.09), at(177.02 deg, 19.23, 16.42), at(177.41 deg, 18.82, 12.93), at(187.12 deg, 18.5, 12.5), at(195.72 deg, 18.18, 12.5)], d: 3.3),
+      limb([at(195.72 deg, 18.18, 12.5), at(206.06 deg, 17.71, 12.5), at(215.57 deg, 17.23, 12.5), at(224.8 deg, 16.9, 13.48), at(227.65 deg, 17.32, 16.81), at(230.09 deg, 16.96, 19.86), at(229.57 deg, 16.72, 22.93), at(223.59 deg, 16.27, 25.59), at(216.07 deg, 15.82, 27.77), at(207.89 deg, 15.32, 29.86), at(198.68 deg, 14.4, 31.74), at(191.52 deg, 13.14, 34), at(191.5 deg, 10.91, 36.51), at(194.04 deg, 8.33, 38.8), at(202.51 deg, 5.5, 40.3), at(236.37 deg, 3.07, 40.96), at(268.86 deg, 5.23, 39.63), at(273.17 deg, 7.75, 37.87), at(276.76 deg, 9.81, 35.43), at(280.81 deg, 11.41, 32.75), at(286.22 deg, 12.62, 30.17)], d: 3.3),
+      limb([at(286.22 deg, 12.62, 30.17), at(284.56 deg, 13.46, 27.57), at(269.62 deg, 14.18, 26.65), at(262.36 deg, 13.82, 28.86), at(257.42 deg, 12.83, 31.38), at(250.36 deg, 11.6, 34.03), at(243.23 deg, 9.95, 36.29), at(225.32 deg, 9.6, 37.18), at(216.79 deg, 12.02, 34.84), at(225.48 deg, 13.24, 32.49), at(233.46 deg, 14.24, 30.32), at(240.08 deg, 14.92, 27.88), at(245.97 deg, 15.44, 25.39), at(249.37 deg, 15.88, 22.66), at(247.38 deg, 16.16, 19.63), at(245.14 deg, 16.44, 16.93), at(242.58 deg, 15.91, 13.43), at(250.24 deg, 15.31, 12.5), at(262.88 deg, 14.65, 12.5), at(266.31 deg, 15.16, 15.61), at(265.53 deg, 15.41, 18.07)], d: 3.3),
+      limb([at(265.53 deg, 15.41, 18.07), at(268.69 deg, 15.14, 21.25), at(280.06 deg, 14.69, 21.9), at(290.81 deg, 14.33, 22.71), at(302.32 deg, 13.96, 23.84), at(314.34 deg, 13.8, 22.82), at(321.31 deg, 13.75, 20.3), at(315.68 deg, 13.87, 17.46), at(300.94 deg, 14.16, 17.85), at(288.88 deg, 14.53, 17.35), at(284.74 deg, 14.08, 14.24), at(293.02 deg, 13.39, 12.5), at(306.88 deg, 13.01, 12.5), at(320.77 deg, 12.77, 12.5), at(334.5 deg, 12.68, 12.5), at(348.62 deg, 12.74, 12.5), at(2.44 deg, 12.95, 12.5), at(15.52 deg, 13.27, 12.5), at(30.22 deg, 13.78, 12.5), at(33.26 deg, 14.51, 15.35), at(25.95 deg, 14.52, 17.94)], d: 3.3),
+      limb([at(25.95 deg, 14.52, 17.94), at(14.59 deg, 14.18, 18.24), at(2.75 deg, 13.94, 17.5), at(348.81 deg, 13.76, 17.13), at(339.4 deg, 13.68, 18.96), at(345.15 deg, 13.64, 22.21), at(357.74 deg, 13.73, 22.89), at(10.09 deg, 13.9, 23.65), at(9.98 deg, 13.09, 26.73), at(9.46 deg, 12.35, 29.52), at(9.99 deg, 10.97, 32.27), at(4.21 deg, 9.54, 34.79), at(345.62 deg, 9.07, 35.24), at(337.6 deg, 10.67, 32.54), at(344.66 deg, 11.79, 30.31), at(345.29 deg, 12.69, 27.35), at(331.1 deg, 13.04, 25.99), at(318.94 deg, 12.76, 27.57), at(311.58 deg, 12.26, 29.83), at(309.69 deg, 10.89, 32.59), at(309.5 deg, 9.31, 35.26)], d: 3.3),
+      limb([at(309.5 deg, 9.31, 35.26), at(314.89 deg, 7.24, 37.59), at(334.06 deg, 5.17, 39.12), at(11.11 deg, 5.22, 39.13), at(29.5 deg, 7.52, 37.46), at(37.8 deg, 9.67, 35.23), at(39.01 deg, 11.39, 32.52), at(35.31 deg, 12.81, 29.75), at(33.52 deg, 13.66, 26.64), at(33.06 deg, 14.49, 23.54), at(41.29 deg, 14.89, 21.3), at(45.9 deg, 15.14, 20.16)], d: 3.3)
+    ], blend: 1.1),
+    // One long ridge winds over the second one
+    group([
+      limb([at(326.56 deg, 22.88, 17.05), at(323.57 deg, 22.41, 19.48), at(324.47 deg, 21.22, 21.98), at(332.87 deg, 20.22, 21.82), at(336.36 deg, 20.76, 19.47), at(338.37 deg, 21.13, 16.78), at(339.44 deg, 21.2, 14.36), at(341.03 deg, 20.75, 11.5), at(347.08 deg, 18.77, 11.5), at(351.28 deg, 16.8, 11.5), at(354.58 deg, 14.34, 11.5), at(355.46 deg, 12, 11.5), at(351.2 deg, 9.12, 11.5), at(347.84 deg, 8.62, 13.95), at(350.12 deg, 9.84, 16.1), at(353.68 deg, 12.84, 16.11), at(352.7 deg, 15.14, 15.9), at(348.39 deg, 17.75, 16.3), at(345.48 deg, 17.56, 19.33), at(346 deg, 15.34, 20.52), at(345.73 deg, 12.45, 20.46)], d: 3.3),
+      limb([at(345.73 deg, 12.45, 20.46), at(338.46 deg, 9.8, 20.13), at(322.42 deg, 8.86, 20.31), at(306.6 deg, 9.99, 20.71), at(297.19 deg, 12.08, 20.11), at(291.44 deg, 13.05, 17.34), at(290.25 deg, 11.22, 15.86), at(297.83 deg, 8.75, 16.19), at(316 deg, 7.18, 16.01), at(322.9 deg, 6.73, 13.33), at(312.84 deg, 6.77, 11.5), at(294.69 deg, 8.5, 11.5), at(288.78 deg, 10.75, 11.5), at(288.1 deg, 13.26, 11.5), at(290.33 deg, 15.67, 11.5), at(294.45 deg, 17.98, 11.5), at(298.82 deg, 19.68, 11.5), at(305.92 deg, 21.6, 11.5), at(305.86 deg, 21.66, 14.06), at(302.16 deg, 20.6, 16.03), at(295.85 deg, 18.3, 16.02)], d: 3.3),
+      limb([at(295.85 deg, 18.3, 16.02), at(295.26 deg, 17.1, 17.65), at(299.33 deg, 17.13, 20.45), at(302.89 deg, 15.83, 22.69), at(308.61 deg, 14.05, 24.23), at(318.37 deg, 12.21, 24.34), at(330.99 deg, 12.38, 24.05), at(335.74 deg, 15.36, 24.19), at(328.67 deg, 17.16, 25.05), at(319.57 deg, 17.92, 25.17), at(313.26 deg, 19.26, 23.56), at(309.75 deg, 20.31, 21.36), at(310.88 deg, 21.66, 19.27), at(314.24 deg, 22.62, 17.18), at(316.26 deg, 23.12, 15.04), at(317.46 deg, 23.22, 12.01), at(322.75 deg, 23.21, 11.5), at(329.45 deg, 22.89, 11.75), at(328.68 deg, 22.99, 14.9), at(326.56 deg, 22.88, 17.05)], d: 3.3)
+    ], blend: 1.1),
+    // Pebbles and grains on the rock
+    ball([spot(142.22 deg, 20.13, 11.12), spot(334.89 deg, 21.83, 10.1), spot(12.59 deg, 21.44, 10.33), spot(294.01 deg, 20.32, 11.01), spot(76.11 deg, 22.71, 9.58), spot(218.12 deg, 22, 10), spot(7.21 deg, 20.47, 10.92), spot(273.73 deg, 22.65, 9.61), spot(251.69 deg, 23.39, 9.08), spot(36.16 deg, 20.83, 10.7), spot(301.55 deg, 22.83, 9.5), spot(223.2 deg, 23.2, 9.24), spot(136.51 deg, 23.28, 9.17)], d: [3.6, 3.6, 2.88], on_surface: 0, blend: 0.8),
+    ball([spot(5.28 deg, 22.79, 9.52), spot(50.22 deg, 22.62, 9.63), spot(189.8 deg, 20.67, 10.8), spot(155.02 deg, 21.39, 10.36), spot(353.4 deg, 23.1, 9.32), spot(48.57 deg, 20.1, 11.14), spot(172.91 deg, 21.46, 10.32), spot(225.82 deg, 22.44, 9.73), spot(199.66 deg, 21.04, 10.58), spot(121.5 deg, 20.18, 11.09), spot(172.06 deg, 22.28, 9.83), spot(359.44 deg, 20.9, 10.66), spot(184.13 deg, 23.15, 9.28), spot(331.17 deg, 23.15, 9.28)], d: [2.7, 2.7, 2.16], on_surface: 0, blend: 0.8),
+    ball([spot(277.93 deg, 21.6, 10.24), spot(99.47 deg, 21.88, 10.07), spot(238.28 deg, 22.73, 9.56), spot(132.79 deg, 23.09, 9.33), spot(263.87 deg, 23.3, 9.16), spot(316.6 deg, 20.3, 11.02), spot(92.95 deg, 20.4, 10.96), spot(151.01 deg, 22.98, 9.41), spot(62.66 deg, 21.9, 10.06), spot(335.49 deg, 20.98, 10.61), spot(80.3 deg, 21.6, 10.24), spot(261.39 deg, 20.42, 10.95), spot(52.93 deg, 20.64, 10.82)], d: [1.9, 1.9, 1.52], on_surface: 0, blend: 0.8),
+    keep(slab(turn(ngon(6, across: hex_across + 2.3), 30 deg), 260), blend: 4)
+  ], blend: 3, detail: 0.5)
+  sketch trim_plan on xy(foot_high - 1) { all = rect(90, 90) }
+  flat_under = cut(trim_plan, depth: 40)
+
+  // The hexagonal foot that sits flat on a base
+  sketch foot_plan on xy { hexagon_plan = turn(ngon(6, across: hex_across), 30 deg) }
+  foot = extrude(foot_plan, foot_high)
+  sketch trim_low on xy(-1) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  sketch trim_high on xy(120) { outline = turn(ngon(6, across: hex_across), 30 deg) }
+  true_sides = cut(loft: [trim_low, trim_high], outside: true)
+
+  // Hollows it all, leaving a thin skin that the LED shines through
+  glow_room = cut(where: [inside > wall, z > foot_high, keel(21.40 * cos(heading + 223.4 deg), 21.40 * sin(heading + 223.4 deg), foot_high + 9.55, 199 deg, 4.7) > 0, keel(19.70 * cos(heading + 39.1 deg), 19.70 * sin(heading + 39.1 deg), foot_high + 10.45, 19 deg, 5.9) > 0], detail: 0.5)
+
+  // The LED's hole, opening upward so light spreads into the hollow
+  sketch led_plan on xz { funnel = polygon([[0, -1], [led_hole / 2, -1], [led_hole / 2, 1], [led_hole / 2 + 6, foot_high], [led_hole / 2 + 6, foot_high + 0.2], [0, foot_high + 0.2]]) }
+  led_hole_cut = cut(led_plan, axis: y)
+
+  // Three blind holes for glued pins cut from 1.75 mm filament
+  pin_holes = hole(foot.bottom, at: ring(center: [0, 0], d: 2 * pin_out, count: 3, start: -30 deg), d: 2.35, depth: 4.3, countersink_d: 3.95)
+
+  frame up = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

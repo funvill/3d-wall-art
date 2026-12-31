@@ -3,9 +3,9 @@
 Forty sculpted pieces that fit the same hex bases as the petals from the [generator](../README.md). Each one sits
 over one LED and glows from inside. They mix with each other and with the generator's tentacles in any order.
 
-> **Print status, 25 December 2026:** plate 1, except the geode, is printed, looks good and fits. Plate 2, the
-> geode, the hydrothermal vent and the lettuce coral are on the printer, with no results yet. The
-> other eight plate 3 pieces and all of plate 4 have not been printed. See the [print log](changelog.md#print-log).
+> **Print status, 2026-12-25:** 22 of the 40 are printed, came out well and fit: all of plates 1 and 2, plus the
+> hydrothermal vent and lettuce coral from plate 3. The first try at the other eight plate 3 pieces and
+> six from plate 4 failed; twelve of those are printing again. See the [print log](changelog.md#print-log).
 
 **Plate 1**
 
@@ -62,7 +62,7 @@ over one LED and glows from inside. They mix with each other and with the genera
 | Toadstool leather coral | 1.0.0 | 75 mm | [STL](stl/toadstool-leather-coral-1.0.0.stl) · [3MF](3mf/toadstool-leather-coral-1.0.0.3mf) |
 | Cactus algae | 1.0.0 | 64 mm | [STL](stl/cactus-algae-1.0.0.stl) · [3MF](3mf/cactus-algae-1.0.0.3mf) |
 | Sea whips | 1.0.0 | 82 mm | [STL](stl/sea-whips-1.0.0.stl) · [3MF](3mf/sea-whips-1.0.0.3mf) |
-| Pillar coral | 1.0.0 | 69 mm | [STL](stl/pillar-coral-1.0.0.stl) · [3MF](3mf/pillar-coral-1.0.0.3mf) |
+| Pillar coral | 1.0.1 | 69 mm | [STL](stl/pillar-coral-1.0.1.stl) · [3MF](3mf/pillar-coral-1.0.1.3mf) |
 | Soft coral tree | 1.0.0 | 82 mm | [STL](stl/soft-coral-tree-1.0.0.stl) · [3MF](3mf/soft-coral-tree-1.0.0.3mf) |
 | Bladder wrack | 1.0.0 | 81 mm | [STL](stl/bladder-wrack-1.0.0.stl) · [3MF](3mf/bladder-wrack-1.0.0.3mf) |
 | Sea lily | 1.0.0 | 88 mm | [STL](stl/sea-lily-1.0.0.stl) · [3MF](3mf/sea-lily-1.0.0.3mf) |

@@ -7,7 +7,8 @@ prints came out well and fit, but none of these numbers were measured on them.
 ## The shared foot
 
 These match the generator's bases. The master copy is [site/src/constants.js](../site/src/constants.js): if it changes,
-the objects must change too.
+the objects must change too. The base itself is in
+[docs/flower-base-spec.md](../docs/flower-base-spec.md), a file made to be copied into other projects.
 
 | Feature | Size |
 | --- | --- |
@@ -40,8 +41,9 @@ A base has pin holes in all six corners, so an object can be fitted six ways.
 
 The files are designed for a 0.4 nozzle, 0.2 layers, 3 walls, 15% infill and no supports. A translucent filament shows
 the light best. Stay at 0.2 layers: at 0.28 the slicer warns about collapsing overhangs on eight objects, listed
-[below](#where-they-miss-the-limits). Ten objects need two 250 x 210 beds. The filament and printer profile used for a
-print belong in the [print log](changelog.md#print-log).
+[below](#where-they-miss-the-limits). A 250 x 210 bed holds 12 to 14 objects, but
+the one bed of 14 failed, cause not known yet. The filament and printer profile used for a print belong in the
+[print log](changelog.md#print-log).
 
 ## The objects
 
@@ -85,7 +87,7 @@ Plastic and time are PrusaSlicer estimates for PLA with generic settings, not a 
 | Toadstool leather coral | 1.0.0 | 74.7 | 0.9 | 18 g | 2 h 7 min |
 | Cactus algae | 1.0.0 | 64.3 | 0.9, thicker at the roots | 19 g | 2 h 4 min |
 | Sea whips | 1.0.0 | 82.5 | 0.9, thicker at the roots | 24 g | 3 h 12 min |
-| Pillar coral | 1.0.0 | 68.8 | 0.9, thicker at the roots | 23 g | 3 h 7 min |
+| Pillar coral | 1.0.1 | 68.7 | 0.9, thicker at the roots | 24 g | 3 h 22 min |
 | Soft coral tree | 1.0.0 | 81.8 | 0.9, thicker at the roots | 24 g | 3 h 13 min |
 | Bladder wrack | 1.0.0 | 81.0 | 0.9, thicker at the roots | 24 g | 2 h 51 min |
 | Sea lily | 1.0.0 | 87.5 | 0.9, thicker at the roots | 25 g | 3 h 12 min |
@@ -94,7 +96,7 @@ For plate 1 (unicorn horn to bubble coral), light path and strength were measure
 geode, staghorn and pipe coral light paths were measured again, and no strength was. For plate 2, both are for 1.0.0; the
 giant clam and seahorse were push tested just before small changes to their pebbles. Plate 3 is also for 1.0.0; the
 elkhorn coral and mussel ledge were push tested just before small ribs or lumps were added. Every plate 4 strength
-figure is for 1.0.0 on a simplified copy, without the fine detail or inside ribs.
+figure is on a simplified copy, without the fine detail or inside ribs, and for the version in the table above.
 
 | Object | Light path | Strength, target 2 (estimated) |
 | --- | --- | --- |
@@ -134,7 +136,7 @@ figure is for 1.0.0 on a simplified copy, without the fine detail or inside ribs
 | Toadstool leather coral | 6.8 wide | 3.20 |
 | Cactus algae | 4.5 and 3.3 wide | 2.60 and 8.32, two chains |
 | Sea whips | 1.9 to 4.6, all five stems | 2.80 to 4.10, three of five |
-| Pillar coral | 6.3 to 8.4, four main columns | 6.49 and 6.76 (rough), two columns |
+| Pillar coral | 4.6 to 5.4, four main columns | 6.93 (rough), tallest column |
 | Soft coral tree | 3.8 to 6.2, all ten clusters | 3.22 and 5.78 (rough), two clusters |
 | Bladder wrack | 2.2 to 4.2, six fronds | 3.65 and 4.09, two tips |
 | Sea lily | 3.8 to 7.5, all three | 2.70 to 17.7 (rough), all three |
@@ -167,7 +169,7 @@ figure is for 1.0.0 on a simplified copy, without the fine detail or inside ribs
 - **Dim spot on plate 4:** one of the shorter sea whips gets a beam 1.9 mm wide.
 - **Thin lips on plate 4:** where details meet, about 30 mm² on the leather coral (under 0.8 mm) and 18 mm² on the sea
   lily (under 0.6 mm).
-- **Print time on plate 4:** the sea whips, pillar coral, soft coral tree and sea lily run 7 to 13 minutes over 3 hours.
+- **Print time on plate 4:** the sea whips, pillar coral, soft coral tree and sea lily run 7 to 22 minutes over 3 hours.
 - **Giant clam light:** the light reaches the mantle. The shell lips are solid and only pick up a glow.
 - **Sealed pockets:** the sponge cluster rims, one anemone tentacle, the worm crowns and the sea lily hold tiny closed
   gaps, up to about 12 mm³.
@@ -191,5 +193,6 @@ python checks/light_path.py barnacle stl/barnacle-1.0.1.stl
   when the light gets close to the top anyway. Then check the widest straight beam that ends within 7.5 mm of the tip.
 - **Strength:** the solver often cannot handle the full detail. A plainer copy with the same walls is fine for an
   estimate, but record it as one.
-- **Slicer:** slice with supports off and read the warnings. This matters most: the first version passed our own check,
+- **Slicer:** slice with supports off and read the warnings. The stock MK3.5 presets turn supports on for painted areas
+  only, which hides the overhang warning, so set supports to "None" first. This matters most: the first version passed our own check,
   and the slicer still found floating regions in three objects.

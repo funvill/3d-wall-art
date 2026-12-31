@@ -12,40 +12,40 @@ What changed in each object, and how the prints came out. Newest first. Each obj
 | Coral | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
 | Quartz cluster | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Cut gem | 1.0.0 | 2026-12-24 | Printed 2026-12-24, good |
-| Geode | 1.0.1 | 2026-12-24 | Started 2026-12-24 |
+| Geode | 1.0.1 | 2026-12-24 | Printed 2026-12-25, good |
 | Pipe coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Staghorn coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
 | Bubble coral | 1.0.1 | 2026-12-24 | Printed 2026-12-24, good |
-| Sea anemone | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Spiral shell | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Sponge cluster | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Octopus | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Giant clam | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Brain coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Feather duster worms | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Sea urchin | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Upside-down jellyfish | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Seahorse | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Hydrothermal vent | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Lettuce coral | 1.0.0 | 2026-12-24 | Started 2026-12-24 |
-| Elkhorn coral | 1.0.0 | 2026-12-25 | Not printed |
-| Kelp holdfast | 1.0.0 | 2026-12-25 | Not printed |
-| Mussel ledge | 1.0.0 | 2026-12-25 | Not printed |
-| Sea grapes | 1.0.0 | 2026-12-25 | Not printed |
-| Glass sponges | 1.0.0 | 2026-12-25 | Not printed |
-| Sea pens | 1.0.0 | 2026-12-25 | Not printed |
-| Sea stars on a rock | 1.0.0 | 2026-12-25 | Not printed |
-| Nautilus | 1.0.0 | 2026-12-25 | Not printed |
-| Sea fan | 1.0.0 | 2026-12-25 | Not printed |
+| Sea anemone | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Spiral shell | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Sponge cluster | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Octopus | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Giant clam | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Brain coral | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Feather duster worms | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Sea urchin | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Upside-down jellyfish | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Seahorse | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Hydrothermal vent | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Lettuce coral | 1.0.0 | 2026-12-24 | Printed 2026-12-25, good |
+| Elkhorn coral | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Kelp holdfast | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Mussel ledge | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Sea grapes | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Glass sponges | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Sea pens | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Sea stars on a rock | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Nautilus | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Sea fan | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
 | Pillow lava | 1.0.0 | 2026-12-25 | Not printed |
 | Sea squirts | 1.0.0 | 2026-12-25 | Not printed |
-| Toadstool leather coral | 1.0.0 | 2026-12-25 | Not printed |
+| Toadstool leather coral | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
 | Cactus algae | 1.0.0 | 2026-12-25 | Not printed |
-| Sea whips | 1.0.0 | 2026-12-25 | Not printed |
-| Pillar coral | 1.0.0 | 2026-12-25 | Not printed |
-| Soft coral tree | 1.0.0 | 2026-12-25 | Not printed |
-| Bladder wrack | 1.0.0 | 2026-12-25 | Not printed |
-| Sea lily | 1.0.0 | 2026-12-25 | Not printed |
+| Sea whips | 1.0.0 | 2026-12-25 | Failed once, not restarted |
+| Pillar coral | 1.0.1 | 2026-12-25 | Not printed |
+| Soft coral tree | 1.0.0 | 2026-12-25 | Failed once, not restarted |
+| Bladder wrack | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
+| Sea lily | 1.0.0 | 2026-12-25 | Failed once, restarted 2026-12-25 |
 
 **Version numbers:** the last number goes up for a fix that keeps the look, the middle one for a visible change, and the
 first for a new design that replaces the old one.
@@ -65,25 +65,60 @@ One row per print. Fill in the blanks when it comes off the bed.
 | 2026-12-24 | Pipe coral | 1.0.1 | | Good, fits | See below |
 | 2026-12-24 | Staghorn coral | 1.0.1 | | Good, fits | See below |
 | 2026-12-24 | Bubble coral | 1.0.1 | | Good, fits | See below |
-| 2026-12-24 | Sea anemone | 1.0.0 | | In progress | |
-| 2026-12-24 | Spiral shell | 1.0.0 | | In progress | |
-| 2026-12-24 | Sponge cluster | 1.0.0 | | In progress | |
-| 2026-12-24 | Octopus | 1.0.0 | | In progress | |
-| 2026-12-24 | Giant clam | 1.0.0 | | In progress | |
-| 2026-12-24 | Brain coral | 1.0.0 | | In progress | |
-| 2026-12-24 | Feather duster worms | 1.0.0 | | In progress | |
-| 2026-12-24 | Sea urchin | 1.0.0 | | In progress | |
-| 2026-12-24 | Upside-down jellyfish | 1.0.0 | | In progress | |
-| 2026-12-24 | Seahorse | 1.0.0 | | In progress | |
-| 2026-12-24 | Geode | 1.0.1 | | In progress | |
-| 2026-12-24 | Hydrothermal vent | 1.0.0 | | In progress | |
-| 2026-12-24 | Lettuce coral | 1.0.0 | | In progress | |
+| 2026-12-24 | Sea anemone | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Spiral shell | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Sponge cluster | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Octopus | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Giant clam | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Brain coral | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Feather duster worms | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Sea urchin | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Upside-down jellyfish | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Seahorse | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Geode | 1.0.1 | | Good, fits | See below |
+| 2026-12-24 | Hydrothermal vent | 1.0.0 | | Good, fits | See below |
+| 2026-12-24 | Lettuce coral | 1.0.0 | | Good, fits | See below |
+| 2026-12-25 | Elkhorn coral | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Kelp holdfast | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Mussel ledge | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea grapes | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Glass sponges | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea pens | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea stars on a rock | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Nautilus | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Toadstool leather coral | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea fan | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Bladder wrack | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea lily | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Sea whips | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Soft coral tree | 1.0.0 | PLA, 0.2 mm, MK3.5 | Failed | See session three |
+| 2026-12-25 | Elkhorn coral | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Kelp holdfast | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Mussel ledge | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Sea grapes | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Glass sponges | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Sea pens | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Sea stars on a rock | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Nautilus | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Toadstool leather coral | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Sea fan | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Bladder wrack | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
+| 2026-12-25 | Sea lily | 1.0.0 | PLA, 0.2 mm, MK3.5 | In progress | |
 
-**Printing sessions:** session one was plate 1 without the geode. Session two is plate 2, the geode, and the hydrothermal
-vent and lettuce coral from plate 3.
+**Printing sessions:** session one was plate 1 without the geode. Session two was plate 2, the geode, and the
+hydrothermal vent and lettuce coral from plate 3. Session three was the other eight pieces of plate 3 and six of plate 4,
+14 on one bed, sliced as `035-2026--plate3-elkhorn-coral-1.0.0_0.2mm_PLA_Prusa MK3.5_23h30m.gcode`. The pillar coral
+was taken off that bed because the slicer warned about an overhang.
+
+**Session three failed.** The cause is not recorded yet, nor which piece failed first. Session four, 2026-12-25, is the same
+bed without the sea whips and soft coral tree, to give 12 pieces:
+`037-2026--plate3v2-elkhorn-coral-1.0.0_0.2mm_PLA_Prusa MK3.5_19h49m.gcode`.
 
 **Plate 1 feedback, 2026-12-24:** "Plate 1 is printed and looks great! Everything worked well and fit." It was given for
 the plate as a whole, not piece by piece. The geode was not part of it.
+
+**Session two feedback, 2026-12-25:** "Everything printed well and fit." It was given for all 13 objects together, not
+piece by piece. Light, filament and settings were not mentioned.
 
 **Which version was printed?** The slicer gave no floating region warning for plate 1, so it is taken to be 1.0.1.
 The barnacle, staghorn coral and bubble coral may come from an early 1.0.1, published about 20 minutes before the final
@@ -97,6 +132,19 @@ one. It lacked the last few inside ribs, and three thin ribs inside the barnacle
 - Rough or sagging ceilings: look up through the LED hole.
 - The fit: pins in the foot, LED through its hole, and room beside its neighbours.
 - With the LED on: does the light reach the tips, and do the inside ribs show?
+
+## Pillar coral 1.0.1 - 2026-12-25
+
+The slicer warned about an overhang on 1.0.0, so it was taken off the bed before printing. The warning could not be
+reproduced in 21 test slices, so the worst real overhangs were fixed instead. It looks nearly the same.
+
+- **Column tops:** the hollows ended in flat ceilings. They now close in steep cones.
+- **Rock between the columns:** sloped props now hold up the flat hollow underneath.
+- **Bumps:** each now sits on a sloped stalk, and one was left out.
+- **Result:** outside surface leaning past 45° fell from 185 to 5 mm², and inside surface past 60° from 223 to 29 mm².
+  The columns' light path is narrower, about 5 mm instead of 6 to 8. The props have thin edges inside.
+
+The 1.0.0 files are in [archive/1.0.0](archive/1.0.0).
 
 ## Plate 4, 1.0.0 - 2026-12-25
 

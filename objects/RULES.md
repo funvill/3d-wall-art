@@ -7,9 +7,10 @@ are what has worked or been asked for so far; break one when the shape is better
 When a print teaches us something, add it to the [changelog](changelog.md) first, then change the rule here and say
 which print it came from.
 
-**What the lessons rest on so far:** nine plate 1 objects are printed, look good and fit, so the shared foot (R1), the
-thin walls (R6) and printing without supports (R9) have worked in plastic. Everything else marked "plate 2" or "plate 3"
-comes from design feedback, software checks and the slicer, not from a print.
+**What the lessons rest on so far:** 22 objects are printed, came out well and fit: plates 1 and 2, and two from plate 3.
+So the shared foot (R1), the thin walls (R6) and printing without supports (R9) have worked in plastic, even on slim
+pieces such as the seahorse and spiral shell. The strength figures are still estimates, and the light has no feedback
+yet. Lessons marked "plate 2" or "plate 3" came from design feedback, software checks and the slicer.
 
 ## Rules
 

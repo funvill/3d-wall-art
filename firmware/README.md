@@ -4,7 +4,7 @@ Lights a finished petal wall with [FastLED](https://fastled.io), on a Seeed XIAO
 power, and one button does everything:
 
 - **Short press:** next pattern, then round again from the first: One colour, Centre to rim, Ripple, Rainbow, Twinkle,
-  Rainbow wash, Rainbow rings, Rainbow burst, Two-colour burst, Spin, Heartbeat, Breathe, Sparkle, Fire, and Demo.
+  Rainbow wash, Rainbow rings, Rainbow burst, Two-colour burst, Spin, Heartbeat, Breathe, Sparkle, Fire, Fireflies, and Demo.
 - **Hold for 0.6 s:** next brightness.
 
 **Demo** is for filming the wall: it shows each pattern in turn for 10 seconds, then fades to black over 2 seconds
@@ -13,10 +13,10 @@ The times are `DEMO_SHOW_MS` and `DEMO_FADE_MS` in `src/config.h`. A press goes 
 
 Five seconds after the last press it saves both, and it starts with them next time. The patterns are the ones under
 **Lights** in the [editor](https://blog.abluestar.com/3d-wall-art/), worked out the same way. Over USB (115200 baud),
-`p` and `b` do the same as the button, and a number from 0 to 13 then Enter picks that pattern. `d` turns Demo on or off, and `r` puts the two
+`p` and `b` do the same as the button, and a number from 0 to 14 then Enter picks that pattern. `d` turns Demo on or off, and `r` puts the two
 colours and the speed back to the ones in `src/config.h` (`COLOUR_A`, `COLOUR_B`, 100%).
 
-It runs on the first wall: 19 flowers, at the end of a string of 50 WS2812B LEDs.
+It is set up for a wall of 41 flowers on a string of 50 WS2812B LEDs. The first 9 LEDs are not in the wall and stay dark.
 
 With WiFi set up, the wall also shows up in [Home Assistant](https://www.home-assistant.io) as a light: on and off,
 brightness, and the patterns as its effects. Its settings there are the two colours some patterns use and how fast the
@@ -27,7 +27,7 @@ patterns run. See [Home Assistant](#home-assistant) below.
 - A Seeed XIAO ESP32-C3. Another ESP32-C3 board needs its `board` in `platformio.ini` and its pins in `src/config.h`.
 - The wall's LEDs: 5 V WS2812B pixels, 12 mm.
 - A push button. The board's own BOOT button does the same, so it works before one is fitted.
-- A 5 V supply. Allow up to 60 mA for each LED: 0.5 A for 7, 1.2 A for 19, 2.3 A for 37. FastLED keeps the total under
+- A 5 V supply. Allow up to 60 mA for each LED: 0.5 A for 7, 1.2 A for 19, 2.5 A for 41. FastLED keeps the total under
   `SUPPLY_MILLIAMPS` in `src/config.h` (850 mA, as the board's earlier WLED setup had).
 
 ## Wire it
@@ -51,8 +51,9 @@ If the string has LEDs before the first flower, set `LEDS_BEFORE_WALL` in `src/c
 
 1. In the editor, open your design and choose **Download all (zip)**.
 2. Fit the LEDs in the order shown in `firmware/wiring.svg` in the zip. It is drawn from behind.
-3. Copy `firmware/flower_map.h` from the zip over `src/flower_map.h` here. The one here is the first wall: two rings,
-   wired ring by ring from the outside in.
+3. Copy `firmware/flower_map.h` from the zip over `src/flower_map.h` here. The one here is for our own
+   41-flower wall, whose outline the editor cannot draw yet. Set `LEDS_BEFORE_WALL` in `src/config.h` to 0, or to your
+   own number of LEDs before the first flower.
 4. Look through `src/config.h`: set `SUPPLY_MILLIAMPS` a little under what your supply gives, and the two colours.
 5. With [PlatformIO](https://platformio.org) installed, in this folder:
 

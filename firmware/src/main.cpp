@@ -168,7 +168,8 @@ uint8_t toByte(float v) { return v <= 0 ? 0 : v >= 1 ? 255 : (uint8_t)(v * 255 +
 
 void draw() {
   for (int i = 0; i < FLOWER_COUNT; i++) {
-    const Light c = patternColour(demo ? demoPattern : pattern, outs[i], turns[i], FLOWERS[i].base, patternMs, colourA, colourB);
+    const Light c = patternColour(demo ? demoPattern : pattern, outs[i], turns[i], FLOWERS[i].base, patternMs, colourA, colourB,
+                                  FLOWER_COUNT);
     flowers[i] = CRGB(toByte(c.r), toByte(c.g), toByte(c.b));
   }
   FastLED.show();
@@ -218,7 +219,7 @@ void loop() {
   static uint32_t leftOver = 0; // keeps slow speeds from losing time to rounding
   const uint32_t scaled = since * speed + leftOver;
   leftOver = scaled % 100;
-  patternMs = (patternMs + scaled / 100) % periodOf(demo ? demoPattern : pattern);
+  patternMs = (patternMs + scaled / 100) % periodOf(demo ? demoPattern : pattern, FLOWER_COUNT);
   if (demo) runDemo(since);
   draw();
 }

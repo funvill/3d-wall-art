@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { decodeHash, defaults } from '../site/src/params.js';
+import { defaults } from '../site/src/params.js';
 import { layout } from '../site/src/hexgrid.js';
 import { EFFECTS, ledColours } from '../site/src/glow.js';
 import { flowerMap } from '../site/src/ledRoute.js';
@@ -14,15 +14,19 @@ const here = path => fileURLToPath(new URL(path, import.meta.url));
 const compiler = ['g++', 'clang++'].find(c => spawnSync(c, ['--version']).status === 0);
 const linear = hex => [16, 8, 0].map(s => { const v = (hex >> s & 255) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 
-test('the map that comes with the firmware has every flower of its design once, where the layout puts it', () => {
-  const text = readFileSync(here('../firmware/src/flower_map.h'), 'utf8'), lay = layout(decodeHash(text.match(/#v=\S+/)[0]));
+test('the map that comes with the firmware numbers every flower once, and the cable runs between neighbours on the grid', () => {
+  const text = readFileSync(here('../firmware/src/flower_map.h'), 'utf8');
   const listed = [...text.matchAll(/^  \{ (\d+), (-?[\d.]+)f, (-?[\d.]+)f \},/gm)].map(m => m.slice(1).map(Number));
-  assert.equal(Number(text.match(/#define FLOWER_COUNT (\d+)/)[1]), lay.bases.length);
-  assert.deepEqual(listed.map(([n]) => n).sort((a, b) => a - b), lay.bases.map(b => b.n));
-  for (const [n, x, y] of listed) {
-    const b = lay.bases.find(b => b.n === n);
-    assert.ok(Math.abs(b.x - x) < 0.006 && Math.abs(b.y - y) < 0.006, `base ${n}`);
-  }
+  assert.equal(Number(text.match(/#define FLOWER_COUNT (\d+)/)[1]), listed.length);
+  assert.deepEqual(listed.map(([n]) => n).sort((a, b) => a - b), listed.map((_, i) => i + 1));
+  const near = (v, to) => Math.abs(v - to) < 0.01, places = new Set();
+  listed.forEach(([n, x, y], i) => {
+    const r = y / (25 * Math.sqrt(3)), q = x / 50 - r / 2; // a 50 mm hex grid with a flower in the middle
+    assert.ok(near(r, Math.round(r)) && near(q, Math.round(q)), `base ${n} is off the grid`);
+    places.add(`${Math.round(q)},${Math.round(r)}`);
+    if (i) assert.ok(near(Math.hypot(x - listed[i - 1][1], y - listed[i - 1][2]), 50), `the cable jumps to base ${n}`);
+  });
+  assert.equal(places.size, listed.length);
 });
 
 test('the firmware lights every LED as the editor does, even after weeks', { skip: !compiler && 'no C++ compiler' }, () => {

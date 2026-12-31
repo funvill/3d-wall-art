@@ -61,3 +61,26 @@ test('more light gets through translucent filament than white', async () => {
   assert.ok(Math.abs(shine(FILAMENTS.White) - Math.exp(-2 / 1.1)) < 0.01);
   assert.ok(shine(FILAMENTS['Translucent or natural']) > 3 * shine(FILAMENTS.White));
 });
+
+test('Fireflies always glows a few LEDs, each in one colour, and no two peak together', () => {
+  for (const [count, flies] of [[1, 1], [2, 2], [7, 3], [19, 3], [41, 5], [99, 12]]) {
+    const leds = Array.from({ length: count }, (_, i) => ({ x: i, y: 0 })), step = Math.floor(8000 / flies) / 1000;
+    const glows = leds.map(() => []), was = leds.map(() => null), shades = leds.map(() => null), lit = new Set();
+    for (let k = 0; k < 40 * count; k++) { // ten looks for each start, over four rounds
+      const now = ledColours('fireflies', leds, (k + 0.5) * step / 10), on = now.flatMap((c, i) => Math.max(...c) > 0 ? [i] : []);
+      assert.equal(on.length, flies, `${count} LEDs at look ${k}`);
+      for (const i of on) {
+        const sum = now[i][0] + now[i][1] + now[i][2], shade = now[i].map(v => v / sum);
+        if (was[i] !== k - 1) { glows[i].push(k); shades[i] = shade; }
+        else if (count > 2) shade.forEach((v, j) => assert.ok(Math.abs(v - shades[i][j]) < 1e-6, `LED ${i} changed colour mid-glow`));
+        was[i] = k;
+        lit.add(i);
+      }
+    }
+    assert.equal(lit.size, count);
+    if (count > 2) {
+      const starts = glows.flat().filter(k => k > 0);
+      assert.equal(new Set(starts).size, starts.length, 'two started together');
+    }
+  }
+});

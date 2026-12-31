@@ -34,12 +34,12 @@ export function lightArriving({ points, stride, count, leds, range, floor, block
 export const EFFECTS = {
   'One colour': 'solid', 'Centre to rim': 'blend', Ripple: 'ripple', Rainbow: 'rainbow', Twinkle: 'twinkle',
   'Rainbow wash': 'wash', 'Rainbow rings': 'rings', 'Rainbow burst': 'burst', 'Two-colour burst': 'burst2', Spin: 'spin',
-  Heartbeat: 'heartbeat', Breathe: 'breathe', Sparkle: 'sparkle', Fire: 'fire',
+  Heartbeat: 'heartbeat', Breathe: 'breathe', Sparkle: 'sparkle', Fire: 'fire', Fireflies: 'fireflies',
 };
 /** Which of the two picked colours each effect uses. */
 export const COLOURS_USED = {
   solid: 'a', blend: 'ab', ripple: 'ab', rainbow: '', twinkle: 'ab', wash: '', rings: '', burst: '', burst2: 'ab',
-  spin: 'ab', heartbeat: 'a', breathe: 'a', sparkle: 'b', fire: '',
+  spin: 'ab', heartbeat: 'a', breathe: 'a', sparkle: 'b', fire: '', fireflies: '',
 };
 export const isMoving = effect => !['solid', 'blend'].includes(effect);
 
@@ -63,6 +63,26 @@ const mash = (step, n) => {
   x = (x ^ x >>> 13) >>> 0; x = Math.imul(x, 0x5bd1e995) >>> 0;
   return (x ^ x >>> 15) >>> 0;
 };
+
+// Fireflies: a few LEDs glow at a time, each for FLY_MS in one colour, starting evenly spaced so no two peak together.
+// Every LED has one turn in each round, in a new order: the odd bases, then the even ones, so none is called again
+// while it still glows.
+const FLY_MS = 8000, FLY_ROUNDS = 16;
+function firefly(base, time, count) {
+  const flies = Math.min(Math.max(3, Math.floor(count / 8)), Math.floor(count / 2) + 1), step = Math.floor(FLY_MS / flies);
+  const glow = step * flies, period = FLY_ROUNDS * count * step, ms = time * 1000 % period, now = Math.floor(ms / (count * step));
+  for (const back of [0, 1]) { // a glow can run on into the next round
+    const round = (now + FLY_ROUNDS - back) % FLY_ROUNDS, mine = mash(round, base);
+    let turn = base % 2 ? 0 : Math.ceil(count / 2);
+    for (let n = base % 2 ? 1 : 2; n <= count; n += 2) {
+      const other = mash(round, n);
+      if (other < mine || other === mine && n < base) turn++;
+    }
+    const start = round * count + turn, age = (ms + period - start * step) % period;
+    if (age < glow) return dim(hue(frac(0.618034 * start + 0.25 * mash(start, 0) / 4294967296)), Math.sin(Math.PI * age / glow) ** 2);
+  }
+  return [0, 0, 0];
+}
 
 /** Linear colour of every LED at `time` seconds. `leds` are { x, y }; a and b are the two picked colours. */
 export function ledColours(effect, leds, time, a, b) {
@@ -99,6 +119,7 @@ export function ledColours(effect, leds, time, a, b) {
       const step = time * 3 + EPS, flash = mash(Math.floor(step) % 180, i + 1) % 6 === 0 ? (1 - frac(step)) ** 2 : 0;
       return mix(dim(b, 0.12), [1, 1, 1], flash);
     }
+    if (effect === 'fireflies') return firefly(i + 1, time, leds.length);
     if (effect === 'fire') {
       const step = time * 5 + EPS, s = Math.floor(step) % 300, e = frac(step) ** 2 * (3 - 2 * frac(step));
       const v0 = mash(s, i + 1) / 4294967296, v = v0 + (mash((s + 1) % 300, i + 1) / 4294967296 - v0) * e;
